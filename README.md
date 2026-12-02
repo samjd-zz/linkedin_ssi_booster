@@ -7,56 +7,59 @@
 <details>
 <summary>🇯🇵 <b>日本語の概要はこちら (Click to expand Japanese summary)</b></summary>
 
-<br />
-
 ### 🗾 概要 (Overview)
 
-本ポートフォリオは、高い信頼性と決定論的な設計（Deterministic Engineering）に基づいた、実践的なAI/知能システムの構築原則を示しています。単なるプロンプト生成にとどまらず、検証可能なロジック、耐障害性マルチエージェント、および高精度なハイブリッド検索（BM25 + kNN）を備えたシステムを開発・運用しています。
+**LinkedIn SSI Booster** は、ペルソナの知識とRSS記事をもとに投稿案を作り、Bufferでレビューや予約投稿を行うツールです。ブランド構築、適切な相手の発見、知見を通じた交流、関係づくりというSSIの4指標を支援します。
 
-### 🏗️ 主要プロジェクト (Featured Architectures)
+- **ハイブリッド検索と根拠検証** — BM25、Model2Vec、NetworkXで根拠を検索し、Truth GateがspaCyやDerivative of Truth（DoT）を使って、裏付けのない主張を除きます。
+- **ペルソナと公開結果からの学習** — ペルソナグラフ、ドメイン知識、記事から得た事実、ナラティブメモリを生成に活用します。公開結果を次の候補選びに反映し、`--avatar-explain` や `--dot-report` で判断の根拠を確認できます。
+- **レビューと公開の振り分け** — 信頼度ポリシーに従って、投稿の予約、Buffer Ideasでのレビュー、公開の見送りを判断します。
+- **ローカル実行** — Ollamaで文章や歌詞を生成します。Piperでの読み上げ、FLUX.1での画像生成、PostgreSQLへの二重書き込みも利用できます。
 
-- **LinkedIn SSI Booster**: 真偽検証ゲート（Truth-Gated）と継続的学習機能を備えた自動化エージェント。BM25、NetworkX、spaCyを統合し、ハルシネーション（幻覚）を防止。
+### 🌍 日本語とスペイン語のNLP・継続学習
 
-### ⚙️ コア技術 (Key Technical Pillars)
+- **原文から学習** — spaCyは `SPACY_MODELS` に設定した英語の `en_core_web_md`、日本語の `ja_core_news_md`（SudachiPy）、スペイン語の `es_core_news_md` を自動で使い分けます。日本語では文分割、固有表現・名詞句の抽出、原形を使ったBM25検索にも対応します。
+- **RSSの設定** — `CURATOR_RSS_FEEDS` でフィード一覧を置き換えられます。既存の一覧に追加するなら `CURATOR_RSS_FEEDS_EXTRA`、キーワードの追加には `CURATOR_KEYWORDS_EXTRA` を使います。`python main.py --curate --learn` は投稿せず、抽出・重複排除した事実と出典URLを `data/avatar/extracted_knowledge.json` に保存します。
+- **抽出の注意点** — 短い文や判定が難しい文は英語モデルに回ることがあり、サイトのメニューなどが抽出結果に残る場合もあります。詳細は [spaCyの言語判定と抽出](docs/spacy-extraction.md#language-routing) を参照してください。
 
-1. **ハイブリッドRAG & 応答検証**: BM25によるキーワードスコアリング、Model2Vecの意味類似度、NetworkXの構造解析、spaCyの意味検証を融合した多段階のTruth Gate。
-2. **ペルソナ駆動の継続学習**: persona graph、ドメイン知識、RSSから抽出した知識、ナラティブメモリを統合し、根拠付きの会話とコンテンツ生成に再利用します。
-3. **SSI向けコンテンツ・オーケストレーション**: Buffer連携、4つのSSI指標、信頼度ポリシー、候補選択学習を組み合わせ、生成・レビュー・公開の流れを自動化します。
-4. **ローカル・マルチモーダル実行**: Ollamaを中心に、FLUX Capacitor、Piper TTS、Rei ToeiのSuno/Strudel音楽ノードをDockerプロファイルで分離運用します。
+### 📚 Samの日本語学習 (Japanese Learning Curriculum)
 
-### 🇯🇵 日本語のNLPと継続学習 (Japanese NLP & Continual Learning)
+Samは日本語の知識パックを統合し、**ローマ字 → ひらがな → カタカナ → 漢字の構造と読み → 実用漢字200**の順に学習を支援します。文法、助詞、活用、モーラやピッチアクセントも扱い、読解と産出を分けて想起練習や間隔反復に活用します。漢字の読み・意味・用例は知識パックを参照し、読みの補助には `pykakasi` のヘボン式ローマ字を使います。必要に応じて辞書で確認してください。FLUX Capacitorを有効にすれば、`/art [topic]` や `draw`、`render` で書道や字形の視覚教材も作れます。
 
-本システムは**日本語の記事を翻訳経由ではなく原文から直接学習**します。日本語RSSは固定リストに埋め込まれておらず、`CURATOR_RSS_FEEDS` で置き換えるか、`CURATOR_RSS_FEEDS_EXTRA` で追加できます。設定された日本語ソースは、SudachiPyと`ja_core_news_md`を使う同じ継続学習パイプラインに入り、英語記事と共通の知識グラフ・BM25検索・根拠検証へ統合されます。
+### 🎶 音楽アバター Rei Toei（東江麗）
 
-- 🧭 **自動言語ルーティング** — ひらがな・カタカナ・漢字を検出し、`ja_core_news_md` と `en_core_web_md` を自動で切り替え
-- 🧩 **形態素解析と検索** — SudachiPyによるトークナイズ、NER、名詞句抽出、意味類似度、lemmaベースのBM25検索を一つの流れで処理
-- 🔎 **抽出・要約・重複排除** — 日本語の事実を正規化して知識グラフへ統合し、生成時の根拠として再利用
-- 🔤 **決定論的な発音支援** — `pykakasi`で漢字・かなをHepburn式ローマ字へ変換し、Rei Toeiの歌詞ではSudachiPyによる文脈解析も利用
-- 🔮 **ドメイン知識に基づく漢字学習** — Samは一般的なLLM知識だけに頼らず、読み方・意味・用例・出典を読み込んだ日本語パックから説明を組み立てます
-- 🪄 **視覚学習への接続** — `draw`、`render`、`/art [topic]`を使うと、根拠付きの漢字レッスンをFLUX Capacitorへ渡し、書道・字形・文化語彙の視覚教材として生成できます
-- 📣 **日本語の告知表現** — 「発表」「開発」「公開」「導入」などの表現を記事要約のシグナルとして認識
+- **多言語の歌詞** — 英語・日本語の単独モードに加え、英語＋日本語、英語＋スペイン語、3言語混合に対応します。英語＋スペイン語は `REI_LYRIC_LANGUAGE=bilingual` と `REI_BILINGUAL_LANGUAGE=spanish`、3言語混合は `REI_LYRIC_LANGUAGE=trilingual` を指定します。
+- **言語の配分と発音** — `REI_SPANISH_LYRIC_PROBABILITY` でスペイン語の歌詞行の目安を設定でき、整形後にも各言語の有無と配分を検証します。スペイン語のアクセント記号を残し、日本語の歌詞には角括弧付きのローマ字読みを添えます。英語＋日本語は、既定では英語の下書きから選んだフックを日本語に訳します。
+- **作曲とプレビュー** — ウィリアム・ギブスンの小説『アイドル（Idoru）』に着想を得たReiは、スタイルに応じたSuno向けの楽曲プロンプトやStrudel用のパターンを作ります。CLIとコンソールで同じ歌詞生成処理を使い、`python main.py --rei-generate --rei-preview` で楽曲を保存・送信せずに歌詞を確認できます。
 
-### 📚 日本語学習カリキュラム (Japanese Learning Curriculum)
+[セットアップ](docs/setup.md) · [歌詞の言語設定](docs/environment-variables.md#rei_lyric_language) · [LinkedIn](https://linkedin.com/in/shawn-jackson-dyck-52aa74358/) · [Reiの楽曲（Suno）](https://suno.com/@samjd42)
 
-Samの日本語知識は、独立した複数の`domain_knowledge_*.json`パックを一つの証拠プールへ自動統合します。基本の学習順序は、**ローマ字 → ひらがな → カタカナ → 漢字の構造と読み → 実用漢字200**です。そこに文法、助詞、活用、丁寧さ、語彙形成、発音・モーラ、ピッチアクセント、学習者レベル、想起練習と間隔反復の知識を重ねます。
+</details>
 
-- 📝 **文字から文脈へ** — ローマ字を入力・読解の橋として使い、かな、漢字、語彙、例文へ段階的に進む
-- 🎧 **音とリズム** — モーラ、長音、促音、母音無声化、ピッチアクセントを歌詞と会話の両方で扱う
-- 🧠 **学習者中心の説明** — 認識・読解・産出を分け、想起練習、間隔反復、誤りの訂正を組み合わせる
-- 🗂️ **根拠の境界** — 個別の漢字の意味・読み・新しい例文は辞書などの最新資料で確認すべきものとして扱い、永続的な学習原則と混同しません
+<details>
+<summary>🇪🇸 <b>Resumen en español (Click to expand Spanish summary)</b></summary>
 
-**現状の制約も明記しています。** ノイズフィルタは英語正規表現のみのため、日本語サイトのナビゲーションやフッターが本文に混入します。そのため日本語の抽出は英語より**再現率が高く適合率が低い**状態です。
+### 🧭 Qué hace LinkedIn SSI Booster
 
-なお、以前制約として記載していた以下は修正済みです——`ja_core_news_md` は `noun_chunks` を**実装しています**（spaCy 3.8.16 で検証済み）。文分割は `。！？` で正しく動作し、entities／tags の分類は空白ではなく抽出元（NER か名詞句か）で行います。詳細は [docs/spacy-extraction.md](docs/spacy-extraction.md) を参照してください。
+**LinkedIn SSI Booster** prepara publicaciones a partir del conocimiento de tu avatar y de artículos RSS. Usa Buffer para revisar o programar el contenido y ayudarte a trabajar los cuatro componentes del SSI: marca profesional, búsqueda de las personas adecuadas, interacción con contenido relevante y desarrollo de relaciones.
 
-### 🎶 クリエイティブ & 音楽ノード (Creative Node: Rei Toei)
+- **Búsqueda y verificación** — combina BM25, Model2Vec y NetworkX para recuperar evidencia. El filtro Truth Gate usa spaCy y el sistema de puntuación Derivative of Truth (DoT) para descartar afirmaciones sin respaldo. `--avatar-explain` muestra la evidencia seleccionada y `--dot-report` detalla la puntuación.
+- **Control editorial** — según la confianza del borrador, el sistema puede programarlo, enviarlo a Buffer Ideas para revisión o bloquearlo. Los resultados de publicación ayudan a seleccionar futuros artículos.
+- **Ejecución local** — Ollama genera texto y letras; Piper lee en voz alta y FLUX.1 genera imágenes. PostgreSQL es opcional: permite guardar datos también en la base de datos sin sustituir el almacenamiento en archivos.
 
-AIシステム設計に加え、ウィリアム・ギブスンのSF小説『アイドル（Idoru）』にインスパイアされたバーチャルペルソナ・アバター**「Rei Toei（東江麗）」**を通じて、VocaloidやSuno等を活用したサイバーポップ／インダストリアル音響のAI音声・音楽制作を行っています。
+### 📰 Aprendizaje continuo en español
 
-> ✨ **Anime-opening energy, grounded in real knowledge:** technical ideas become cyberpop hooks, Japanese learner cues, and Vocaloid-inspired performances with a neon Tokyo pulse.
+- **Artículos en su idioma original** — spaCy elige entre los modelos configurados en `SPACY_MODELS`: `en_core_web_md` (inglés), `ja_core_news_md` (japonés) y `es_core_news_md` (español). El avatar aprende de las fuentes en español sin traducirlas.
+- **Cómo activarlo** — instala `es_core_news_md` si ejecutas el proyecto fuera de Docker, inclúyelo en `SPACY_MODELS` y añade tus canales con `CURATOR_RSS_FEEDS_EXTRA`. No se activan fuentes en español por defecto. Puedes añadir palabras clave con `CURATOR_KEYWORDS_EXTRA`, por ejemplo `inteligencia artificial,aprendizaje automático`.
+- **Aprender sin publicar** — `python main.py --curate --learn` guarda los datos extraídos y sus URL de origen en `data/avatar/extracted_knowledge.json`. Los textos breves o ambiguos pueden procesarse con el modelo inglés; conviene revisar lo que se extrae de fuentes nuevas. Consulta [el aprendizaje a partir de fuentes en español](#learning-from-spanish-sources).
 
-- 👤 **LinkedIn:** [Shawn Jackson-Dyck](https://linkedin.com/in/shawn-jackson-dyck-52aa74358/)
-- 🎶 **Suno (Rei Toei):** [@samjd42](https://suno.com/@samjd42)
+### 🎶 Rei Toei: letras y música
+
+- **Canciones bilingües o trilingües** — para inglés y español, usa `REI_LYRIC_LANGUAGE=bilingual` y `REI_BILINGUAL_LANGUAGE=spanish`. Para inglés, japonés y español en una canción, usa `REI_LYRIC_LANGUAGE=trilingual`. El modo predeterminado es inglés y japonés.
+- **Proporción configurable** — `REI_SPANISH_LYRIC_PROBABILITY` indica la proporción aproximada de versos cantados en español en ambos modos. El sistema comprueba la presencia y el equilibrio de los idiomas, conserva las tildes y añade lecturas en rōmaji entre corchetes a los versos japoneses.
+- **Vista previa local** — Rei prepara letras y estilos para Suno y patrones para Strudel. Los perfiles musicales orientan la estructura y el tempo inicial. Ejecuta `python main.py --rei-generate --rei-preview` para revisar una letra sin guardar la canción ni enviarla a Suno.
+
+[Guía de instalación](docs/setup.md) · [Configuración de idiomas](docs/environment-variables.md#rei_lyric_language) · [Canciones de Rei en Suno](https://suno.com/@samjd42)
 
 </details>
 
