@@ -24,6 +24,7 @@ source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m spacy download en_core_web_md  # recommended for English: includes word vectors
 python -m spacy download ja_core_news_md # optional for Japanese: multi-language NLP pack
+python -m spacy download es_core_news_md # optional for Spanish learning
 ```
 
 Japanese needs the SudachiPy tokenizer, not just the model. spaCy has no built-in Japanese tokenizer — it delegates to SudachiPy (`sudachipy` + `sudachidict_core`), which arrives via the `spacy[ja]` extra declared in `requirements-core.txt`. Verify both the tokenizer and the model are present:
@@ -34,9 +35,9 @@ python -c "import sudachipy; import spacy; spacy.load('ja_core_news_md'); print(
 
 The spaCy pin is `spacy[ja]>=3.8.0,<3.9.0`. The upper bound is not arbitrary: `ja_core_news_md` 3.8.0 declares `spacy_version: >=3.8.0,<3.9.0`, so a looser floor lets a fresh environment resolve a spaCy the model refuses to load.
 
-If disk space is constrained, `en_core_web_sm` and `ja_core_news_sm` also work; `ja_core_news_lg` is available when higher-resource Japanese analysis is appropriate. Configure the exact installed models with `SPACY_MODEL` and `SPACY_MODELS` (for example, `SPACY_MODELS=en_core_web_md,ja_core_news_md`). The application loads only the names configured there and does not probe missing optional Japanese models.
+If disk space is constrained, `en_core_web_sm` and `ja_core_news_sm` also work; `ja_core_news_lg` is available when higher-resource Japanese analysis is appropriate. Configure the exact installed models with `SPACY_MODEL` and `SPACY_MODELS` (for example, `SPACY_MODELS=en_core_web_md,ja_core_news_md,es_core_news_md`). Spanish language identification uses the offline `langdetect` dependency installed from `requirements-core.txt`.
 
-When a model listed in `SPACY_MODELS` is missing, the loader logs a warning and silently falls back to the English pipeline. Japanese text tokenized by the English pipeline produces meaningless spans, so NER and fact extraction return nothing useful. Treat this warning as a hard failure rather than noise:
+When a model listed in `SPACY_MODELS` is missing, the loader logs a warning and falls back to the primary pipeline. Japanese or Spanish text parsed by the English pipeline degrades NER and fact extraction. Treat this warning as a hard failure rather than noise:
 
 ```
 [WARN] spacy_nlp: model 'ja_core_news_md' not found — run 'python -m spacy download ja_core_news_md'

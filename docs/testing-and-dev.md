@@ -59,13 +59,14 @@ also confirms that `app` requires successful Argos initialization.
 ### Summary Metrics
 
 The last full-suite results below predate the latest changes. A current
-collection-only run found 2,071 tests; it did not execute them.
+collection-only run found 2,082 tests; it did not execute them.
 
 | Collected | Passed | Skipped | Failed | Deselected | Source Coverage | Status |
 | --------- | ------ | ------- | ------ | ---------- | --------------- | ------ |
 | **2059** | **2057** | **0** | **0** | **2** | **78%** | All executed tests passed |
 
 - **Latest Run Date:** November 14, 2026 (local time)
+- **Spanish avatar learning:** 11 cases in `tests/test_spanish_avatar_learning.py` cover offline routing, conservative fallbacks, Spanish `PER` entities, missing-model warnings, Spanish RSS persistence without a numeric signal, and rejection without a Spanish structural signal.
 - **Musical-style authority:** 59 cases in `tests/test_rei_style_policy.py` verify all 11 shipped styles put profile genre tags first, merge distinct model-generated tags without exact duplicates or redundant fragments, ignore `REI_TOEI_DEFAULT_GENRE` when a style is configured, and select matching templates, initial tempo ranges, arrangements and delivery. Cyberpop coverage verifies its 142 BPM default, 170 BPM ceiling and selected-tempo template rendering. Tests also cover lyric-density increases above style ranges, profile-specific Chorus retries and Bridge targets, configurable reprises, English casing, malformed/aliased cue deduplication in structured/freeform output, preservation of lyrics and pronunciation cues, legacy defaults and fail-fast configuration/template errors. General language, schema and instruction-leakage safety checks remain enabled. Lyric prompts describe each section as a header followed by newline-separated lines (never `;`-joined), request a 4-8 line Chorus whose hook is followed by distinct developing lines, count only distinct Chorus lines toward the profile minimum (a hook sung twice is one line), and treat copied `Max N characters` limits and section-format descriptions as schema leakage.
 - **Sung hook repetition:** 45 cases in `tests/test_rei_word_count_repetition.py` cover written-out hook prompts, inline and standalone word-count marker expansion, English and Japanese lyrics, preserving repeated hooks through Romaji cleanup, structured and freeform formatting, bilingual translation, custom section boundaries, instrumental-section rejection, explicit retries, and idempotence.
 - **Theme variety:** Recent theme names are loaded separately from song titles, so both CLI and console apply the same cooldown. Recently used candidates are skipped while fresh themes remain; weighted scoring, configurable repeat penalty, and jitter select among those fresh themes.

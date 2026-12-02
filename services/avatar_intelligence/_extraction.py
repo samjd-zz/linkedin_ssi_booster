@@ -655,7 +655,9 @@ def extract_and_append_knowledge(
         # Also check for numeric facts (always useful) or named single-word proper nouns
         _has_number = bool(re.search(r"\d", sentence))
         _has_proper_noun = bool(re.search(r"\b[A-Z][a-z]{2,}\b", sentence))
-        if not _meaningful_entities and not _has_number and not _has_proper_noun:
+        from services.spacy_nlp import detect_language
+        _is_spanish = detect_language(sentence) == "es"
+        if not _meaningful_entities and not _has_number and not _has_proper_noun and not _is_spanish:
             logger.debug("extraction [no-entities]: %.100s", sentence)
             continue
         # Filter navigation/listing blobs: sentences of 12+ words where >45% start with uppercase
@@ -680,21 +682,30 @@ def extract_and_append_knowledge(
             or bool(re.search(r"\b[A-Z]{2,}\b", sentence))
             or bool(re.search(r"\b[A-Z][a-z]+\s+[A-Z][a-z]+\b", sentence))
         )
-        if not _has_signal:
+        if not _has_signal and not _is_spanish:
             logger.debug("extraction [no-informative-signal]: %.100s", sentence)
             continue
         # spaCy structural filters — fragment detection + multi-sentence blob detection
         if spacy_available and nlp_engine is not None:
             try:
-                _raw_nlp = nlp_engine._ensure_model()
+                _raw_nlp = (
+                    nlp_engine.get_model_for_text(sentence, lang="es")
+                    if _is_spanish else nlp_engine._ensure_model()
+                )
                 if _raw_nlp is not None:
                     _sdoc = _raw_nlp(sentence)
+                    if _is_spanish and not _has_signal and _raw_nlp.lang == "es":
+                        _has_signal = bool(_sdoc.ents) or (
+                            len(_sdoc) >= 7
+                            and any(t.dep_ in {"nsubj", "nsubj:pass", "csubj"} for t in _sdoc)
+                            and any(t.pos_ == "VERB" for t in _sdoc)
+                        )
                     # Filter name-drop fragments: sentence starts with a PERSON entity and
                     # has no VERB/AUX in the first 10 tokens (no main predicate).
                     _first_10 = list(_sdoc)[:10]
                     _first_has_verb = any(t.pos_ in {"VERB", "AUX"} for t in _first_10)
                     _starts_propn = bool(_sdoc) and _sdoc[0].pos_ in {"PROPN", "NOUN"}
-                    _has_person_ent = any(ent.label_ == "PERSON" for ent in _sdoc.ents)
+                    _has_person_ent = any(ent.label_ in {"PERSON", "PER"} for ent in _sdoc.ents)
                     if _starts_propn and _has_person_ent and not _first_has_verb:
                         logger.debug("extraction [spacy-name-drop-fragment]: %.100s", sentence)
                         continue
@@ -710,8 +721,11 @@ def extract_and_append_knowledge(
                         if not _has_any_verb:
                             logger.debug("extraction [spacy-verbless-blob]: %.100s", sentence)
                             continue
-            except Exception:
-                pass  # spaCy errors are non-fatal — continue without this filter
+            except Exception as exc:
+                logger.debug("extraction [spacy-structural-filter-error]: %s", exc)
+        if not _has_signal:
+            logger.debug("extraction [no-informative-signal]: %.100s", sentence)
+            continue
         fact_id = _make_extracted_fact_id(source_url, sentence)
         if fact_id in existing_ids:
             logger.debug(

@@ -26,6 +26,7 @@ from threading import Lock, RLock
 from typing import Any, Iterable
 
 from services._nlp_corpus_cache import CorpusCache
+from services._language_detection import detect_spanish
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,7 @@ _SPACY_MODEL_LOAD_LOCK = Lock()
 _JAPANESE_CHAR_RE = re.compile(r"[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]")
 
 _THEME_ENTITY_LABELS: frozenset[str] = frozenset({
-    "PERSON", "ORG", "GPE", "PRODUCT", "EVENT", "WORK_OF_ART",
+    "PERSON", "PER", "ORG", "GPE", "PRODUCT", "EVENT", "WORK_OF_ART",
     "LAW", "LANGUAGE", "NORP", "FAC", "LOC", "DATE", "TIME",
 })
 
@@ -59,13 +60,14 @@ def _rank_themes(themes: set[str], demoted: set[str] | None = None) -> list[str]
 
 
 def detect_language(text: str) -> str:
-    """Basic character-set language detection.
+    """Route Japanese by script and Spanish by offline language detection.
 
-    Returns 'ja' if Japanese characters (Hiragana, Katakana, Kanji) are present,
-    else 'en'.
+    Short or ambiguous Latin-script text falls back to English.
     """
     if _JAPANESE_CHAR_RE.search(text):
         return "ja"
+    if detect_spanish(text):
+        return "es"
     return "en"
 
 
@@ -217,7 +219,7 @@ class SpacyNLP:
 
         Args:
             text: Text to analyze (used for auto-detecting language if lang not provided)
-            lang: Explicit language code ('ja', 'japanese', 'en', 'english') or model name
+            lang: Explicit language code ('ja', 'es', 'en'), language name, or model name
 
         Returns:
             Loaded spaCy NLP model, or None if unavailable.
@@ -241,6 +243,8 @@ class SpacyNLP:
                 "en_core_web_lg",
             }:
                 target_lang = "en"
+            elif lang_str in {"es", "spanish"}:
+                target_lang = "es"
             elif "_" in lang_str:
                 target_lang = lang_str.split("_")[0]
         elif text:
@@ -263,6 +267,10 @@ class SpacyNLP:
                     if ja_candidate not in self.model_names:
                         self.model_names.append(ja_candidate)
                     return nlp_inst
+            if target_lang == "es" and not any(
+                name.startswith("es_") for name in self.model_names
+            ):
+                logger.warning("spacy_nlp: Spanish text detected but no Spanish model is configured in SPACY_MODELS")
 
         return self._ensure_model()
 
@@ -309,7 +317,7 @@ class SpacyNLP:
                 if (
                     len(chunk_text.split()) >= 2
                     or len(chunk_text) >= 5
-                    or detect_language(chunk_text) == "ja"
+                    or _JAPANESE_CHAR_RE.search(chunk_text)
                 ):
                     concepts.add(chunk_text)
         except (NotImplementedError, AttributeError) as exc:

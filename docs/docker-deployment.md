@@ -54,7 +54,7 @@ For NVIDIA acceleration or the full FLUX profile, also install the NVIDIA Contai
 | `postgres`          | `core`, `full` | PostgreSQL 16 Alpine database — always started as an app dependency; application dual-write is optional |
 | `flux-init`         | `full`         | One-shot Alpine container — downloads FLUX.1-schnell GGUF weights via Civitai; `flux_capacitor` depends on it                                |
 | `flux_capacitor`    | `full`         | FLUX.1-schnell inference service — compiles GPU-accelerated `llama-cpp-python`; waits for `flux-init` to complete                            |
-| `app`               | `core`, `full` | GPU-neutral SSI Booster application — Python 3.11 + spaCy `en_core_web_md` and `ja_core_news_md`; calls accelerated services over HTTP       |
+| `app`               | `core`, `full` | GPU-neutral SSI Booster application — Python 3.11 + spaCy English, Japanese, and Spanish models; calls accelerated services over HTTP       |
 
 The application source is copied into the `app` image rather than bind-mounted. `run.sh` reuses local images by default; after source changes, explicitly use `run --build`, `up --build`, or `build app`. See [cache-first/offline commands](features/docker-cache-first.md) for prerequisites, GPU probe caching, and no-pull startup.
 
@@ -62,7 +62,7 @@ At startup, the app image identifies itself as GPU-neutral and reports the suppo
 
 ### spaCy language models in the image
 
-The Ubuntu-based, GPU-neutral `core_base` stage installs `requirements-core.txt` (which declares `spacy[ja]`, pulling the SudachiPy tokenizer Japanese requires) and downloads both `en_core_web_md` and `ja_core_news_md`. CUDA and Intel iGPU runtimes remain isolated to the Ollama and FLUX services that use them directly. The language models are baked into the app image, not the mounted volumes, so changing `SPACY_MODELS` in `.env` to a model that was never downloaded will not work at runtime — the loader warns and falls back to the English pipeline.
+The Ubuntu-based, GPU-neutral `core_base` stage installs `requirements-core.txt` (which declares `spacy[ja]`, pulling the SudachiPy tokenizer Japanese requires) and downloads `en_core_web_md`, `ja_core_news_md`, and `es_core_news_md`. CUDA and Intel iGPU runtimes remain isolated to the Ollama and FLUX services that use them directly. The language models are baked into the app image, not the mounted volumes, so changing `SPACY_MODELS` in `.env` to a model that was never downloaded will not work at runtime — the loader warns and falls back to the primary pipeline.
 
 Model downloads sit in a cached Docker layer. After changing the spaCy install line in the `Dockerfile`, rebuild without cache or the old layer is reused:
 

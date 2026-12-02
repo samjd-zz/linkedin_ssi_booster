@@ -31,7 +31,7 @@ Top-scoring sentences are re-sorted into original document order and joined.
 
 `extract_themes()` produces the metadata stored on every `ExtractedFact`. It merges two sources:
 
-- **Named entities** with labels `PERSON`, `ORG`, `GPE`, `PRODUCT`, `EVENT`, `WORK_OF_ART`, `LAW`, `LANGUAGE`, `NORP`, `FAC`, `LOC`, `DATE`, `TIME`
+- **Named entities** with labels `PERSON`, `PER` (Spanish person), `ORG`, `GPE`, `PRODUCT`, `EVENT`, `WORK_OF_ART`, `LAW`, `LANGUAGE`, `NORP`, `FAC`, `LOC`, `DATE`, `TIME`
 - **Noun chunks** kept when they are 2+ words, 5+ characters, or detected as Japanese
 
 The combined set is lowercased and deduplicated, then split **by source** — named entities go to `entities`, noun chunks go to `concepts` (stored as `tags`):
@@ -97,16 +97,18 @@ Three dedup layers guard the write: exact `id` match, cross-URL statement-hash m
 
 ## Language Routing
 
-`detect_language()` is a character-set test, not a statistical classifier: if the text contains any Hiragana, Katakana, or Kanji it routes to `ja`, otherwise `en`. There is no confidence score and no third option — a single Japanese character in an English article routes the whole text to the Japanese pipeline.
+`detect_language()` first routes any text containing Hiragana, Katakana, or Kanji to `ja`. For other text, deterministic offline `langdetect` checks up to 2,000 characters; Spanish is selected only at 0.9 confidence or higher. Text shorter than 20 characters, ambiguous text, and other languages fall back to `en`. A single Japanese character still routes the entire text to Japanese, and short Spanish phrases or mixed-language texts may be misclassified. Explicit `lang="es"` bypasses detection when supported by the calling API.
 
 The router then picks the first model in `SPACY_MODELS` whose name starts with the target language prefix. Models are lazy-loaded on first use.
 
 ```bash
 SPACY_MODEL=en_core_web_md                      # primary — similarity, near-dup, fallback
-SPACY_MODELS=en_core_web_md,ja_core_news_md     # routing pool
+SPACY_MODELS=en_core_web_md,ja_core_news_md,es_core_news_md  # routing pool
 ```
 
-When a listed model is missing, the loader logs a warning and silently falls back to English. Japanese text tokenized by the English pipeline produces meaningless spans, so treat that warning as a hard failure — see [setup.md](setup.md#prerequisites).
+When a listed model is missing, the loader logs a warning and falls back to the primary model. Unconfigured Spanish also logs a warning. Treat either warning as a setup failure — see [setup.md](setup.md#prerequisites).
+
+Spanish articles are subject to the same learning pipeline. Unlike the English-oriented signal heuristic, Spanish sentences can also qualify through a Spanish NER entity or a parsed subject and verb. These checks do not verify factual truth; many boilerplate filters remain English-oriented and native-source quality needs review.
 
 ### Thread safety
 

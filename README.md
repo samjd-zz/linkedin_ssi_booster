@@ -104,7 +104,7 @@ Sign up for Buffer with my partner link — http://join.buffer.com/samjd42 — t
 
 ##### Why this is smarter than "AI writes posts"
 
-- 🧠 **Advanced multi-language NLP with spaCy** — theme/claim extraction, semantic similarity, fact suggestion when the truth gate drops a sentence, and multi-language routing (English `en_core_web_md` + Japanese `ja_core_news_md` with the SudachiPy tokenizer). The curator can ingest configured Japanese-language sources alongside the general feed set, so the Japanese pipeline can learn from real native-language articles rather than translated text. Preprocessing filters boilerplate before fact storage. See [docs/spacy-extraction.md](docs/spacy-extraction.md) and [docs/knowledge-extraction-improvement.md](docs/knowledge-extraction-improvement.md).
+- 🧠 **Advanced multi-language NLP with spaCy** — theme/claim extraction, semantic similarity, and offline routing for English `en_core_web_md`, Japanese `ja_core_news_md` (SudachiPy), and Spanish `es_core_news_md`. Configured Japanese and Spanish RSS sources can teach the avatar directly from native-language articles. See [docs/spacy-extraction.md](docs/spacy-extraction.md) and [docs/knowledge-extraction-improvement.md](docs/knowledge-extraction-improvement.md).
 - ⚡ **Model2Vec semantic intelligence** — ultra-fast local embeddings (`minishlab/potion-base-8M`) support article categorisation, query-to-fact semantic reranking, category alignment checks, and truth-gate fallback similarity. Strong semantic matches can rescue valid paraphrases that lexical BM25 or spaCy checks would otherwise under-score, without API or GPU requirements.
 - 🇯🇵 **Japanese language intelligence** — Rei combines SudachiPy's contextual readings with pykakasi's Hepburn conversion to check learner cues and add Romaji to every Japanese line, keeping verb endings joined (`sareru`, `hikatte`). Unreadable characters trigger a warning; generated Japanese and translations still need review.
 - 🈶 **Domain-backed Kanji teaching** — when Sam is asked to teach Kanji, he combines the loaded domain knowledge with pykakasi Hepburn readings, meanings, and source notes in the LLM grounding context instead of relying on generic language-model knowledge.
@@ -273,7 +273,7 @@ Use unique per-client values for `IDEAS_CACHE_PATH`, `GENERATED_CONTENT_DIR`, an
 - 🥇 **Ranking** — candidates ranked by acceptance priors × BM25 scores, continuously adapting to your preferences.
 - 🌊 **Signal flow** — truth gate reason codes → confidence scorer (`post`/`idea`/`block`) → Buffer reconciliation → priors update. Sources that reliably produce clean, grounded posts rise; sources that trigger heavy filtering sink.
 - 📌 **Relevant grounding** — curation requires shared article-content terms before hybrid ranking of persona/domain/extracted facts, supports English/Japanese matching, and leaves unmatched quotas empty instead of injecting unrelated knowledge. Newly learned facts are available before selection; Avatar Explain shows selected evidence. See [retrieval safeguards](docs/learning-pipeline.md#curation-relevance-safeguards).
-- 🌍 **Multi-language extraction** — spaCy routes text to `en_core_web_md` or `ja_core_news_md` by character set, then summarizes, extracts entities/tags, and de-duplicates before writing facts to the knowledge graph.
+- 🌍 **Multi-language extraction** — spaCy routes English, Japanese, and Spanish text to configured language models, then summarizes, extracts entities/tags, and de-duplicates before writing facts to the knowledge graph.
 
 See [docs/learning-pipeline.md](docs/learning-pipeline.md) · [docs/spacy-extraction.md](docs/spacy-extraction.md) · [docs/selection-learning.md](docs/selection-learning.md) · [docs/derivative-of-truth.md](docs/derivative-of-truth.md).
 
@@ -349,6 +349,12 @@ Previously documented here as a limitation, now fixed: `ja_core_news_md` **does*
 Full breakdown in [docs/spacy-extraction.md](docs/spacy-extraction.md), including the shared search tokenizer and batched spaCy processing used by retrieval and grounding.
 
 See [docs/features/continual-learning/idea.md](docs/features/continual-learning/idea.md) for the full noise filter catalogue, schema, and NLP writing principles.
+
+### Learning from Spanish sources
+
+Install `es_core_news_md` (`python -m spacy download es_core_news_md`) and include it in `SPACY_MODELS`. Add trusted Spanish RSS URLs with `CURATOR_RSS_FEEDS_EXTRA`, then run `python main.py --curate --learn`. No Spanish feeds are enabled automatically. The default keyword list includes Spanish AI terms; if `CURATOR_KEYWORDS` overrides it, append terms such as `inteligencia artificial,aprendizaje automático` using `CURATOR_KEYWORDS_EXTRA`. Learned statements and their source URLs are saved in `data/avatar/extracted_knowledge.json`.
+
+Spanish detection is offline and conservative; short or ambiguous text may be routed to English. Most boilerplate filters are English-oriented, so review learned facts from new sources. See [spaCy extraction](docs/spacy-extraction.md#language-routing) for routing and limitations.
 
 ---
 

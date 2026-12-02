@@ -377,17 +377,17 @@ SPACY_MODEL=en_core_web_md
 
 ### `SPACY_MODELS` / `SPACY_LANGUAGE_PACKS`
 
-Comma-separated list of spaCy language packs/models to support (e.g. English, Japanese). Enables multi-language spaCy NLP routing based on text character detection or explicit language tags.
+Comma-separated list of spaCy language models for English, Japanese, and Spanish. Routing uses Japanese script detection, offline Spanish language detection, or an explicit language tag.
 
-**Default:** `en_core_web_md,ja_core_news_md`
+**Default:** unset (the primary `SPACY_MODEL`); `.env.example` lists all three models.
 
 For Japanese, `ja_core_news_md` is the recommended balanced model. Set `ja_core_news_sm` instead when disk or memory is constrained, or explicitly select `ja_core_news_lg` when its larger resource requirement is acceptable. The loader only uses models explicitly listed in this variable; it does not probe optional Japanese variants and therefore does not emit missing-model warnings for them.
 
 ```bash
-SPACY_MODELS=en_core_web_md,ja_core_news_md
+SPACY_MODELS=en_core_web_md,ja_core_news_md,es_core_news_md
 ```
 
-Listing a model here does not install it. Japanese additionally requires the `spacy[ja]` extra for the SudachiPy tokenizer — see [setup.md](setup.md#prerequisites) for local installs and [docker-deployment.md](docker-deployment.md#spacy-language-models-in-the-image) for the container. When a listed model is missing, the loader logs `model 'X' not found` and falls back to the English pipeline, which silently degrades Japanese NER and fact extraction to noise.
+Listing a model here does not install it. Install `es_core_news_md` for Spanish; Japanese additionally requires the `spacy[ja]` extra for SudachiPy — see [setup.md](setup.md#prerequisites) and [docker-deployment.md](docker-deployment.md#spacy-language-models-in-the-image). A missing or unconfigured Spanish model causes a warning and fallback to the primary pipeline, degrading Spanish extraction.
 
 For what each model actually contributes to extraction, and the known Japanese-language limitations, see [spacy-extraction.md](spacy-extraction.md).
 
@@ -1130,7 +1130,9 @@ JSON array of `{"name": "...", "url": "..."}` objects that is **appended** to th
 
 ### `CURATOR_KEYWORDS_EXTRA`
 
-Comma-separated keywords **appended** to the active keyword list (case-insensitive dedup). Required when adding non-English feeds — keyword matching is plain substring matching against the article title and summary, so English keywords never match Japanese article text.
+Comma-separated keywords **appended** to the active keyword list (case-insensitive dedup). Matching is substring-based on title and summary. Spanish AI terms are in the built-in defaults, but an explicit `CURATOR_KEYWORDS` replaces those defaults; append relevant Spanish terms here when using an override. Japanese sources similarly need Japanese keywords.
+
+For Spanish sources, add trusted URLs with `CURATOR_RSS_FEEDS_EXTRA`, configure `es_core_news_md`, and run `python main.py --curate --learn`. No Spanish feeds are enabled by default.
 
 #### Japanese (Shinjuku / Tokyo) music feed set
 

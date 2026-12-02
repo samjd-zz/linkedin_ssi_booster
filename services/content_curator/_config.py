@@ -100,6 +100,10 @@ _DEFAULT_KEYWORDS: list = [
     "Ollama", "Groq", "OpenRouter", "Perplexity AI", "Vaadin", "Supabase",
     "ElevenLabs", "text to speech", "generative media",
     "FastAPI",
+    # Spanish equivalents for configured Spanish-language feeds
+    "inteligencia artificial", "aprendizaje automático", "aprendizaje profundo",
+    "modelos de lenguaje", "modelo de lenguaje", "búsqueda semántica",
+    "grafo de conocimiento", "base de datos vectorial", "agentes de IA",
 ]
 
 _kw_env = os.getenv("CURATOR_KEYWORDS", "")
