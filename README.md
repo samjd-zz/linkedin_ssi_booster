@@ -83,7 +83,7 @@ AIシステム設計に加え、ウィリアム・ギブスンのSF小説『ア�
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB.svg" alt="License MIT"></a>
-  <a href="docs/testing-and-dev.md"><img src="https://img.shields.io/badge/tests-2057%20passed%20%7C%202%20deselected-16A34A.svg" alt="Tests: 2057 passed, 0 failed, 2 live API tests deselected"></a>
+  <a href="docs/testing-and-dev.md"><img src="https://img.shields.io/badge/tests-2089%20passed%20%7C%202%20deselected-16A34A.svg" alt="Tests: 2089 passed, 0 failed, 2 live API tests deselected"></a>
   <a href="docs/testing-and-dev.md"><img src="https://img.shields.io/badge/coverage-78%25-yellow.svg" alt="Source statement coverage: 78% (12061 of 15379 statements), measured November 14, 2026"></a>
 </p>
 
