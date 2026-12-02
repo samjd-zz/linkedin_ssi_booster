@@ -46,6 +46,7 @@ def _append_normalized_section(
     uppercase_body: bool = False,
     instrumental: bool | None = None,
     required_cues: tuple[str, ...] = (),
+    infer_extra_romaji: bool = True,
 ) -> str:
     """Normalize and append a Suno lyric section when it has content."""
     text = _strip_intro_header_instructions(_normalize_serialized_lyric_text(text or ""))
@@ -73,7 +74,7 @@ def _append_normalized_section(
         block = f"[{label}]"
     if block:
         payload = {"section": block}
-        bracket_bare_romaji_lines(payload)
+        bracket_bare_romaji_lines(payload, infer_extra_romaji=infer_extra_romaji)
         corrected = _verify_and_correct_romaji_lines(payload)
         if corrected:
             logger.info("Corrected %d formatted Romaji cue(s) in %s.", corrected, label)
@@ -143,14 +144,17 @@ def _build_suno_lyric_blocks(
     """Compile each generated lyric section once in Suno song order."""
     policy = policy or load_stage_policy()
     lyric_blocks: List[str] = []
+    language = concept.lyric_language.strip().lower()
     for rule in policy.sections:
         text = getattr(lyrics, rule.field)
         _append_normalized_section(
             lyric_blocks, normalize_profile_cues(policy.canonicalize(text), rule.field, policy) if text else text,
             FIELD_LABELS[rule.field],
             uppercase_body=rule.field == "chorus" and policy.style.uppercase_chorus
-            and concept.lyric_language.strip().lower() == "english",
+            and language == "english",
             instrumental=rule.content == "instrumental",
             required_cues=rule.cues,
+            # Accented Spanish lines can resemble phonetic guesses to the fallback.
+            infer_extra_romaji=language != "trilingual",
         )
     return lyric_blocks

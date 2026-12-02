@@ -150,7 +150,7 @@ Theme: {theme.name}
 Technical concepts: {', '.join(theme.technical_concepts)}
 Frequency in knowledge base: {theme.frequency} facts
 Recency score: {theme.recency_score} (higher = more recent)
-Lyric language: {lyric_language}
+Lyric language: {lyric_language}{f' (English and {lyric_config.bilingual_language.capitalize()})' if lyric_language == "bilingual" else ""}
 Suggested BPM: {suggested_bpm}
 Suggested mood: {suggested_mood}
 Evidence IDs: {len(theme.evidence_ids)} technical facts grounding this theme{metaphor_hint}{sam_context}{title_guardrail}
@@ -200,6 +200,7 @@ The arc must move forward: the second half of the song should show consequences 
             evidence_ids=theme.evidence_ids,
             generated_at=datetime.now().isoformat(),
             lyric_language=lyric_language,
+            bilingual_language=lyric_config.bilingual_language,
         )
         
         apply_song_style(concept, style, initial_tempo=True)
@@ -227,6 +228,7 @@ The arc must move forward: the second half of the song should show consequences 
             evidence_ids=theme.evidence_ids,
             generated_at=datetime.now().isoformat(),
             lyric_language=lyric_language,
+            bilingual_language=lyric_config.bilingual_language,
         )
         apply_song_style(fallback_concept, style, initial_tempo=True)
         return fallback_concept

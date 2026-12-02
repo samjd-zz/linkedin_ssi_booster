@@ -37,6 +37,15 @@ The value is the source of truth for the bilingual target; it is not hardcoded i
 
 Rei's bilingual instructions require Japanese to carry emotional, narrative, or hook meaning in complete singable phrases. English provides contrast and momentum. Selected Japanese hooks may be followed by a concise English sung echo on the next line, but Rei must not translate every Japanese line.
 
+For English/Spanish, set `REI_LYRIC_LANGUAGE=bilingual` and
+`REI_BILINGUAL_LANGUAGE=spanish`. For all three languages, set
+`REI_LYRIC_LANGUAGE=trilingual`. Both Spanish modes write lyrics directly
+and use `REI_SPANISH_LYRIC_PROBABILITY` as the Spanish line-share target.
+In trilingual mode, the Japanese and Spanish targets must leave room for
+English; for example, `0.25` for each targets the remaining `0.50` for English.
+See the [language settings](environment-variables.md#rei_lyric_language) for
+validation and defaults.
+
 Japanese-only mode follows the same language-quality rules: contemporary idiomatic Japanese, natural particles and verb forms, selective kanji, and mora-aware phrasing. Rei avoids literal technical translations, unnecessary katakana jargon, isolated English words inside Japanese grammar, and Chinese-only glyphs. Technical loanwords are used only when they sound natural in Japanese music.
 
 For learning support, Rei targets square-bracket annotations on roughly one out of every four Japanese lyric lines, capped at six cues per song. Use this order:

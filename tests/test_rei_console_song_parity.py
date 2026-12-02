@@ -56,6 +56,8 @@ def _model(
 
     def respond(system: str, user: str, **kwargs: object) -> str:
         nonlocal translation_count
+        if isinstance(kwargs["format"], dict):
+            return json.dumps(next(draft_iter), ensure_ascii=False)
         assert kwargs["format"] == "json"
         if "Generate a song concept for this technical theme:" in user:
             return json.dumps({
@@ -343,6 +345,34 @@ def test_console_explicit_language_modes_do_not_translate_hooks(
     assert instruction in model._chat.call_args_list[1].args[0]
     assert not _translation_calls(model)
     assert "[Chorus]" in reply
+    model.client.chat.assert_not_called()
+
+
+def test_console_bilingual_pair_can_switch_to_spanish(
+    console_setup: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "spanish")
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.40")
+    verse = "La tierra guarda mi secreto\nMis manos buscan un lugar para las semillas"
+    hook = "Que la luz despierte las raíces"
+    draft = dict(
+        SONG, verse_1=verse,
+        chorus=f"{hook}\nCanta conmigo hasta que salga el sol\nI will sing into the morning",
+        verse_2="Las ramas abrazan el aire de la tarde\nLas hojas tiemblan cuando llega la tormenta",
+        bridge="Aunque la lluvia se lleve nuestros pasos\nEl barro guarda las huellas de tu voz",
+        outro="El viento lleva nuestra canción por la ciudad\nThe garden rests beneath the stars",
+    )
+    model = _model([draft])
+
+    reply, _ = asyncio.run(rei.handle_rei_console("give me a song", model, []))
+
+    assert model._chat.call_count == 2  # concept + direct draft, no translation
+    assert "bilingual (English and Spanish)" in model._chat.call_args_list[0].args[1]
+    system_prompt = model._chat.call_args_list[1].args[0]
+    assert "English and Spanish only" in system_prompt
+    assert "English 60%, Spanish 40%" in system_prompt
+    assert hook in reply and "I will sing into the morning" in reply
+    assert not _translation_calls(model)
     model.client.chat.assert_not_called()
 
 

@@ -10,13 +10,13 @@ Author: Shawn Jackson Dyck
 import json
 import logging
 from datetime import datetime
-from typing import Any, cast, Dict, Optional, TYPE_CHECKING
+from typing import Any, cast, Dict, Literal, Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from services.avatar_intelligence._models import PersonaGraph
     from services.ollama_service import OllamaService
 
-from services.rei_toei._config import ReiToeiConfig
+from services.rei_toei._config import JAPANESE_LYRIC_MODES, ReiToeiConfig
 from services.rei_toei._hook_translation import apply_bilingual_hooks
 from services.rei_toei._lyric_checks import (
     _backfill_missing_romaji_cues as _backfill_missing_romaji_cues,
@@ -29,6 +29,7 @@ from services.rei_toei._lyric_checks import (
     chorus_line_deficit,
     chorus_revision_feedback,
 )
+from services.rei_toei._lyric_mix import spanish_mix_feedback
 from services.rei_toei._lyric_prompts import build_lyric_prompts
 from services.rei_toei._lyric_repetition import expand_payload_word_count_markers
 from services.rei_toei._lyric_romaji import (
@@ -138,14 +139,25 @@ def compose_lyrics(
     
     lyric_language = concept.lyric_language.strip().lower()
     lyric_config = ReiToeiConfig()
+    mix_targets = lyric_config.spanish_mix_targets(lyric_language, concept.bilingual_language)
+    uses_japanese = lyric_language in JAPANESE_LYRIC_MODES and (not mix_targets or "Japanese" in mix_targets)
     japanese_mix_ratio = max(0.0, min(1.0, lyric_config.japanese_lyric_probability))
     japanese_target_percent = int(round(japanese_mix_ratio * 100))
     translate_mode = (
-        lyric_language == "bilingual" and lyric_config.bilingual_strategy == "translate"
+        lyric_language == "bilingual" and not mix_targets and lyric_config.bilingual_strategy == "translate"
     )
     # Translate mode writes the song in English; Japanese hook lines are added after.
     generation_language = "english" if translate_mode else lyric_language
+    japanese_bilingual_draft = generation_language == "bilingual" and not mix_targets
     stage_policy = load_stage_policy(domain_knowledge.lyrical_structure)
+    lyric_format: Literal["json"] | dict[str, Any] = "json"
+    if mix_targets:
+        lyric_format = {
+            "type": "object",
+            "properties": {rule.field: {"type": "string"} for rule in stage_policy.sections},
+            "required": list(stage_policy.required_fields),
+            "additionalProperties": False,
+        }
     apply_song_style(concept, stage_policy.style)
     system_prompt, user_prompt = build_lyric_prompts(
         concept,
@@ -156,6 +168,7 @@ def compose_lyrics(
         generation_language=generation_language,
         translate_mode=translate_mode,
         japanese_target_percent=japanese_target_percent,
+        spanish_mix_targets=mix_targets,
     )
     
     try:
@@ -165,7 +178,7 @@ def compose_lyrics(
         format_feedback = ""
 
         for attempt in range(1, max_attempts + 1):
-            if generation_language == "bilingual" and attempt == 2:
+            if japanese_bilingual_draft and attempt == 2:
                 # Soft nudge with target percentage on first retry
                 attempt_user_prompt = user_prompt + (
                     "\n\nBILINGUAL HARD CONSTRAINTS (mandatory):\n"
@@ -174,7 +187,7 @@ def compose_lyrics(
                     "- Use English for momentum and technical imagery.\n"
                     "- Selected Japanese hooks may be followed by concise English sung echoes."
                 )
-            elif generation_language == "bilingual" and attempt >= 3:
+            elif japanese_bilingual_draft and attempt >= 3:
                 # Explicit structural assignment on subsequent retries
                 attempt_user_prompt = user_prompt + (
                     f"\n\nEXPLICIT BILINGUAL STRUCTURAL ASSIGNMENT (Mandatory for attempt {attempt}):\n"
@@ -195,7 +208,7 @@ def compose_lyrics(
                 system_prompt,
                 attempt_user_prompt,
                 max_tokens=4096,
-                format="json",
+                format=lyric_format,
             )
             logger.debug(f"Ollama lyrics response (attempt {attempt}): {response_text[:200]}...")
 
@@ -252,18 +265,18 @@ def compose_lyrics(
                 raise ValueError("Ollama returned lyric schema instructions as content")
 
             # 3. Japanese Script Presence
-            if generation_language in {"japanese", "bilingual"} and not _has_japanese_script(response_data):
+            if uses_japanese and not translate_mode and not mix_targets and not _has_japanese_script(response_data):
                 if attempt < max_attempts:
                     logger.warning("Japanese script missing on attempt %s. Retrying.", attempt)
                     continue
                 raise ValueError("Japanese lyrics must contain kana or kanji; Romaji alone is invalid.")
 
             # 4. Chinese Character Leakage Check
-            if generation_language in {"japanese", "bilingual"} and _has_chinese_leakage(response_data):
+            if uses_japanese and not translate_mode and _has_chinese_leakage(response_data):
                 if attempt < max_attempts:
                     logger.warning("Chinese-script leakage detected on attempt %s. Retrying.", attempt)
                     continue
-                raise ValueError("Bilingual lyrics contained Chinese-script leakage after final retry.")
+                raise ValueError("Lyrics contained Chinese-script leakage after final retry.")
 
             # 5. Distinctness / Repetitiveness Check
             if not _sections_are_distinct(response_data):
@@ -313,8 +326,8 @@ def compose_lyrics(
                     f"Chorus remained under {stage_policy.style.min_chorus_lines} sung lines after final retry."
                 )
 
-            # 6. Bilingual Ratio Threshold Validation
-            if generation_language == "bilingual":
+            # 6. Language coverage and ratio
+            if japanese_bilingual_draft:
                 mix_ok, mix_summary = _bilingual_mix_ok(response_data, japanese_mix_ratio)
                 if not mix_ok:
                     if attempt < max_attempts:
@@ -322,6 +335,17 @@ def compose_lyrics(
                         continue
                     logger.error("Bilingual lyric mix failed after %s attempts (%s).", max_attempts, mix_summary)
                     raise ValueError(f"Bilingual lyric ratio constraint violated: {mix_summary}")
+            elif mix_targets:
+                sung_lines = (
+                    line for rule in stage_policy.sections if rule.content == "sung"
+                    and isinstance(text := gate_view.get(rule.field), str) for line in text.splitlines()
+                )
+                if feedback := spanish_mix_feedback(sung_lines, mix_targets):
+                    if attempt < max_attempts:
+                        logger.warning("Lyric draft %d/%d: %s.", attempt, max_attempts, feedback)
+                        structure_feedback = f"\n\nREVISION REQUIRED: {feedback}."
+                        continue
+                    raise ValueError(f"Lyric language mix constraint violated: {feedback}")
 
             # All validations passed
             logger.info(f"Lyric composition succeeded on attempt {attempt}")
@@ -340,19 +364,11 @@ def compose_lyrics(
             if not hook_summary["inserted"]:
                 logger.warning("No hook lines were translated; the bilingual song stays English.")
 
-        # 7. Japanese learner-cue coverage — deterministic Hepburn backfill.
-        # _learning_annotations_ok was previously defined but never enforced,
-        # so songs often shipped with little or no Romaji. Small models drop
-        # the prompted cues; synthesize them with pykakasi instead of burning
-        # another generation round-trip.
-        if lyric_language in {"japanese", "bilingual"}:
+        if uses_japanese:
             for field, value in response_data.items():
                 if isinstance(value, str):
                     response_data[field] = _join_split_japanese_acronyms(value)
-            # Romaji bracketing, correction and backfill run once, in
-            # assemble_suno_prompt, after section normalization. Running them
-            # here too created cues from un-normalized lines that then
-            # survived next to freshly generated ones.
+            # Backfill Romaji only after final section normalization.
             cues_ok, cue_summary = _learning_annotations_ok(response_data, lyric_language)
             if not cues_ok:
                 logger.info(
@@ -363,7 +379,7 @@ def compose_lyrics(
         # Enforce uppercase chorus processing programmatically as a safeguard
         processed_chorus = (
             response_data.get("chorus") or ""
-            if generation_language in {"japanese", "bilingual"} or not stage_policy.style.uppercase_chorus
+            if generation_language in JAPANESE_LYRIC_MODES or not stage_policy.style.uppercase_chorus
             else (response_data.get("chorus") or "").upper()
         )
         
@@ -422,6 +438,11 @@ def assemble_suno_prompt(
 
     # Join structural blocks cleanly with double line breaks
     formatted_lyrics = ensure_suno_quality("\n\n".join(lyric_blocks), stage_policy)
+    language = concept.lyric_language.strip().lower()
+    if language == "trilingual" or (language == "bilingual" and concept.bilingual_language == "spanish"):
+        targets = ReiToeiConfig().spanish_mix_targets(language, concept.bilingual_language)
+        if feedback := spanish_mix_feedback(formatted_lyrics.splitlines(), targets):
+            raise LyricCompositionError(f"Formatted song failed language validation: {feedback}. No song was generated.")
 
     # The concept BPM predates the lyrics; let the finished lines set the tempo.
     # concept.bpm is updated so callers display the BPM the tags carry.
@@ -457,9 +478,11 @@ def assemble_suno_prompt(
         },
         "style_tag_count": len(_split_csv_descriptors(suno_tags)),
         "style_tags_length": len(suno_tags),
-        "lyrics_char_count": len(formatted_lyrics)
-        ,"lyric_language": concept.lyric_language
+        "lyrics_char_count": len(formatted_lyrics),
+        "lyric_language": concept.lyric_language,
     }
+    if language == "bilingual":
+        metadata["bilingual_language"] = concept.bilingual_language
     
     # Create SunoPrompt object
     suno_prompt = SunoPrompt(

@@ -773,33 +773,42 @@ Controls the language policy for Rei's generated lyrics.
 
 **Options:**
 
-- `bilingual` — Request a mix of English and Japanese within the same song.
+- `bilingual` — Request English plus the language selected by `REI_BILINGUAL_LANGUAGE`.
+- `trilingual` — Write English, Japanese, and Spanish in the same song.
 - `japanese` — Request Japanese lyrics; the probability setting is ignored.
 - `english` — Request English lyrics; the probability setting is ignored.
 
-These are model instructions, not a guarantee of language correctness; review
-the generated lyrics.
-
-In bilingual mode, `REI_JAPANESE_LYRIC_PROBABILITY` is a target ratio of
-Japanese lyric lines, not the probability of choosing a language for the whole
-song. The structured pipeline's handling depends on `REI_BILINGUAL_STRATEGY`;
-the final mix is not guaranteed.
+English/Spanish and trilingual drafts must have at least two distinct sung
+lines in each selected language and stay near their targets. The offline checks
+skip ambiguous lines and cues and use a 20-percentage-point tolerance (or
+one line for very short songs). A failed draft is retried up to five total
+attempts; if none qualifies, no song is returned. Review the generated lyrics
+for idiom and grammar.
 
 ```bash
 REI_LYRIC_LANGUAGE=bilingual
 ```
 
+### `REI_BILINGUAL_LANGUAGE`
+
+In `bilingual` mode, this selects which language is sung alongside English:
+`japanese` (default) or `spanish`. It has no effect in trilingual or
+single-language mode.
+
+```bash
+REI_BILINGUAL_LANGUAGE=spanish
+```
+
 ### `REI_JAPANESE_LYRIC_PROBABILITY`
 
-Target ratio of lyric lines containing Japanese script when `REI_LYRIC_LANGUAGE=bilingual`.
+Target share of Japanese sung lines in English/Japanese bilingual or trilingual mode,
+not the probability of choosing a language for the whole song.
 
 **Default:** `0.25` (25% target Japanese mix)
 
 **Range:** `0.0` to `1.0`
 
-This setting is ignored when `REI_LYRIC_LANGUAGE=japanese` or `REI_LYRIC_LANGUAGE=english`.
-
-For example, `0.50` targets a roughly even bilingual song. In `translate`
+For English/Japanese, `0.50` targets a roughly even bilingual song. In `translate`
 mode, hook availability, the selection limit, and failed translations can
 reduce the final ratio. Each translated line is inserted alongside its English
 echo, so an English-only draft cannot exceed 50% Japanese sung lines at the
@@ -811,9 +820,24 @@ languages. Use `english` mode when requesting English-only lyrics.
 REI_JAPANESE_LYRIC_PROBABILITY=0.25
 ```
 
+### `REI_SPANISH_LYRIC_PROBABILITY`
+
+Target share of Spanish sung lines (`0.0` to `1.0`, default `0.25`) in
+English/Spanish bilingual and trilingual modes. Both modes are written
+directly, without hook translation. In trilingual mode, the Japanese and
+Spanish targets must sum to less than `1.0`; English takes the remainder.
+A low or zero target does not turn off a language selected by the mode.
+
+```bash
+REI_LYRIC_LANGUAGE=trilingual
+REI_JAPANESE_LYRIC_PROBABILITY=0.25
+REI_SPANISH_LYRIC_PROBABILITY=0.25
+```
+
 ### `REI_BILINGUAL_STRATEGY`
 
-How bilingual songs are written.
+How English/Japanese bilingual songs are written. English/Spanish and
+trilingual songs always use direct generation.
 
 **Default:** `translate`
 

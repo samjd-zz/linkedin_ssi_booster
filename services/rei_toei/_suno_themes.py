@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from services.avatar_intelligence._models import ExtractedEvidenceFact
 
 from services.content_curator._text_utils import looks_like_nav_chrome
+from services.rei_toei._config import LYRIC_LANGUAGES
 from services.rei_toei._models import Theme
 from services.rei_toei._theme_quality import (
     display_theme_name,
@@ -175,21 +176,17 @@ def resolve_lyric_language(
 ) -> str:
     """Resolve the language used for one song's lyrics.
 
-    Explicit ``english`` and ``japanese`` modes are deterministic. ``bilingual``
-    means the same song intentionally mixes Japanese and English lines.
-    ``japanese_probability`` is still validated and used later as an approximate
-    Japanese-line ratio target for bilingual generation.
+    ``bilingual`` mixes English with Japanese or Spanish as configured.
+    ``trilingual`` uses all three languages.
 
     ``random_value`` is retained for backward-compatible call signatures.
     """
     language = configured_language.strip().lower()
-    if language in {"english", "japanese"}:
-        return language
-    if language != "bilingual":
-        raise ValueError("configured_language must be english, japanese, or bilingual")
-    if not 0.0 <= japanese_probability <= 1.0:
+    if language not in LYRIC_LANGUAGES:
+        raise ValueError(f"configured_language must be one of: {', '.join(LYRIC_LANGUAGES)}")
+    if language == "bilingual" and not 0.0 <= japanese_probability <= 1.0:
         raise ValueError("japanese_probability must be between 0.0 and 1.0")
-    return "bilingual"
+    return language
 
 
 def choose_diverse_theme(

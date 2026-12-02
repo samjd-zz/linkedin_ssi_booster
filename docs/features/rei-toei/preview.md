@@ -149,7 +149,7 @@ solo cues can be tagged in any section.
 
 ## Japanese Lyric Cues
 
-CLI and console bilingual songs are written English-first by default
+CLI and console English/Japanese bilingual songs are written English-first by default
 (`REI_BILINGUAL_STRATEGY=translate`), so structure and copied-line checks
 apply before translation. The composer chooses eligible hooks (chorus first,
 then verse stanza openers, alternating bridge lines, and other sections)
@@ -178,6 +178,16 @@ library, or uses a general digital creativity theme if it is empty. A
 propagated generation error is reported instead of switching to an unvalidated
 freeform song.
 
+Set `REI_LYRIC_LANGUAGE=bilingual` and `REI_BILINGUAL_LANGUAGE=spanish` to
+write directly in English and Spanish. Set `REI_LYRIC_LANGUAGE=trilingual`
+to include both Japanese and Spanish. `REI_SPANISH_LYRIC_PROBABILITY`
+targets the Spanish share in either mode; trilingual mode also uses the
+Japanese target and gives the rest to English. The composer retries drafts
+that omit a language or stray too far from the mix. It checks the formatted
+song again so stage directions and pronunciation cues cannot supply the mix.
+The draft prompt assigns languages to sections when available. With Ollama
+structured output enabled, the active profile also supplies the JSON schema.
+
 For Japanese and bilingual songs, Rei checks inline, bracketed, parenthesized,
 and recognizable bare Romaji against their Japanese lyric lines. Every uncued
 Japanese line receives a generated Romaji cue, with auxiliary verbs and
@@ -186,7 +196,9 @@ Existing cues that differ only by such splits, like `[segumentoka sa reru]`,
 are re-joined while keeping their macrons and capitalization. Bare Romaji
 written directly under a Japanese line is wrapped in `[]` so Suno does not
 sing it, and an extra bare guess below an existing cue is kept but also
-bracketed, never deleted. English translation lines remain sung. Recognized
+bracketed. Trilingual formatting uses matched readings rather than loosely
+guessing extra Romaji, so accented Spanish lines remain sung. English
+translation lines remain sung. Recognized
 inline pronunciations count toward cue coverage; when only an English
 translation is present, backfilling uses the Japanese phrase without
 incorporating the translation. Explicit pronunciation/meaning pairs retain

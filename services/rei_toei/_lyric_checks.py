@@ -3,6 +3,7 @@
 import re
 from typing import Any, Dict, List
 
+from services.rei_toei._config import JAPANESE_LYRIC_MODES
 from services.rei_toei._lyric_repetition import is_repeated_sung_line
 from services.rei_toei._lyric_romaji import (
     _ENGLISH_CHAR_RE,
@@ -225,7 +226,7 @@ def _learning_annotations_ok(
     """Require a few learner cues when Japanese lyrics are actually present."""
     stats = _learning_annotation_stats(section_payload)
     japanese_lines = stats["japanese_lines"]
-    if lyric_language not in {"japanese", "bilingual"} or japanese_lines == 0:
+    if lyric_language not in JAPANESE_LYRIC_MODES or japanese_lines == 0:
         return True, "no Japanese learner annotations required"
 
     required_pairs = _required_learning_annotation_pairs(japanese_lines)

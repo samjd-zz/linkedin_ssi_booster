@@ -8,6 +8,9 @@ import os
 from enum import Enum
 from pathlib import Path
 
+LYRIC_LANGUAGES = ("english", "japanese", "bilingual", "trilingual")
+JAPANESE_LYRIC_MODES = frozenset({"japanese", "bilingual", "trilingual"})
+
 
 class MusicMode(Enum):
     """Music generation mode"""
@@ -39,17 +42,23 @@ class ReiToeiConfig:
         # Lyric language policy. In bilingual mode, Rei mixes Japanese + English
         # within the same song, and the configured probability acts as target JP ratio.
         lyric_language = os.getenv("REI_LYRIC_LANGUAGE", "bilingual").strip().lower()
-        if lyric_language not in {"english", "japanese", "bilingual"}:
-            raise ValueError(
-                "REI_LYRIC_LANGUAGE must be one of: english, japanese, bilingual"
-            )
+        if lyric_language not in LYRIC_LANGUAGES:
+            raise ValueError(f"REI_LYRIC_LANGUAGE must be one of: {', '.join(LYRIC_LANGUAGES)}")
         self.lyric_language = lyric_language
+        self.bilingual_language = os.getenv("REI_BILINGUAL_LANGUAGE", "japanese").strip().lower()
+        if self.bilingual_language not in {"japanese", "spanish"}:
+            raise ValueError("REI_BILINGUAL_LANGUAGE must be one of: japanese, spanish")
         japanese_probability = float(
             os.getenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
         )
         if not 0.0 <= japanese_probability <= 1.0:
             raise ValueError("REI_JAPANESE_LYRIC_PROBABILITY must be between 0.0 and 1.0")
         self.japanese_lyric_probability = japanese_probability
+        self.spanish_lyric_probability = float(os.getenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25"))
+        if not 0.0 <= self.spanish_lyric_probability <= 1.0:
+            raise ValueError("REI_SPANISH_LYRIC_PROBABILITY must be between 0.0 and 1.0")
+        if lyric_language == "trilingual":
+            self.spanish_mix_targets(lyric_language, self.bilingual_language)
 
         # Bilingual strategy: "translate" writes the song in English, then
         # translates selected hook lines in batches (Argos fallback);
@@ -82,3 +91,18 @@ class ReiToeiConfig:
         self.persona_path = Path("data/avatar/rei_toei_persona_graph.json")
         self.domain_knowledge_path = Path("data/avatar/rei_toei_domain_knowledge.json")
         self.strudel_patterns_path = Path("data/avatar/rei_toei_strudel_patterns.json")
+
+    def spanish_mix_targets(self, language: str, bilingual_language: str) -> dict[str, float]:
+        """Return the sung-line targets for direct modes that include Spanish."""
+        spanish = self.spanish_lyric_probability
+        if language == "bilingual" and bilingual_language == "spanish":
+            return {"English": 1.0 - spanish, "Spanish": spanish}
+        if language == "trilingual":
+            japanese = self.japanese_lyric_probability
+            if japanese + spanish >= 1.0:
+                raise ValueError(
+                    "In trilingual mode, REI_JAPANESE_LYRIC_PROBABILITY + "
+                    "REI_SPANISH_LYRIC_PROBABILITY must be less than 1.0 to leave room for English"
+                )
+            return {"English": 1.0 - (japanese + spanish), "Japanese": japanese, "Spanish": spanish}
+        return {}

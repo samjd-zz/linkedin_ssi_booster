@@ -111,7 +111,7 @@ def _bracketed_reading(japanese: str, candidate: str) -> str:
     return f"[{candidate.strip()}]"
 
 
-def _bracket_lines(lines: List[str]) -> tuple[List[str], int]:
+def _bracket_lines(lines: List[str], infer_extra_romaji: bool) -> tuple[List[str], int]:
     result: List[str] = []
     changes = 0
     index = 0
@@ -128,7 +128,7 @@ def _bracket_lines(lines: List[str]) -> tuple[List[str], int]:
         repeated_lyric = is_repeated_sung_line(following, next_line)
         if _is_bare_text(following) and not repeated_lyric and (
             _is_probable_romaji(line, following)
-            or (translation_follows and _looks_like_romaji_line(following))
+            or (infer_extra_romaji and translation_follows and _looks_like_romaji_line(following))
         ):
             result.append(_bracketed_reading(line, following))
             changes += 1
@@ -144,7 +144,7 @@ def _bracket_lines(lines: List[str]) -> tuple[List[str], int]:
             repeated_lyric = is_repeated_sung_line(stray, next_line)
             if not repeated_lyric and (
                 _is_probable_romaji(line, stray)
-                or (has_sung_line_after and _looks_like_extra_romaji_guess(stray))
+                or (infer_extra_romaji and has_sung_line_after and _looks_like_extra_romaji_guess(stray))
             ):
                 # Keep the model's extra line, but bracket it so Suno skips it.
                 result.append(f"[{stray.strip()}]")
@@ -153,7 +153,9 @@ def _bracket_lines(lines: List[str]) -> tuple[List[str], int]:
     return result, changes
 
 
-def bracket_bare_romaji_lines(section_payload: Dict[str, Any]) -> int:
+def bracket_bare_romaji_lines(
+    section_payload: Dict[str, Any], *, infer_extra_romaji: bool = True,
+) -> int:
     """Bracket bare Romaji below Japanese lines, including extra guesses after a cue.
 
     No lines are removed. Returns the number of lines bracketed.
@@ -162,7 +164,7 @@ def bracket_bare_romaji_lines(section_payload: Dict[str, Any]) -> int:
     for field, value in section_payload.items():
         if not isinstance(value, str) or not _JAPANESE_CHAR_RE.search(value):
             continue
-        lines, changed = _bracket_lines(value.splitlines())
+        lines, changed = _bracket_lines(value.splitlines(), infer_extra_romaji)
         if changed:
             section_payload[field] = "\n".join(lines)
             changes += changed

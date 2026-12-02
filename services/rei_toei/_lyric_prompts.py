@@ -1,18 +1,54 @@
 """Build system and user prompts for structured Rei lyric composition."""
 
 import json
+from collections.abc import Mapping
 from typing import Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from services.avatar_intelligence._models import PersonaGraph
 
+from services.rei_toei._lyric_mix import MIN_MIX_LINES
 from services.rei_toei._models import ReiDomainKnowledge, ReiPersonaGraph, SongConcept
 from services.rei_toei._solo_options import build_solo_style_guidance
-from services.rei_toei._stage_policy import load_stage_policy
+from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
 from services.rei_toei._style_policy import apply_song_style
 
 MAX_SUNO_PRACTICE_RULES = 8
 _JAPANESE_RULE_WORDS = ("japanese", "romaji", "kana", "kanji")
+
+
+def _spanish_mix_instruction(targets: Mapping[str, float]) -> str:
+    has_japanese = "Japanese" in targets
+    languages = "English, Japanese, and Spanish" if has_japanese else "English and Spanish only"
+    shares = ", ".join(f"{language} {target:.0%}" for language, target in targets.items())
+    return (
+        f"Write one song in {languages}. Target shares of sung lines: {shares}. "
+        f"Include at least {MIN_MIX_LINES} distinct, complete sung lines in each language. "
+        "Make each language advance the same story, not translate the same hook. "
+        "Switch languages between lines, not midway through a line. Use idiomatic Spanish "
+        "with accents and \u00f1 where needed. Write complete, image-rich phrases with room to sing. "
+        "Do not label, gloss, or romanize sung lines. "
+        + ("Use natural Japanese kana and kanji, never Chinese; Romaji cues are handled separately."
+           if has_japanese else "Do not write Japanese, Chinese, or Romaji.")
+    )
+
+
+def _spanish_mix_brief(policy: StagePolicy, targets: Mapping[str, float]) -> str:
+    section_languages = {"verse_1": "English", "chorus": "Spanish", "verse_2": "Japanese"}
+    placements = [
+        f"- {rule.field}: Write {rule.label} primarily in {language}, starting with "
+        f"{MIN_MIX_LINES} original {language} sung lines."
+        for rule in policy.sections
+        if rule.content == "sung" and (language := section_languages.get(rule.field)) in targets
+    ]
+    narrative_language = max(targets, key=targets.__getitem__)
+    return "\n".join([
+        "SUNG LINE PLAN:",
+        *placements,
+        f"Prefer {narrative_language} elsewhere, switching whole lines as needed to reach the song-wide targets.",
+        f"If a target is small, keep at least {MIN_MIX_LINES} lines in its language and adjust the rest of the section.",
+        "Use natural casing. Start every sung line with its lyric words, never a language label or translation.",
+    ])
 
 
 def build_suno_practice_guidance(
@@ -39,6 +75,7 @@ def build_lyric_prompts(
     generation_language: str,
     translate_mode: bool,
     japanese_target_percent: int,
+    spanish_mix_targets: Mapping[str, float] | None = None,
 ) -> tuple[str, str]:
     """Return ``(system_prompt, user_prompt)`` for one lyric-composition request."""
     policy = load_stage_policy(domain_knowledge.lyrical_structure)
@@ -88,13 +125,14 @@ def build_lyric_prompts(
         ),
         "english": english_only_instruction,
     }.get(lyric_language, english_only_instruction)
-    if translate_mode:
+    if spanish_mix_targets:
+        language_instruction = _spanish_mix_instruction(spanish_mix_targets)
+    elif translate_mode:
         language_instruction = (
             f"{english_only_instruction} Selected lines will be translated into Japanese afterwards, so keep "
             "the chorus hook short, roughly three to seven words, concrete, and emotionally clear, and keep "
             "lines self-contained rather than splitting one sentence across lines."
         )
-
     chorus_case_rule = (
         "4. THE CHORUS MUST BE ENTIRELY UPPERCASE (ALL-CAPS) for dynamic velocity"
         if generation_language == "english" and policy.style.uppercase_chorus
@@ -155,8 +193,8 @@ def build_lyric_prompts(
                "Do not force-uppercase bilingual or Japanese lines. "
                "Do not spell out numbers or invent quantities as a filler device \u2014 use imagery, not counting."
     )
-    
-    system_prompt = f"""You are {persona.identity['name']}, composing lyrics for {', '.join(concept.genre_tags)}.
+
+    persona_prompt = f"""You are {persona.identity['name']}, composing lyrics for {', '.join(concept.genre_tags)}.
 
 Your lyrical style:
 - Themes: {', '.join(lyrical_approach.get('themes', [])[:4])}
@@ -166,7 +204,9 @@ Your lyrical style:
 Vocabulary pool: {', '.join(communication_vocab[:15])}
 Communication style: {persona.communication_style['tone']}
 
-Language policy: {language_instruction}
+Language policy: {language_instruction}"""
+
+    system_prompt = persona_prompt + f"""
 
 Suno Formatting Rules:
 1. Follow the active stage-cue profile below for enabled fields, required sections, labels, and cues.
@@ -221,7 +261,29 @@ Suno Formatting Rules:
             if company_names:
                 sam_context += f"\n- Companies: {', '.join(company_names)}"
             sam_context += "\n(You may naturally weave these into the lyrics if thematically relevant, but it's optional.)"
-    
+
+    if spanish_mix_targets:
+        user_prompt = f"""Write an original song with a concrete setting, a turning point, and a resolution.
+Title: {concept.title}
+Theme: {concept.theme}
+Mood: {concept.mood}
+BPM: {concept.bpm}
+Narrative arc: {concept.narrative_arc}{metaphor_context}{sam_context}
+
+Use full, varied 5-10 word English and Spanish lines and natural, complete phrases in any Japanese lines.
+Open the Chorus with an emotional hook followed by distinct sung lines; do not repeat lines across sections.
+Write several lines per sung section. Include at least {max(4, chorus_min)} Chorus lines and
+{policy.style.min_bridge_lines} Bridge lines when enabled. Keep sections under 400 characters,
+or up to 600 for each verse and 450 for the Bridge.
+
+Return only one JSON object. Each field is a string; put a newline (\\n) between every lyric line and cue.
+Use brackets only for section headers and stage directions, parentheses only for sung vocalizations.
+Never copy these instructions into the output.
+{policy.prompt_guidance()}
+
+{_spanish_mix_brief(policy, spanish_mix_targets)}"""
+        return persona_prompt, user_prompt
+
     solo_guidance = (
         build_solo_style_guidance(domain_knowledge.lyrical_structure)
         if policy.rule("solo") else ""

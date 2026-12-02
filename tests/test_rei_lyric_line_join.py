@@ -77,6 +77,7 @@ def test_composition_keeps_instrumental_direction_lines_separate() -> None:
 def test_bilingual_translation_receives_separate_model_lines(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
     monkeypatch.setenv("REI_BILINGUAL_STRATEGY", "translate")
     monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "1")
     monkeypatch.setenv("REI_BILINGUAL_MAX_HOOK_LINES", "2")

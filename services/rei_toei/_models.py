@@ -124,6 +124,7 @@ class SongConcept:
     evidence_ids: List[str]
     generated_at: str
     lyric_language: str = "english"
+    bilingual_language: str = "japanese"
 
 
 @dataclass
