@@ -16,6 +16,7 @@ from services.rei_toei._suno_cleanup import (
     strip_sung_bass_drop_cues,
     split_inline_stage_cues,
     tidy_vocalization_cues,
+    tag_instrument_cues,
 )
 from services.rei_toei._suno_quality import bracket_solo_directions, normalize_profile_cues
 from services.rei_toei._stage_policy import FIELD_LABELS, StagePolicy, load_stage_policy
@@ -82,6 +83,9 @@ def tidy_song_sections(payload: Dict[str, Any], policy: StagePolicy | None = Non
         text = "\n".join(lines)
         if field in SUNG_LYRIC_FIELDS:
             text = strip_sung_bass_drop_cues(text)
+            text = tag_instrument_cues(
+                text, production_directions=field in {"intro", "drop", "outro"},
+            )
             text = tidy_vocalization_cues(text, intro=field == "intro")
         payload[field] = (
             bracket_solo_directions(

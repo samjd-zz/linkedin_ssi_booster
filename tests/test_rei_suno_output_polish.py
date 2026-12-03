@@ -6,8 +6,10 @@ from unittest.mock import MagicMock
 import pytest
 
 from services.rei_toei._lyric_checks import MIN_CHORUS_SUNG_LINES, sung_line_count
+from services.rei_toei._loaders import load_rei_domain_knowledge
 from services.rei_toei._models import ReiDomainKnowledge, ReiPersonaGraph, SongConcept
 from services.rei_toei._song_tidy import tidy_song_sections
+from services.rei_toei._suno_blocks import _append_normalized_section
 from services.rei_toei._suno_cleanup import split_inline_stage_cues, tag_instrument_cues
 from services.rei_toei._suno_pipeline import compose_lyrics
 from services.rei_toei._suno_quality import bracket_solo_directions
@@ -32,6 +34,62 @@ def test_punctuation_placeholders_are_removed_before_lyric_validation() -> None:
     assert "." not in payload["verse_1"]
     assert "..." not in payload["outro"]
     assert "The windows lose their blue" in payload["verse_1"]
+
+
+def test_standalone_start_with_is_removed_without_changing_real_lyrics() -> None:
+    payload = {"intro": "[Intro Verse]\nStart with\nStart with a whisper in the dark\nThe room wakes up"}
+
+    tidy_song_sections(payload)
+
+    assert payload["intro"].splitlines() == [
+        "[Intro Verse]", "Start with a whisper in the dark", "The room wakes up",
+    ]
+
+
+def test_bare_drop_directions_are_tags_before_sung_line_validation() -> None:
+    payload = {"drop": "[Drop]\n[Heavy Bass Drop]\n"
+               "Screaming acid synths, patois MC chop, laser SFX\n"
+               "Amen breaks clash with psytrance sub bass\n"
+               "Sudden drop to dub delay echo, chopped breaks\n"
+               "Digital static, sub bass hum, abrupt power-off click\nSilence\n"
+               "Amen breaks clash with my heartbeat\n"
+               "We hear the bass beneath our feet\nEl viento lleva nuestra canción por la ciudad"}
+
+    tidy_song_sections(payload)
+
+    lines = payload["drop"].splitlines()
+    assert "[Screaming acid synths]" in lines
+    assert "[patois MC chop]" in lines
+    assert "[laser SFX]" in lines
+    assert "[Amen breaks clash with psytrance sub bass]" in lines
+    assert "[Sudden drop to dub delay echo]" in lines
+    assert "[Digital static]" in lines
+    assert "[Silence]" in lines
+    assert "Amen breaks clash with my heartbeat" in lines
+    assert "We hear the bass beneath our feet" in lines
+    assert "El viento lleva nuestra canción por la ciudad" in lines
+    assert sung_line_count(payload["drop"]) == 3
+    blocks: list[str] = []
+    _append_normalized_section(blocks, payload["drop"], "Drop")
+    assert "[Screaming acid synths]" in blocks[0]
+    assert "[Silence]" in blocks[0]
+    assert "We hear the bass beneath our feet" in blocks[0]
+
+
+def test_required_sung_drop_retries_arrangement_only_lines() -> None:
+    domain = load_rei_domain_knowledge()
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "cyberpop"
+    draft = _lyrics("WE COME ALIVE\nTHE WINDOWS ANSWER BACK")
+    draft["intro"] = "[Instrumental Build]\n(Ahh ahh ahh)\n[Intro Verse]\nThe dark begins to glow"
+    draft["drop"] = "[Heavy Bass Drop]\nAmen breaks clash with psytrance sub bass"
+    corrected = dict(draft, drop="[Heavy Bass Drop]\nWe run into the morning\nThe whole town starts to move")
+    ollama = MagicMock()
+    ollama._chat.side_effect = [json.dumps(draft), json.dumps(corrected)]
+
+    lyrics = compose_lyrics(_concept(), _persona(), domain, ollama=ollama)
+
+    assert ollama._chat.call_count == 2
+    assert lyrics.drop == corrected["drop"]
 
 
 def test_inline_stage_cues_move_to_their_own_lines() -> None:

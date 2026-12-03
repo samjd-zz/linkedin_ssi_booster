@@ -99,7 +99,8 @@ class LyricRepair:
         )
         prompt = (
             f"Repair only the requested parts of this song. Title: {self.concept.title}\n"
-            f"Story: {self.concept.narrative_arc}\nExisting sections:\n{context}\n\n"
+            f"Story: {self.concept.narrative_arc}\n{self.policy.style.guidance()}\n"
+            f"Existing sections:\n{context}\n\n"
             "Return only a JSON object with exactly these keys and string values. "
             "Separate lyric lines with \\n. Do not copy existing lyrics or instructions; "
             "retain required section headers and vocal cues.\n"

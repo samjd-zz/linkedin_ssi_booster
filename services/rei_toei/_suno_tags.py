@@ -4,9 +4,9 @@ import re
 from typing import Any, List
 
 from services.rei_toei._models import ReiDomainKnowledge, SongConcept
-from services.rei_toei._style_policy import StylePolicy, apply_song_style, style_template_key
+from services.rei_toei._style_policy import StylePolicy, _genre_tag_key, apply_song_style, style_template_key
 
-_SUNO_STYLE_TAG_CHAR_LIMIT = 400  # V4.5+ supports up to 1000 chars; 400 balances richness vs safety
+_SUNO_STYLE_TAG_CHAR_LIMIT = 220
 _SUNO_STYLE_TAG_MAX_ITEMS = 16
 _BPM_TAG_RE = re.compile(r"\b(\d{2,3})\s*bpm\b", re.IGNORECASE)
 
@@ -17,14 +17,14 @@ def _split_csv_descriptors(value: str) -> List[str]:
 
 
 def _dedupe_keep_order(items: List[str]) -> List[str]:
-    """Deduplicate strings while preserving first-seen order."""
-    seen: set[str] = set()
+    """Keep prioritized descriptors without fully overlapping word fragments."""
+    seen: list[set[str]] = []
     out: List[str] = []
     for item in items:
-        key = re.sub(r"\s+", " ", item).strip().lower()
-        if not key or key in seen:
+        key = set(_genre_tag_key(item))
+        if not key or any(key <= other or other <= key for other in seen):
             continue
-        seen.add(key)
+        seen.append(key)
         out.append(item.strip())
     return out
 
@@ -37,7 +37,7 @@ def _clean_style_descriptor(value: str) -> str:
 
 
 def _extract_string_phrases(value: Any, max_items: int = 4) -> List[str]:
-    """Recursively collect short string phrases from nested dict/list payloads."""
+    """Collect musical descriptions, excluding mixing instructions and metadata."""
     phrases: List[str] = []
 
     def walk(node: Any) -> None:
@@ -49,7 +49,9 @@ def _extract_string_phrases(value: Any, max_items: int = 4) -> List[str]:
                 phrases.append(cleaned)
             return
         if isinstance(node, dict):
-            for child in node.values():
+            for key, child in node.items():
+                if key in {"tempo", "processing", "genre_aliases", "exclude_genre_aliases"}:
+                    continue
                 walk(child)
                 if len(phrases) >= max_items:
                     return
@@ -123,13 +125,12 @@ def _build_rich_suno_tags(
     except (KeyError, ValueError):
         rendered_template = str(template_value)
 
-    descriptors: List[str] = []
-    descriptors.extend(_split_csv_descriptors(rendered_template))
-    descriptors.append(f"{concept.bpm} bpm")
+    descriptors: List[str] = [f"{concept.bpm} bpm"]
     if delivery:
         descriptors.append(delivery)
-    descriptors.append(concept.mood.replace("_", " "))
+    descriptors.extend(_split_csv_descriptors(rendered_template))
     descriptors.extend(concept.genre_tags[:4])
+    descriptors.append(concept.mood.replace("_", " "))
 
     if style and style.energy:
         descriptors.append(style.energy)

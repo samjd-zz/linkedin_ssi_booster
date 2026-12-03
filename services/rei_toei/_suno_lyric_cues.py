@@ -40,6 +40,15 @@ _JAPANESE_VOCALIZATION_REPLACEMENTS = (
 _SUNG_INTERJECTIONS = frozenset({
     "yeah", "hey", "na", "da", "woo", "uh", "eh", "ha", "yo", "ay", "wo", "ooh",
 })
+_BARE_PRODUCTION_DIRECTION_RE = re.compile(
+    r"^(?:(?:screaming|distorted|bright|pulsing|squelchy)\s+)*(?:acid\s+)?"
+    r"synths?(?:\s*,|\s*$)|"
+    r"^(?:amen|chopped)\s+breaks?(?:\s+clash\s+with\b|\s*,|\s*$)|"
+    r"^(?:sudden\s+)?(?:drop|cut|switch|fade)\s+to\s+(?:dub|delay|silence|echo)\b|"
+    r"^digital\s+static(?:\s*,|\s*$)",
+    re.IGNORECASE,
+)
+_PERSONAL_LYRIC_RE = re.compile(r"\b(?:i|we|you|my|our|your|us|me|she|he|they|their)\b", re.IGNORECASE)
 
 
 def tag_instrument_cues(text: str, *, production_directions: bool = False) -> str:
@@ -47,6 +56,14 @@ def tag_instrument_cues(text: str, *, production_directions: bool = False) -> st
     lines: List[str] = []
     for line in bracket_chaos_cues(text).splitlines():
         stripped = line.strip()
+        if production_directions and not stripped.startswith(("[", "(", "（")):
+            tag = _INSTRUMENT_CUE_TAGS.get(stripped.casefold())
+            if tag:
+                lines.append(tag)
+                continue
+            if _BARE_PRODUCTION_DIRECTION_RE.search(stripped) and not _PERSONAL_LYRIC_RE.search(stripped):
+                lines.extend(f"[{part.strip()}]" for part in stripped.split(",") if part.strip())
+                continue
         if stripped.startswith(("(", "（")) and stripped.endswith((")", "）")):
             cue_text = re.sub(r"\s+", " ", stripped[1:-1]).strip()
             cue = cue_text.lower()

@@ -275,6 +275,7 @@ Open the Chorus with an emotional hook followed by distinct sung lines; do not r
 Write several lines per sung section. Include at least {max(4, chorus_min)} Chorus lines and
 {policy.style.min_bridge_lines} Bridge lines when enabled. Keep sections under 400 characters,
 or up to 600 for each verse and 450 for the Bridge.
+Required sung sections, including Drop, need real sung lines, not just sound directions.
 
 Return only one JSON object. Each field is a string; put a newline (\\n) between every lyric line and cue.
 Use brackets only for section headers and stage directions, parentheses only for sung vocalizations.
@@ -282,7 +283,7 @@ Never copy these instructions into the output.
 {policy.prompt_guidance()}
 
 {_spanish_mix_brief(policy, spanish_mix_targets)}"""
-        return persona_prompt, user_prompt
+        return persona_prompt + "\n\n" + policy.style.guidance(), user_prompt
 
     solo_guidance = (
         build_solo_style_guidance(domain_knowledge.lyrical_structure)

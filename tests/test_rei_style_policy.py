@@ -10,6 +10,7 @@ import pytest
 from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
 from services.rei_toei._lyric_checks import chorus_line_deficit
 from services.rei_toei._lyric_prompts import build_lyric_prompts
+from services.rei_toei._lyric_repair import LyricRepair
 from services.rei_toei._models import Lyrics, ReiDomainKnowledge, SongConcept, Theme
 from services.rei_toei._song_tidy import tidy_song_sections
 from services.rei_toei._stage_policy import load_stage_policy
@@ -18,6 +19,7 @@ from services.rei_toei._suno_blocks import _normalize_freeform_suno_reply
 from services.rei_toei._suno_concept import generate_song_concept
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
 from services.rei_toei._suno_quality import ensure_suno_quality, normalize_profile_cues
+from services.rei_toei._suno_tags import _build_rich_suno_tags
 
 PROFILES = [
     "cyberpop", "cyberpunk", "acoustic", "rock", "psytrance", "progressive_psytrance",
@@ -71,16 +73,8 @@ def test_every_shipped_style_controls_output(
     assert prompt.metadata["template_used"] == policy.style.template
     assert prompt.metadata["stage_cue_profile"] == name
     expected_tags = list(policy.style.genre_tags)
-    seen = {
-        " ".join(tag.replace("_", " ").replace("/", " ").split()).casefold()
-        for tag in expected_tags
-    }
-    for tag in concept.genre_tags:
-        normalized = " ".join(tag.replace("_", " ").replace("/", " ").split())
-        if normalized.casefold() not in seen:
-            seen.add(normalized.casefold())
-            expected_tags.append(normalized)
     assert prompt.metadata["genre_tags"] == expected_tags
+    assert "glitch synthesis" not in prompt.suno_prompt
     assert concept.genre_tags == expected_tags
     if name != "cyberpop":
         if name != "cyberpunk":
@@ -90,7 +84,7 @@ def test_every_shipped_style_controls_output(
 
 
 @pytest.mark.parametrize("name", PROFILES)
-def test_concept_uses_profile_tags_and_merges_distinct_model_tags(
+def test_concept_uses_only_profile_genre_tags(
     domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch, name: str,
 ) -> None:
     domain.lyrical_structure["stage_cues"]["active_profile"] = name
@@ -107,14 +101,7 @@ def test_concept_uses_profile_tags_and_merges_distinct_model_tags(
 
     generated = generate_song_concept(theme, load_rei_persona(), domain, ollama=ollama)
 
-    assert generated.genre_tags[:len(style.genre_tags)] == list(style.genre_tags)
-    assert len(generated.genre_tags) == len(set(generated.genre_tags))
-    assert "glitch technology" in generated.genre_tags
-    assert "environment-only-genre" not in generated.genre_tags
-    if name == "cyberpop":
-        assert generated.genre_tags == [
-            "industrial techno", "cyberpop", "ai vocaloid", "glitch technology",
-        ]
+    assert generated.genre_tags == list(style.genre_tags)
     assert style.bpm_range is not None
     assert generated.bpm == style.bpm_range[1]
     system, user = ollama._chat.call_args.args[:2]
@@ -131,24 +118,85 @@ def test_concept_uses_profile_tags_and_merges_distinct_model_tags(
         assert "Chiptune Melody" not in user
 
 
-def test_profile_tag_merge_drops_fragments_and_is_idempotent(
+@pytest.mark.parametrize("generated", [
+    ["industrial_techno", "cyberpop", "glitch_technology"],
+    ["ragga jungle", "acid breaks", "psytrance"],
+])
+def test_profile_ignores_generated_genre_tags_and_is_idempotent(
+    domain: ReiDomainKnowledge, concept: SongConcept, generated: list[str],
+) -> None:
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "cyberpop"
+    style = load_stage_policy(domain.lyrical_structure).style
+    concept.genre_tags = generated
+
+    apply_song_style(concept, style)
+    expected = list(style.genre_tags)
+    assert concept.genre_tags == expected
+
+    apply_song_style(concept, style)
+    assert concept.genre_tags == expected
+
+
+def test_final_tags_remove_template_mood_and_genre_fragments(
     domain: ReiDomainKnowledge, concept: SongConcept,
 ) -> None:
     domain.lyrical_structure["stage_cues"]["active_profile"] = "cyberpop"
     style = load_stage_policy(domain.lyrical_structure).style
-    concept.genre_tags = [
-        "industrial_techno", "cyberpop", "ai_vocaloid", "industrial", "techno",
-        "glitch_technology", "glitch", "glitch technology",
-    ]
+    concept.mood = "playful_technical"
+    assert style.template is not None
+    tags = _build_rich_suno_tags(concept, domain, style.template, style=style)
+    phrases = tags.lower().split(", ")
 
-    apply_song_style(concept, style)
-    expected = [
-        "industrial techno", "cyberpop", "ai vocaloid", "glitch technology",
-    ]
-    assert concept.genre_tags == expected
+    assert len(tags) <= 220
+    assert phrases[0] == "140 bpm"
+    assert "cyberpop" not in phrases
+    assert "ai vocaloid" not in phrases
+    assert "playful technical" not in phrases
+    assert sum("cyberpop" in phrase for phrase in phrases) == 1
+    assert sum("ai vocaloid" in phrase for phrase in phrases) == 1
 
-    apply_song_style(concept, style)
-    assert concept.genre_tags == expected
+
+def test_profile_style_tags_use_sound_descriptors_not_mixing_instructions(
+    domain: ReiDomainKnowledge, concept: SongConcept,
+) -> None:
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "cyberpop"
+    style = load_stage_policy(domain.lyrical_structure).style
+    assert style.template is not None
+    tags = _build_rich_suno_tags(concept, domain, style.template, style=style).lower()
+
+    assert "warehouse kick" in tags
+    assert "analog clipping" not in tags
+    assert "sidechain compression" not in tags
+    assert "multiband filtering" not in tags
+
+
+@pytest.mark.parametrize("language", ["trilingual", "bilingual"])
+def test_spanish_drafting_and_repairs_include_selected_musical_direction(
+    domain: ReiDomainKnowledge, concept: SongConcept, language: str,
+) -> None:
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "cyberpop"
+    policy = load_stage_policy(domain.lyrical_structure)
+    targets = (
+        {"English": 0.5, "Japanese": 0.25, "Spanish": 0.25}
+        if language == "trilingual" else {"English": 0.75, "Spanish": 0.25}
+    )
+    system, user = build_lyric_prompts(
+        concept, load_rei_persona(), domain, None, lyric_language=language,
+        generation_language=language, translate_mode=False,
+        japanese_target_percent=25, spanish_mix_targets=targets,
+    )
+    assert policy.style.arrangement in system + user
+    assert "Keep instrumental cues consistent" in system + user
+    assert "2-6 words" in system + user
+    assert "real sung lines" in user
+
+    repair = LyricRepair(concept, policy)
+    repair.sections({"intro": "[Instrumental Build]"}, ["intro_verse"])
+    ollama = MagicMock()
+    repair.request(ollama, system, user, "json")
+
+    assert policy.style.arrangement in ollama._chat.call_args.args[1]
+    assert "Keep instrumental cues consistent" in ollama._chat.call_args.args[1]
 
 
 def test_cyberpop_keeps_142_default_allows_170_and_uses_selected_template_tempo(

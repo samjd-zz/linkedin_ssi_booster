@@ -46,6 +46,10 @@ class StylePolicy:
             "Selected musical style: " + ", ".join(self.genre_tags) + ".",
             "This profile overrides conflicting genre hints and persona genre preferences.",
             f"Arrangement: {self.arrangement}",
+            "Keep instrumental cues consistent with this arrangement and genre; "
+            "do not introduce unrelated rhythms or instruments from other styles.",
+            "Write sound cues as concise bracketed musical descriptors, usually 2-6 words, "
+            "not mixing instructions or prose.",
             f"Chorus minimum: {self.min_chorus_lines} sung lines; "
             f"bridge development target: {self.min_bridge_lines} sung lines when enabled.",
             f"Allow at most {self.max_borrowed_lines} borrowed lines across narrative sections.",
@@ -161,41 +165,17 @@ def parse_style_policy(raw: Any, path: str) -> StylePolicy:
 def apply_song_style(concept: SongConcept, style: StylePolicy, *, initial_tempo: bool = False) -> None:
     if style.genre_tags:
         profile_tags = list(style.genre_tags)
-        profile_keys = [_genre_tag_key(tag) for tag in profile_tags]
-        model_tags = [
-            (tag, _genre_tag_key(tag))
-            for tag in concept.genre_tags
-            if _genre_tag_key(tag)
-        ]
-        added_tags: list[str] = []
-        for index, (tag, key) in enumerate(model_tags):
-            is_profile_fragment = any(
-                set(key) == set(profile_key)
-                or (len(profile_key) > 1 and set(key).issubset(profile_key))
-                for profile_key in profile_keys
-            )
-            is_model_duplicate = any(
-                index != other_index
-                and set(key).issubset(other_key)
-                and (
-                    len(key) < len(other_key)
-                    or (len(key) == len(other_key) and index > other_index)
+        if concept.genre_tags != profile_tags:
+            # The selected profile is authoritative; generated genres cannot change the style.
+            profile_keys = {_genre_tag_key(tag) for tag in profile_tags}
+            dropped = [tag for tag in concept.genre_tags if _genre_tag_key(tag) not in profile_keys]
+            if dropped:
+                logger.info(
+                    "Selected profile genre tags %s; ignoring concept tags %s",
+                    style.genre_tags,
+                    dropped,
                 )
-                for other_index, (_, other_key) in enumerate(model_tags)
-            )
-            if is_profile_fragment or is_model_duplicate:
-                continue
-            normalized = " ".join(key)
-            if normalized not in added_tags:
-                added_tags.append(normalized)
-        merged_tags = profile_tags + added_tags
-        if concept.genre_tags != merged_tags and added_tags:
-            logger.info(
-                "Selected profile genre tags %s; retaining distinct concept tags %s",
-                style.genre_tags,
-                added_tags,
-            )
-        concept.genre_tags = merged_tags
+        concept.genre_tags = profile_tags
     if initial_tempo and style.bpm_range:
         low, high, _ = style.bpm_range
         fitted = max(low, min(high, concept.bpm))

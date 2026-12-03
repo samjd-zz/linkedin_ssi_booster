@@ -51,12 +51,25 @@ The default remains `cyberpop`.
 
 These are editable starter arrangements, not rules defining an entire genre.
 Shipped profiles include musical `style` settings as well as stage cues. The
-selected profile's genre tags are listed first; distinct model-generated genre
-tags are retained after them. Exact duplicates and redundant fragments already
-covered by a longer profile or model tag are omitted (for example, `industrial`
-and `techno` are dropped when `industrial techno` is present).
+selected profile's genre tags are authoritative: model-generated genre tags
+are ignored, so a draft's breakbeat or acid ideas cannot change the song's
+style tags.
 `REI_TOEI_DEFAULT_GENRE` is a fallback only for profiles without `style`.
 Persona identity and lyric-language settings remain independent.
+
+Final Suno style tags use a **220-character budget**, not an API-limit claim.
+BPM and fitted vocal delivery come first, followed by the selected template's
+descriptors and distinct genre/sound hints. Fully overlapping word fragments
+are omitted, preserving the earlier descriptor. Production-profile `processing`,
+tempo, and alias metadata are not copied into the style box; musical sound
+descriptions remain eligible. Whole lower-priority phrases are omitted when
+they do not fit.
+
+The selected arrangement guides both compact multilingual drafts and targeted
+repairs. Sound cues should describe that arrangement in roughly 2-6 words,
+not introduce unrelated genres or mixing-engineer instructions. Recognized
+bare direction prose is bracketed before sung-section validation; it cannot
+stand in for required lyrics. Existing Japanese Romaji cues are retained.
 
 ## Profile Schema
 

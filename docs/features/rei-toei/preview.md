@@ -19,7 +19,8 @@ Preview generates the song concept, full lyrics, and formatted Suno prompt using
 Automatic theme selection uses entities and tags attached to nonempty extracted-fact statements. Every candidate must occur in at least one attached statement; unsupported tags and entities are rejected even if they recur frequently. Theme candidates filter temporal and promotional metadata (for example, `today`, `new album`, `本日`, and `ニューアルバム`), release/event labels, decades, abbreviation fragments, and scraped site menus while retaining the supporting fact statements in the knowledge store. Single English words must be written as names in their own source statements (`Java`, `LSTM`, `NeRF`); mostly lowercase common nouns such as `scale`, `training`, or `agents` are not themes. Japanese terms need NER entity support (`フジロック`) unless they mix in Latin (`生成AI`). Phrases of up to four words can qualify without name casing. Theme names keep the casing used by the sources (`OpenAI`, `MCP`). This is a deterministic theme-quality heuristic, not a factual verification of the source articles.
 
 Punctuation-only lyric placeholders such as `.` and incomplete English lines
-ending in spaced punctuation (such as `Start with .`) are removed before
+ending in spaced punctuation (such as `Start with .`), plus standalone
+`Start with` instruction fragments, are removed before
 required-section validation and Suno formatting. If cleanup leaves a required
 section empty, lyric generation retries instead of returning the placeholder.
 
@@ -32,10 +33,16 @@ joined; deliberate short comma-separated lines may still be combined.
 
 The selected domain-knowledge `active_profile` controls both stage cues and its
 configured musical `style`: template, initial BPM, arrangement, delivery and
-quality thresholds. Its genre tags appear first, with distinct model-generated
-genre tags retained after them.
+quality thresholds. Its genre tags replace model-generated genre tags.
 `REI_TOEI_DEFAULT_GENRE` is only a fallback for profiles without `style`.
 Lyric density may still raise the finished BPM above the style's initial range.
+Compact Spanish/trilingual drafts and targeted repairs receive this musical
+direction too. Cues are guided toward the selected arrangement rather than
+switching profiles to follow unrelated model-generated instruments or rhythms.
+Final style tags prioritize BPM, fitted vocal delivery, and template descriptors,
+remove fully overlapping word fragments, and omit production-profile mixing
+instructions and metadata. The complete style string is capped at 220 characters;
+lower-priority phrases that do not fit are omitted, not cut mid-phrase.
 See [style configuration](../../rei-toei-stage-cues.md).
 
 ## Preparation
@@ -146,6 +153,14 @@ actions, for example `(Frequency sync, glitch surge)` becomes
 `[Frequency sync, glitch surge]`. Vocal ad-libs such as `(Ahh ahh ahh)` and
 ordinary parentheticals in other sections remain unchanged; known instrument
 solo cues can be tagged in any section.
+Recognized bare arrangement descriptions such as `Screaming acid synths, laser SFX`
+and `Amen breaks clash with psytrance sub bass` are also bracketed in Intro,
+Drop, and Outro; comma-separated directions become individual cues. This
+conservative cleanup preserves ordinary lyrics, including personal lines about
+instruments. It runs before required-section checks, so an arrangement-only
+Drop cannot satisfy a profile's requirement for sung lines. Romaji remains
+available as bracketed pronunciation cues; bracket formatting is not a guarantee
+of how Suno will perform the text.
 
 ## Japanese Lyric Cues
 

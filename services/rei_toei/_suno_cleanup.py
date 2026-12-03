@@ -77,6 +77,7 @@ _CHINESE_GRAMMAR_RE = re.compile(
 )
 _KANA_RE = re.compile(r"[\u3040-\u30ff\uff66-\uff9f]")
 _PUNCTUATION_ONLY_LINE_RE = re.compile(r"^[^\w\s]+$", re.UNICODE)
+_INCOMPLETE_INSTRUCTION_RE = re.compile(r"^start\s+with\s*[.!?:;]*$", re.IGNORECASE)
 _SPACED_TERMINAL_PUNCTUATION_RE = re.compile(r"\s+[.!?…。！？]+$")
 _DANGLING_ENGLISH_LINE_END_RE = re.compile(
     r"\b(?:a|an|the|and|or|but|to|of|for|with|in|on|at|by|from|as|into|onto)$",
@@ -215,11 +216,11 @@ def strip_emoji_lines(text: str) -> str:
 
 
 def strip_punctuation_placeholders(text: str) -> str:
-    """Drop punctuation-only lines and incomplete English lines followed by punctuation."""
+    """Drop punctuation placeholders and incomplete instruction fragments."""
     kept: List[str] = []
     for line in text.splitlines():
         stripped = line.strip()
-        if _PUNCTUATION_ONLY_LINE_RE.fullmatch(stripped):
+        if _PUNCTUATION_ONLY_LINE_RE.fullmatch(stripped) or _INCOMPLETE_INSTRUCTION_RE.fullmatch(stripped):
             continue
         terminal = _SPACED_TERMINAL_PUNCTUATION_RE.search(stripped)
         if terminal and _DANGLING_ENGLISH_LINE_END_RE.search(

@@ -41,7 +41,7 @@ def test_tidy_fixes_the_agent_pulse_code_song():
     assert payload["bridge"].splitlines() == [
         "[Bridge]", "[Chaos]", "The truth unfolds in binary grace", "Electricity hums with clarity",
     ]
-    assert payload["drop"] == "[Drop]\n(bass drop)\nFrequencies resonate"
+    assert payload["drop"] == "[Drop]\n[Heavy Bass Drop]\nFrequencies resonate"
     # Japanese loses its dangling 、; English punctuation is left alone.
     assert payload["pre_chorus"].splitlines()[1:] == [
         "重要なクラッシュ、突然のバースト", "A critical crash, a sudden burst,",
