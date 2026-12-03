@@ -118,7 +118,7 @@ def test_trilingual_retries_then_keeps_spanish_lyrics_and_japanese_cues(
     assert "verse_2: Write Verse 2 primarily in Japanese" in user_prompt
     schema = ollama._chat.call_args_list[0].kwargs["format"]
     assert schema["required"] == ["verse_1", "chorus", "verse_2", "outro"]
-    assert "add at least 2 distinct sung lines in Spanish" in ollama._chat.call_args_list[1].args[1]
+    assert "2 distinct original Spanish sung lines" in ollama._chat.call_args_list[1].args[1]
     assert "雨が窓をたたく\n[ame ga mado o tataku]\nMi corazón vuelve a latir bajo la lluvia" in prompt.lyrics
     assert "[yoake made hashiritsuzukeru]\nVolveré a buscarte\nAbre la ventana para que entre la mañana" in prompt.lyrics
     assert "Hold the door for morning" in prompt.lyrics
@@ -186,9 +186,176 @@ def test_spanish_bilingual_retries_ratio_drift_and_accepts_tolerance_boundary(
 
     assert ollama._chat.call_count == 2
     revision = ollama._chat.call_args_list[1].args[1]
-    assert "bring the sung-line shares closer to target" in revision and "(target 80%)" in revision
+    assert "distinct original Spanish sung lines" in revision
     assert "El viento lleva nuestra canción por la ciudad" in prompt.lyrics
     assert prompt.metadata["bilingual_language"] == "spanish"
+
+
+@pytest.mark.parametrize("malformed", [False, True])
+def test_trilingual_repairs_spanish_ratio_drift_without_rewriting_draft(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch, malformed: bool,
+) -> None:
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
+    draft = {
+        "verse_1": "Rain taps against the window\nA candle waits inside the room",
+        "verse_2": "雨が窓をたたく\n夜明けまで走り続ける\n"
+                   "The puddles catch the sunlight\nShe opens every curtain",
+        "chorus": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana\n"
+                  "Cada charco guarda la luz de la tarde\nLa casa se queda en silencio otra vez",
+        "outro": "El viento lleva nuestra canción por la ciudad\nCanta conmigo hasta que salga el sol\n"
+                 "Voy a buscarte en la mañana\nLas estrellas brillan sobre la ciudad",
+    }
+    english = "The sunlight fills the empty room\nWe will find our way together\nThe morning opens up the sky"
+    japanese = "風が街を吹き抜ける"
+    repair = json.dumps({"english": english, "japanese": japanese})
+    ollama = MagicMock()
+    ollama._chat.side_effect = (
+        [json.dumps(draft), "{}", json.dumps(draft), "{}", json.dumps(draft)]
+        if malformed else [json.dumps(draft), repair]
+    )
+    if malformed:
+        with pytest.raises(RuntimeError, match="Spanish 57%"):
+            compose_lyrics(_concept("trilingual"), load_rei_persona(), domain, ollama=ollama)
+        assert ollama._chat.call_count == 5
+        return
+
+    lyrics = compose_lyrics(_concept("trilingual"), load_rei_persona(), domain, ollama=ollama)
+    repair_call = ollama._chat.call_args_list[1]
+    assert repair_call.kwargs["format"]["required"] == ["english", "japanese"]
+    assert "3 distinct original English sung lines" in repair_call.args[1]
+    assert "1 distinct original Japanese sung line " in repair_call.args[1]
+    assert lyrics.verse_1 == draft["verse_1"] + "\n" + english
+    assert lyrics.verse_2 == draft["verse_2"] + "\n" + japanese
+    assert lyrics.chorus == draft["chorus"]
+    assert lyrics.outro == draft["outro"]
+
+
+@pytest.mark.parametrize("repair", [False, True])
+def test_ollama_error_is_not_retried(
+    domain: ReiDomainKnowledge, repair: bool,
+) -> None:
+    ollama = MagicMock()
+    if repair:
+        draft = dict(
+            _draft(), chorus="Mi corazón vuelve a latir bajo la lluvia\n"
+            "Abre la ventana para que entre la mañana",
+        )
+        ollama._chat.side_effect = [json.dumps(draft), ValueError("runner failed")]
+    else:
+        ollama._chat.side_effect = ValueError("runner failed")
+
+    with pytest.raises(RuntimeError, match="runner failed"):
+        compose_lyrics(_concept("trilingual" if repair else "english"), load_rei_persona(), domain, ollama=ollama)
+    assert ollama._chat.call_count == (2 if repair else 1)
+
+
+def test_trilingual_repairs_missing_japanese_without_rewriting_draft(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
+    draft = {
+        "verse_1": "Rain taps against the window\nA candle waits inside the room",
+        "chorus": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
+        "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
+        "outro": "The house is warm again",
+    }
+    japanese = "雨が窓をたたく\n夜明けまで走り続ける"
+    ollama = MagicMock()
+    ollama._chat.side_effect = [json.dumps(draft), json.dumps({"japanese": japanese})]
+    concept = _concept("trilingual")
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+
+    assert ollama._chat.call_count == 2
+    repair_call = ollama._chat.call_args_list[1]
+    assert repair_call.kwargs["format"]["required"] == ["japanese"]
+    assert "2 distinct original Japanese sung lines" in repair_call.args[1]
+    assert lyrics.verse_1 == draft["verse_1"]
+    assert lyrics.chorus == draft["chorus"]
+    assert lyrics.verse_2 == draft["verse_2"] + "\n" + japanese
+    assert "雨が窓をたたく\n[ame ga mado o tataku]" in prompt.lyrics
+
+
+def test_trilingual_repairs_required_intro_then_language(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
+    domain = copy.deepcopy(load_rei_domain_knowledge())
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "cyberpop"
+    draft = {
+        "intro": "[Instrumental Build]\n(Ahh ahh ahh)",
+        "verse_1": "Rain taps against the window\nA candle waits inside the room",
+        "chorus": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
+        "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
+        "bridge": "Cada charco guarda la luz de la tarde\nLa casa se queda en silencio otra vez",
+        "drop": "El viento lleva nuestra canción por la ciudad",
+        "solo": "[Glitch Synth Solo]",
+        "outro": "The house is warm again",
+    }
+    intro = "[Instrumental Build]\n(Ahh ahh ahh)\n[Intro Verse]\nThe room is waiting for the dawn"
+    japanese = "雨が窓をたたく\n夜明けまで走り続ける"
+    ollama = MagicMock()
+    ollama._chat.side_effect = [
+        json.dumps(draft), json.dumps({"intro": intro}), json.dumps({"japanese": japanese}),
+    ]
+    concept = _concept("trilingual")
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+
+    assert ollama._chat.call_count == 3
+    assert ollama._chat.call_args_list[1].kwargs["format"]["required"] == ["intro"]
+    assert "[Intro Verse]" in ollama._chat.call_args_list[1].args[1]
+    assert ollama._chat.call_args_list[2].kwargs["format"]["required"] == ["japanese"]
+    assert "The room is waiting for the dawn" in prompt.lyrics
+    assert "雨が窓をたたく" in prompt.lyrics
+    assert "Mi corazón vuelve a latir bajo la lluvia" in prompt.lyrics
+
+
+def test_trilingual_repairs_both_missing_languages_in_one_attempt(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
+    draft = _draft()
+    ollama = MagicMock()
+    ollama._chat.side_effect = [
+        json.dumps(draft),
+        json.dumps({
+            "japanese": "雨が窓をたたく\n夜明けまで走り続ける",
+            "spanish": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
+        }),
+    ]
+    concept = _concept("trilingual")
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+
+    assert ollama._chat.call_count == 2
+    assert set(ollama._chat.call_args_list[1].kwargs["format"]["required"]) == {"japanese", "spanish"}
+    assert "雨が窓をたたく" in prompt.lyrics
+    assert "Mi corazón vuelve a latir bajo la lluvia" in prompt.lyrics
+    assert "Rain taps against the window" in prompt.lyrics
+
+
+def test_malformed_language_repair_does_not_replace_or_accept_incomplete_song(
+    domain: ReiDomainKnowledge,
+) -> None:
+    draft = dict(_draft(), chorus="Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana")
+    ollama = MagicMock()
+    ollama._chat.side_effect = [
+        json.dumps(draft), json.dumps({"japanese": ""}), json.dumps(draft),
+        json.dumps({"japanese": ""}), json.dumps(draft),
+    ]
+
+    with pytest.raises(RuntimeError, match="Japanese"):
+        compose_lyrics(_concept("trilingual"), load_rei_persona(), domain, ollama=ollama)
+
+    assert ollama._chat.call_count == 5
 
 
 @pytest.mark.parametrize(

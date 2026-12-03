@@ -31,6 +31,7 @@ from services.rei_toei._lyric_checks import (
 )
 from services.rei_toei._lyric_mix import spanish_mix_feedback
 from services.rei_toei._lyric_prompts import build_lyric_prompts
+from services.rei_toei._lyric_repair import LyricRepair
 from services.rei_toei._lyric_repetition import expand_payload_word_count_markers
 from services.rei_toei._lyric_romaji import (
     _generate_hepburn_romaji as _generate_hepburn_romaji,
@@ -89,7 +90,6 @@ from services.rei_toei._suno_themes import (
     record_rei_title as record_rei_title,
     resolve_lyric_language as resolve_lyric_language,
 )
-
 logger = logging.getLogger(__name__)
 MAX_LYRIC_ATTEMPTS = 5
 
@@ -146,10 +146,10 @@ def compose_lyrics(
     translate_mode = (
         lyric_language == "bilingual" and not mix_targets and lyric_config.bilingual_strategy == "translate"
     )
-    # Translate mode writes the song in English; Japanese hook lines are added after.
     generation_language = "english" if translate_mode else lyric_language
     japanese_bilingual_draft = generation_language == "bilingual" and not mix_targets
     stage_policy = load_stage_policy(domain_knowledge.lyrical_structure)
+    repair = LyricRepair(concept, stage_policy) if mix_targets else None
     lyric_format: Literal["json"] | dict[str, Any] = "json"
     if mix_targets:
         lyric_format = {
@@ -204,17 +204,14 @@ def compose_lyrics(
                 attempt_user_prompt += structure_feedback
             attempt_user_prompt += format_feedback
 
-            response_text = ollama._chat(
-                system_prompt,
-                attempt_user_prompt,
-                max_tokens=4096,
-                format=lyric_format,
+            response_text = (
+                repair.request(ollama, system_prompt, attempt_user_prompt, lyric_format)
+                if repair else ollama._chat(system_prompt, attempt_user_prompt, max_tokens=4096, format=lyric_format)
             )
             logger.debug(f"Ollama lyrics response (attempt {attempt}): {response_text[:200]}...")
-
             try:
                 response_data = _normalize_lyric_payload(
-                    _parse_llm_json_payload(response_text)
+                    _parse_llm_json_payload(repair.merge(response_text) if repair else response_text)
                 )
                 if "chorus" not in response_data:
                     for k in list(response_data.keys()):
@@ -250,6 +247,8 @@ def compose_lyrics(
                 if attempt < max_attempts:
                     logger.warning("Missing required fields %s on attempt %s. Retrying.", missing_fields, attempt)
                     structure_feedback = missing_sections_feedback(missing_fields, stage_policy)
+                    if repair:
+                        repair.sections(response_data, missing_fields)
                     continue
                 raise ValueError(f"Missing required fields after final retry: {missing_fields}")
 
@@ -344,10 +343,11 @@ def compose_lyrics(
                     if attempt < max_attempts:
                         logger.warning("Lyric draft %d/%d: %s.", attempt, max_attempts, feedback)
                         structure_feedback = f"\n\nREVISION REQUIRED: {feedback}."
+                        if repair:
+                            repair.languages(response_data, feedback, gate_view, mix_targets)
                         continue
                     raise ValueError(f"Lyric language mix constraint violated: {feedback}")
 
-            # All validations passed
             logger.info(f"Lyric composition succeeded on attempt {attempt}")
             break
 
