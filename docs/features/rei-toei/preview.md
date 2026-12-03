@@ -197,7 +197,12 @@ Set `REI_LYRIC_LANGUAGE=bilingual` and `REI_BILINGUAL_LANGUAGE=spanish` to
 write directly in English and Spanish. Set `REI_LYRIC_LANGUAGE=trilingual`
 to include both Japanese and Spanish. `REI_SPANISH_LYRIC_PROBABILITY`
 targets the Spanish share in either mode; trilingual mode also uses the
-Japanese target and gives the rest to English. The composer retries drafts
+Japanese target and gives the rest to English. Trilingual lyrics are generated
+directly, with each language advancing the story rather than translating the
+same hook. Japanese lines receive bracketed Romaji cues, but an English sung
+echo after each Japanese line is not guaranteed. Unlike English/Japanese
+`translate` mode, trilingual mode does not translate selected English hooks.
+The composer retries drafts
 that omit a language or stray too far from the mix. It checks the formatted
 song again so stage directions and pronunciation cues cannot supply the mix.
 When a required section or language is missing, the next attempt asks only
@@ -208,7 +213,7 @@ limit; a failed check still prevents the song from being returned or submitted.
 The draft prompt assigns languages to sections when available. With Ollama
 structured output enabled, the active profile also supplies the JSON schema.
 
-For Japanese and bilingual songs, Rei checks inline, bracketed, parenthesized,
+For Japanese, bilingual, and trilingual songs, Rei checks inline, bracketed, parenthesized,
 and recognizable bare Romaji against their Japanese lyric lines. Every uncued
 Japanese line receives a generated Romaji cue, with auxiliary verbs and
 conjunctive particles joined to their verb (`segumentoka sareru`, `hikatte`).

@@ -826,6 +826,9 @@ Target share of Spanish sung lines (`0.0` to `1.0`, default `0.25`) in
 English/Spanish bilingual and trilingual modes. Both modes are written
 directly, without hook translation. In trilingual mode, the Japanese and
 Spanish targets must sum to less than `1.0`; English takes the remainder.
+Japanese lines receive Romaji cues, but their English sung echoes are not
+guaranteed: each language is prompted to advance the story rather than repeat
+the same hook.
 A low or zero target does not turn off a language selected by the mode.
 
 ```bash
