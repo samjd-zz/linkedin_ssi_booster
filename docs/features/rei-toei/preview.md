@@ -206,8 +206,9 @@ The composer retries drafts
 that omit a language or stray too far from the mix. It checks the formatted
 song again so stage directions and pronunciation cues cannot supply the mix.
 When a required section or language is missing, the next attempt asks only
-for the missing section or original lines. When possible, mix drift is repaired
-by adding a small number of original lines in selected languages.
+for the missing section or original lines. When possible, severe mix drift is
+repaired by rewriting selected overrepresented-language sections in the
+underrepresented language while preserving their line count and story role.
 The combined draft is checked again. Repairs share the existing five-attempt
 limit; a failed check still prevents the song from being returned or submitted.
 The draft prompt assigns languages to sections when available. With Ollama
