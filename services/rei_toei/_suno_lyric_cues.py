@@ -58,6 +58,18 @@ _BARE_PRODUCTION_DIRECTION_RE = re.compile(
     re.IGNORECASE,
 )
 _PERSONAL_LYRIC_RE = re.compile(r"\b(?:i|we|you|my|our|your|us|me|she|he|they|their)\b", re.IGNORECASE)
+_DIRECTION_PREFIX = re.compile(
+    r"^(?:ambient|atmospheric|bright|chill|dark|deep|distorted|glitchy|heavy|"
+    r"pulsing|soft|start with|slow|sweeping)\b", re.IGNORECASE,
+)
+
+
+def is_production_direction(text: str) -> bool:
+    """A direction names its sound; merely mentioning a signal or beat isn't enough."""
+    return bool(
+        _PRODUCTION_DIRECTION_RE.search(text) and not _PERSONAL_LYRIC_RE.search(text)
+        and (_PRODUCTION_DIRECTION_RE.match(text) or _DIRECTION_PREFIX.match(text))
+    )
 
 
 def tag_instrument_cues(text: str, *, production_directions: bool = False) -> str:
@@ -89,7 +101,7 @@ def tag_instrument_cues(text: str, *, production_directions: bool = False) -> st
             if (
                 production_directions
                 and not _is_vocalization(cue_text)
-                and _PRODUCTION_DIRECTION_RE.search(cue_text)
+                and is_production_direction(cue_text)
             ):
                 lines.append(f"[{cue_text}]")
                 continue

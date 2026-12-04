@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict
 
+from services.rei_toei._lyric_layout import normalize_sung_layout
 from services.rei_toei._lyric_repetition import expand_payload_word_count_markers
 from services.rei_toei._lyric_romaji import _JAPANESE_CHAR_RE
 from services.rei_toei._suno_cleanup import (
@@ -88,6 +89,8 @@ def tidy_song_sections(payload: Dict[str, Any], policy: StagePolicy | None = Non
                 text, production_directions=field in {"intro", "drop", "outro"},
             )
             text = tidy_vocalization_cues(text, intro=field == "intro")
+            if rule and rule.content == "sung":
+                text = normalize_sung_layout(text)
         payload[field] = (
             bracket_solo_directions(
                 re.sub(rf"^\s*\[{re.escape(FIELD_LABELS[field])}\]\s*", "", text, count=1, flags=re.IGNORECASE),

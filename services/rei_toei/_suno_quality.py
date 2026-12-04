@@ -7,6 +7,7 @@ import re
 
 from services.rei_toei._lyric_repetition import expand_word_count_markers
 from services.rei_toei._lyric_romaji import _is_stage_cue_phrase
+from services.rei_toei._suno_lyric_cues import is_production_direction
 from services.rei_toei._suno_cleanup import (
     _is_vocalization,
     bracket_chaos_cues,
@@ -94,7 +95,7 @@ def remove_required_cues(text: str, cues: tuple[str, ...]) -> str:
 
 
 def normalize_profile_cues(text: str, field: str, policy: StagePolicy) -> str:
-    """Canonicalize only known cues, leaving pronunciation brackets untouched."""
+    """Canonicalize cues, preserving pronunciation brackets in sung sections."""
     rule = policy.rule(field)
     if rule is None:
         return text
@@ -110,7 +111,27 @@ def normalize_profile_cues(text: str, field: str, policy: StagePolicy) -> str:
         canonical = known.get(key, aliases.get(key))
         return f"[{canonical}]" if canonical else match[0]
 
-    return re.sub(r"\[(?P<cue>[^\[\]]+)\]", replace, text)
+    text = re.sub(r"\[(?P<cue>[^\[\]]+)\]", replace, text)
+    if field != "drop" or rule.content != "instrumental":
+        return text
+
+    # Don't let an instrumental Drop turn leftover sung words into directions.
+    allowed = {**known, **aliases, "drop": "Drop", rule.label.casefold(): rule.label}
+    lines: list[str] = []
+    for line in text.splitlines():
+        if _BRACKETED_DIRECTIONS_RE.fullmatch(line.strip()):
+            names = re.findall(r"\[([^\[\]]+)\]", line)
+        else:
+            names = [line.strip().removeprefix("(").removesuffix(")")]
+        for name in names:
+            name = name.strip()
+            if cue := allowed.get(name.casefold()):
+                lines.append(f"[{cue}]")
+            elif not re.search(r"[\[\]()（）]", name) and is_production_direction(name):
+                lines.append(f"[{name}]")
+            elif name:
+                logger.debug("Omitting non-direction text from instrumental Drop: %s", name)
+    return "\n".join(lines)
 
 
 def _without_opening_vocalizations(body: str, primer: str | None) -> str:

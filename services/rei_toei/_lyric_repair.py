@@ -123,7 +123,9 @@ class LyricRepair:
             f"Story: {self.concept.narrative_arc}\n{self.policy.style.guidance()}\n"
             f"Existing sections:\n{context}\n\n"
             "Return only a JSON object with exactly these keys and string values. "
-            "Separate lyric lines with \\n. Do not copy existing lyrics or instructions; "
+            "Write ordinary lyrics as plain text, one phrase in one language per line, separated by \\n. "
+            "Keep delivery directions on separate bracketed lines and instrumental sections free of words to sing. "
+            "Do not copy existing lyrics or instructions; "
             "retain required section headers and vocal cues. For sung chants, put [Chant] "
             "followed by the actual sung words in parentheses on the same line.\n"
             + "\n".join(instructions)

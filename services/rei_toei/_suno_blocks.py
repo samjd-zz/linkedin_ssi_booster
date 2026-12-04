@@ -5,6 +5,7 @@ import re
 from typing import List, Optional
 
 from services.rei_toei._lyric_checks import _backfill_missing_romaji_cues
+from services.rei_toei._lyric_layout import normalize_sung_layout
 from services.rei_toei._lyric_repetition import expand_word_count_markers
 from services.rei_toei._lyric_romaji import _verify_and_correct_romaji_lines
 from services.rei_toei._models import Lyrics, SongConcept
@@ -93,6 +94,7 @@ def _append_normalized_section(
         )
         if not is_instrumental_build:
             block = tidy_vocalization_cues(block)
+        block = normalize_sung_layout(block)
         if is_instrumental_build:
             build, intro_verse = split_intro_block(block)
             block = f"{build}\n\n{intro_verse}" if intro_verse else build

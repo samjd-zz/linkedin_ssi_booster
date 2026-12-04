@@ -216,6 +216,7 @@ Suno Formatting Rules:
    Put instrumental or sound cues in square brackets, using the active profile, and never attach them to a sung line.
 {chorus_case_rule}
 5. Keep section labels and stage directions short and on their own lines. Never put stage directions in parentheses.
+   Ordinary sung words are plain text. Put each phrase and each language on its own line.
    For a sung chant, put [Chant] followed by the actual sung words in parentheses on the same line.
    The chant may repeat its words; never put the words inside the square brackets.
 6. Use only the intro primer specified by the profile; do not force a primer when it is disabled.
@@ -277,11 +278,13 @@ Open the Chorus with an emotional hook followed by distinct sung lines; do not r
 Write several lines per sung section. Include at least {max(4, chorus_min)} Chorus lines and
 {policy.style.min_bridge_lines} Bridge lines when enabled. Keep sections under 400 characters,
 or up to 600 for each verse and 450 for the Bridge.
-Required sung sections, including Drop, need real sung lines, not just sound directions.
+Write real sung lines only in sections marked sung. Instrumental sections take directions only.
 
 Return only one JSON object. Each field is a string; put a newline (\\n) between lyric lines.
 Keep standalone cues on separate lines, except for the sung chant format below.
-Use brackets only for section headers and stage directions, parentheses for sung vocalizations and chant words.
+Write ordinary sung words as plain text, one phrase in one language per line. Never wrap a translation.
+Use the theme for imagery, not as a layout to copy.
+Put delivery cues like [Whispered] on their own line. Reserve parentheses for non-word vocals and tagged chants.
 For a sung chant, put [Chant] followed by the actual sung words in parentheses on the same line.
 The chant may repeat its words; never put the words inside the square brackets.
 Never copy these instructions into the output.
