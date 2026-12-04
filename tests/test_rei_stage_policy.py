@@ -66,7 +66,7 @@ def _compose_profile_draft(domain: ReiDomainKnowledge, concept: SongConcept) -> 
 
 @pytest.mark.parametrize(
     "name", [
-        "cyberpop", "cyberpunk", "acoustic", "rock", "psytrance", "progressive_psytrance", "jungle_dnb",
+        "cyberpop", "cyberpunk", "acoustic", "rock", "psytrance", "shamanic_psytrance", "progressive_psytrance", "jungle_dnb",
         "psychedelic_rock", "progressive_rock", "hip_hop", "ambient",
     ],
 )

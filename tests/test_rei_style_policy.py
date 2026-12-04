@@ -22,7 +22,7 @@ from services.rei_toei._suno_quality import ensure_suno_quality, normalize_profi
 from services.rei_toei._suno_tags import _build_rich_suno_tags
 
 PROFILES = [
-    "cyberpop", "cyberpunk", "acoustic", "rock", "psytrance", "progressive_psytrance",
+    "cyberpop", "cyberpunk", "acoustic", "rock", "psytrance", "shamanic_psytrance", "progressive_psytrance",
     "jungle_dnb", "psychedelic_rock", "progressive_rock", "hip_hop", "ambient",
 ]
 
@@ -115,6 +115,7 @@ def test_concept_uses_only_profile_genre_tags(
     if name != "cyberpop":
         assert "environment-only-genre" not in user
         assert "Think cyberpop" not in user
+    if "cyberpop" not in style.genre_tags:
         assert "Chiptune Melody" not in user
 
 
@@ -221,6 +222,41 @@ def test_cyberpop_keeps_142_default_allows_170_and_uses_selected_template_tempo(
     assert result.metadata["bpm"] == 142
     assert "142 bpm" in result.suno_prompt
     assert "144 bpm" not in result.suno_prompt
+
+
+def test_shamanic_psytrance_profile_formats_spanish_bilingual_song(
+    domain: ReiDomainKnowledge, concept: SongConcept, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "shamanic_psytrance"
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
+    concept.lyric_language = "bilingual"
+    concept.bilingual_language = "spanish"
+    concept.bpm = 160
+    policy = load_stage_policy(domain.lyrical_structure)
+    apply_song_style(concept, policy.style, initial_tempo=True)
+    lyrics = Lyrics(
+        verse_1="Rain taps against the window\nA candle waits inside the room",
+        chorus="Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
+        verse_2="The puddles catch the sunlight\nShe opens every curtain",
+        bridge="The morning calls us home\nWe leave the night behind",
+        outro="The house is warm again",
+        drop="[Deep Bass Drop]",
+        evidence_ids=[],
+    )
+
+    result = assemble_suno_prompt(concept, lyrics, domain)
+
+    assert result.metadata["stage_cue_profile"] == "shamanic_psytrance"
+    assert result.metadata["template_used"] == "shamanic_psytrance_template"
+    assert result.metadata["concept_bpm"] == 138
+    assert result.metadata["bilingual_language"] == "spanish"
+    assert all(term in result.suno_prompt.lower() for term in (
+        "138 bpm", "tribal psytrance", "cyberpop", "shamanic vocal chants",
+        "deep bassline", "atmospheric synths",
+    ))
+    assert "[Deep Bass Drop]" in result.lyrics
+    assert "Mi corazón vuelve a latir bajo la lluvia" in result.lyrics
+    assert "Rain taps against the window" in result.lyrics
 
 
 def test_dense_rock_lyrics_can_exceed_initial_range_without_electronic_delivery(
