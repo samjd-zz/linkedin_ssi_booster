@@ -18,6 +18,7 @@ from services.rei_toei._suno_cleanup import (
     tidy_vocalization_cues,
     tag_instrument_cues,
 )
+from services.rei_toei._suno_lyric_cues import _is_chant_cue_lead
 from services.rei_toei._suno_quality import bracket_solo_directions, normalize_profile_cues
 from services.rei_toei._stage_policy import FIELD_LABELS, StagePolicy, load_stage_policy
 
@@ -41,7 +42,7 @@ def _signature(line: str) -> str:
 def strip_echo_parenthetical(line: str) -> str:
     """Drop a parenthetical that only repeats the end of its own line."""
     match = _ECHO_RE.match(line)
-    if not match:
+    if not match or _is_chant_cue_lead(match.group("lead")):
         return line
     lead, echo = _signature(match.group("lead")), _signature(match.group("echo"))
     if echo and (lead == echo or lead.endswith(" " + echo)):

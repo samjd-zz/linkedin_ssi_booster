@@ -47,7 +47,7 @@ def _spanish_mix_brief(policy: StagePolicy, targets: Mapping[str, float]) -> str
         *placements,
         f"Prefer {narrative_language} elsewhere, switching whole lines as needed to reach the song-wide targets.",
         f"If a target is small, keep at least {MIN_MIX_LINES} lines in its language and adjust the rest of the section.",
-        "Use natural casing. Start every sung line with its lyric words, never a language label or translation.",
+        "Use natural casing. Start ordinary sung lines with lyric words, never a language label or translation.",
     ])
 
 
@@ -216,6 +216,8 @@ Suno Formatting Rules:
    Put instrumental or sound cues in square brackets, using the active profile, and never attach them to a sung line.
 {chorus_case_rule}
 5. Keep section labels and stage directions short and on their own lines. Never put stage directions in parentheses.
+   For a sung chant, put [Chant] followed by the actual sung words in parentheses on the same line.
+   The chant may repeat its words; never put the words inside the square brackets.
 6. Use only the intro primer specified by the profile; do not force a primer when it is disabled.
 7. Never sing, translate, or annotate instrumental directions as lyric lines.
 8. Follow character caps per section for API parsing compliance
@@ -223,7 +225,7 @@ Suno Formatting Rules:
 10. Do not use spelled-out numbers or invented quantities (e.g. "fifteen", "nineteen", "seventeen", "a hundred signals") as a recurring lyrical device — this is a stale tic. Ground imagery in texture, motion, and sensation instead of counting things.
 11. CREATIVE CRAFT: Write like a songwriter, not a keyword generator. Tell a concrete story with characters, a setting, and a turning point drawn from the theme. Every line must add a new image, action, or emotion; never restate the previous line with swapped synonyms.
 12. Avoid stock cyberpop filler used as padding: 'signal flows', 'data streams', 'code descends', 'circuits sing', 'bits dance', 'neon', 'latency', 'packets', 'glitch', 'cyber realms', 'silicon dreams'. Use at most one such phrase in the whole song; invent fresh, specific imagery instead.
-13. Do not recycle lines across sections. The Chorus hook is the only text allowed to repeat, and it must be a memorable, emotionally clear phrase tied to the theme, not a list of tech nouns. Write the hook words again as a complete sung line, not a word-count or repetition placeholder. Repeating the hook never replaces the Chorus's other distinct lines.
+13. Do not recycle lines across sections. The Chorus hook is the only full lyric line allowed to repeat across sections, and it must be a memorable, emotionally clear phrase tied to the theme, not a list of tech nouns. Write the hook words again as a complete sung line, not a word-count or repetition placeholder. Repeating the hook never replaces the Chorus's other distinct lines.
 14. Use varied line lengths, concrete sensory detail, surprising metaphors, humor or wonder where the theme invites it, and a clear emotional arc from setup to climax to resolution.
 15. Never gloss an English line with Japanese, Romaji, or pinyin in parentheses, e.g. 'Signal pulse (信号 shingou)'. If a line should be Japanese, write it on its own line.
 16. Follow the profile's intro layout, including its sung-opening label when configured.
@@ -277,8 +279,11 @@ Write several lines per sung section. Include at least {max(4, chorus_min)} Chor
 or up to 600 for each verse and 450 for the Bridge.
 Required sung sections, including Drop, need real sung lines, not just sound directions.
 
-Return only one JSON object. Each field is a string; put a newline (\\n) between every lyric line and cue.
-Use brackets only for section headers and stage directions, parentheses only for sung vocalizations.
+Return only one JSON object. Each field is a string; put a newline (\\n) between lyric lines.
+Keep standalone cues on separate lines, except for the sung chant format below.
+Use brackets only for section headers and stage directions, parentheses for sung vocalizations and chant words.
+For a sung chant, put [Chant] followed by the actual sung words in parentheses on the same line.
+The chant may repeat its words; never put the words inside the square brackets.
 Never copy these instructions into the output.
 {policy.prompt_guidance()}
 
@@ -334,7 +339,8 @@ Narrative arc: {concept.narrative_arc}{metaphor_context}{sam_context}
 Output a JSON object with these fields (output ONLY valid JSON, no markdown outside the JSON structure). 
 {policy.prompt_guidance()}
 Each field should contain the complete lyrics for that section, including any section markers.
-LINE FORMAT: inside each JSON string, separate every lyric line and bracketed cue with a newline (\\n).
+LINE FORMAT: inside each JSON string, separate lyric lines and bracketed cues with a newline (\\n),
+except that [Chant] and its parenthesized sung words belong on the same line.
 Never join lines with ';' or '/'. The values below describe what to write; never copy these
 descriptions, character limits, or casing notes into the lyrics.
 

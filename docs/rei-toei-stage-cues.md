@@ -13,8 +13,12 @@ audition the result.
 
 Rei's quality gates can guarantee the text layout, not the generated audio.
 Put directions in `[square brackets]`, each on its own line. Reserve parentheses
-for sung vocalizations such as `(Oh oh oh)`. Keep genre, instrumentation, mix,
-and BPM descriptors primarily in the style tags; avoid cue overload.
+for sung vocalizations such as `(Oh oh oh)`. For a sung chant, put the cue and
+words together, for example `[Chant] (Sana, sana)`. Rei also converts
+`[Chant: Sana, sana]` to that layout and preserves the repeated chant words.
+Other repeated-word parenthetical echoes are still removed. Keep genre,
+instrumentation, mix, and BPM descriptors primarily in the style tags; avoid cue
+overload.
 
 ## Selecting a Profile
 

@@ -23,6 +23,15 @@ _INTRO_LABEL_ECHO_RE = re.compile(
 _VOCAL_WRAPPER_RE = re.compile(r"\[(?P<bracket>[^\[\]]+)\]|[(（](?P<paren>[^()（）]+)[)）]")
 _TRAILING_ECHO_RE = re.compile(r"^(?P<lead>.*\S)\s*[(（](?P<echo>[^()（）]+)[)）]\s*$")
 _INLINE_STAGE_TAG_RE = re.compile(r"\[(?P<cue>[^\[\]]+)\]")
+_CHANT_LEAD_RE = re.compile(r"\[[ \t]*chant[ \t]*\][ \t]*$", re.IGNORECASE)
+_CHANT_WORDS_RE = re.compile(
+    r"\[[ \t]*chant[ \t]*:[ \t]*(?P<words>[^\[\]\r\n]+?)[ \t]*\]", re.IGNORECASE
+)
+_TAGGED_CHANT_RE = re.compile(
+    r"\[[ \t]*chant[ \t]*\][ \t]*(?:\r?\n[ \t]*)?"
+    r"[(（](?P<words>[^()（）\[\]\r\n]+)[)）]",
+    re.IGNORECASE,
+)
 _LEADING_VOCALIZATION_RE = re.compile(
     r"^\s*[（(](?P<vocal>[^()（）]+)[）)]\s*(?P<tail>.*)$"
 )
@@ -119,6 +128,8 @@ def split_inline_stage_cues(text: str) -> str:
             if canonical:
                 cues.append(canonical)
             elif _is_stage_cue_phrase(cue):
+                if cue.casefold() == "chant" and re.match(r"[ \t]*[(（]", line[match.end():]):
+                    return match.group(0)
                 cues.append(f"[{cue}]")
             else:
                 return match.group(0)
@@ -156,6 +167,23 @@ def _is_word_echo(text: str) -> bool:
     return word not in _SUNG_INTERJECTIONS and not _is_vocalization(word)
 
 
+def _is_chant_cue_lead(text: str) -> bool:
+    return bool(_CHANT_LEAD_RE.search(text))
+
+
+def _normalize_sung_chants(text: str) -> str:
+    def replace_words(match: re.Match[str]) -> str:
+        words = match.group("words").strip()
+        if not words:
+            return match.group(0)
+        if words.startswith("(") and words.endswith(")"):
+            words = words[1:-1].strip()
+        return f"[Chant] ({words})" if words else match.group(0)
+
+    text = _CHANT_WORDS_RE.sub(replace_words, text)
+    return _TAGGED_CHANT_RE.sub(replace_words, text)
+
+
 def strip_word_echoes(line: str) -> str:
     """Drop ``(Shine shine)`` ad-libs on their own line or after a lyric."""
     stripped = line.strip()
@@ -163,7 +191,7 @@ def strip_word_echoes(line: str) -> str:
     if whole and whole.group("paren") and _is_word_echo(whole.group("paren")):
         return ""
     match = _TRAILING_ECHO_RE.match(line)
-    if match and _is_word_echo(match.group("echo")):
+    if match and not _is_chant_cue_lead(match.group("lead")) and _is_word_echo(match.group("echo")):
         return match.group("lead").rstrip()
     return line
 
@@ -172,7 +200,7 @@ def tidy_vocalization_cues(text: str, *, intro: bool = False) -> str:
     """Normalize sung vocalizations and remove repeated-word echoes."""
     kept: List[str] = []
     seen: set[str] = set()
-    for line in text.splitlines():
+    for line in _normalize_sung_chants(text).splitlines():
         if line.strip():
             line = strip_word_echoes(line)
             if not line.strip():

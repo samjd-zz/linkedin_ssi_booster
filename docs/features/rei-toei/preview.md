@@ -153,6 +153,10 @@ actions, for example `(Frequency sync, glitch surge)` becomes
 `[Frequency sync, glitch surge]`. Vocal ad-libs such as `(Ahh ahh ahh)` and
 ordinary parentheticals in other sections remain unchanged; known instrument
 solo cues can be tagged in any section.
+Sung chants use a bracketed cue followed by parenthesized words, such as
+`[Chant] (Sana, sana)`. A `[Chant: Sana, sana]` draft is converted to the same
+layout, and its repeated words are preserved. Other repeated-word parenthetical
+echoes are still removed.
 Recognized bare arrangement descriptions such as `Screaming acid synths, laser SFX`
 and `Amen breaks clash with psytrance sub bass` are also bracketed in Intro,
 Drop, and Outro; comma-separated directions become individual cues. This

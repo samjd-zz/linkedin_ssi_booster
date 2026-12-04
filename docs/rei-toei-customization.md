@@ -216,7 +216,7 @@ Domain knowledge defines what Rei knows about music theory, genre conventions, a
     "target_model": "V6_MINI",
     "source_note": "Official v6-family facts are separated from proxy limits and empirical prompt conventions.",
     "sources": {"suno_v6_models_faq": "https://help.suno.com/en/articles/13924481"},
-    "prompt_rules": ["Keep parentheses for the intro vocalization and rare non-word vocalizations such as (Oh oh oh); never add repeated-word echoes in parentheses after lyric lines."]
+    "prompt_rules": ["Keep parentheses for the intro vocalization, rare non-word vocalizations such as (Oh oh oh), and sung chant words after [Chant] on the same line; never add repeated-word echoes in parentheses after lyric lines."]
   }
 }
 ```

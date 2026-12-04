@@ -103,7 +103,7 @@ class LyricRepair:
                 instruction = (
                     f"- {key}: Write {self._line_counts[key]} distinct original {key.capitalize()} "
                     f"sung {'line' if self._line_counts[key] == 1 else 'lines'} "
-                    f"for {rule.label}, one line at a time, without labels or translations."
+                    f"for {rule.label}, one line at a time, without language labels or translations."
                 )
                 if key == "japanese":
                     instruction += " Use Japanese kana and kanji, not Romaji or Chinese."
@@ -124,7 +124,8 @@ class LyricRepair:
             f"Existing sections:\n{context}\n\n"
             "Return only a JSON object with exactly these keys and string values. "
             "Separate lyric lines with \\n. Do not copy existing lyrics or instructions; "
-            "retain required section headers and vocal cues.\n"
+            "retain required section headers and vocal cues. For sung chants, put [Chant] "
+            "followed by the actual sung words in parentheses on the same line.\n"
             + "\n".join(instructions)
         )
         schema = {

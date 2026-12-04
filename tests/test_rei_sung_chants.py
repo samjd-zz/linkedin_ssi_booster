@@ -1,0 +1,136 @@
+"""Sung chants retain their cue and words through Rei's lyric pipeline."""
+
+import copy
+import json
+from unittest.mock import MagicMock
+
+import pytest
+
+from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
+from services.rei_toei._lyric_repair import LyricRepair
+from services.rei_toei._models import ReiDomainKnowledge, SongConcept
+from services.rei_toei._song_tidy import tidy_song_sections
+from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
+from services.rei_toei._suno_blocks import _append_normalized_section, _normalize_freeform_suno_reply
+from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
+
+
+@pytest.fixture
+def domain() -> ReiDomainKnowledge:
+    knowledge = copy.deepcopy(load_rei_domain_knowledge())
+    knowledge.lyrical_structure["stage_cues"]["active_profile"] = "shamanic_psytrance"
+    return knowledge
+
+
+@pytest.fixture
+def policy(domain: ReiDomainKnowledge) -> StagePolicy:
+    return load_stage_policy(domain.lyrical_structure)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("[Chant: Sana, sana]", "[Chant] (Sana, sana)"),
+        ("[CHANT: ¡Sana, sana!]", "[Chant] (¡Sana, sana!)"),
+        ("[Chant] (Sana, sana)", "[Chant] (Sana, sana)"),
+        ("[Chant]\n(Sana, sana)", "[Chant] (Sana, sana)"),
+        ("[Chant: 祈りよ、祈りよ]", "[Chant] (祈りよ、祈りよ)"),
+        ("The wind calls [Chant: Sana, sana]", "The wind calls [Chant] (Sana, sana)"),
+        ("[Chant] (Chant)", "[Chant] (Chant)"),
+    ],
+)
+def test_sung_chants_survive_tidy_and_formatting(
+    policy: StagePolicy, raw: str, expected: str,
+) -> None:
+    payload = {"verse_1": f"{raw}\nThe morning finds a way"}
+
+    tidy_song_sections(payload, policy)
+    assert expected in payload["verse_1"]
+    first_tidy = payload["verse_1"]
+    tidy_song_sections(payload, policy)
+    assert payload["verse_1"] == first_tidy
+
+    block = _append_normalized_section([], payload["verse_1"], "Verse 1")
+    assert expected in block
+    assert _append_normalized_section([], block, "Verse 1") == block
+
+
+def test_non_chant_directions_and_unmarked_echo_cleanup_are_unchanged(policy: StagePolicy) -> None:
+    payload = {
+        "verse_1": "[Vocal Chants]\n[ゆっくり]\nThe morning finds a way\n(Shine shine)",
+    }
+
+    tidy_song_sections(payload, policy)
+
+    assert payload["verse_1"] == "[Vocal Chants]\n[ゆっくり]\nThe morning finds a way"
+
+
+def test_spanish_bilingual_chant_survives_composition_and_assembly(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
+    concept = SongConcept(
+        song_id="chant", title="Morning Window", theme="a room after rain",
+        mood="hopeful", bpm=138, genre_tags=[], narrative_arc="The room wakes",
+        evidence_ids=[], generated_at="2026-12-03",
+        lyric_language="bilingual", bilingual_language="spanish",
+    )
+    draft = {
+        "intro": "[Atmospheric Synths]",
+        "verse_1": "Rain taps against the window\n[Chant: Sana, sana]\nA candle waits inside the room",
+        "chorus": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
+        "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
+        "bridge": "The morning calls us home\nWe leave the night behind",
+        "drop": "[Deep Bass Drop]",
+        "outro": "The house is warm again",
+    }
+    ollama = MagicMock()
+    ollama._chat.return_value = json.dumps(draft, ensure_ascii=False)
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
+    result = assemble_suno_prompt(concept, lyrics, domain)
+
+    assert ollama._chat.call_count == 1
+    assert "[Chant] (Sana, sana)" in lyrics.verse_1
+    assert "[Chant] (Sana, sana)" in result.lyrics
+    assert "[Chant: Sana, sana]" not in result.lyrics
+    assert "[Deep Bass Drop]" in result.lyrics
+    assert "[Chant]" in ollama._chat.call_args.args[1]
+
+
+def test_freeform_song_preserves_tagged_chant(policy: StagePolicy) -> None:
+    reply = "[Verse 1]\n[Chant: Sana, sana]\nMorning fills the house"
+
+    result = _normalize_freeform_suno_reply(reply, policy)
+
+    assert "[Chant] (Sana, sana)" in result
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "陽の光が窓に差し込む\n[Chant: Sana, sana]",
+        "陽の光が窓に差し込む [Chant: Sana, sana]",
+    ],
+)
+def test_chant_near_japanese_lyrics_is_not_a_romaji_cue(source: str) -> None:
+    block = _append_normalized_section([], source, "Verse 1")
+
+    assert "陽の光が窓に差し込む" in block
+    assert "[Chant] (Sana, sana)" in block
+
+
+def test_targeted_repair_requests_chant_cue_format(policy: StagePolicy) -> None:
+    concept = SongConcept(
+        song_id="repair", title="Morning", theme="daybreak", mood="hopeful",
+        bpm=138, genre_tags=[], narrative_arc="Night becomes day", evidence_ids=[],
+        generated_at="2026-12-03", lyric_language="english",
+    )
+    repair = LyricRepair(concept, policy)
+    repair.sections({"verse_1": ""}, ["verse_1"])
+    ollama = MagicMock()
+
+    repair.request(ollama, "system", "user", "json")
+
+    assert "[Chant]" in ollama._chat.call_args.args[1]
+    assert "parentheses" in ollama._chat.call_args.args[1]
