@@ -2,6 +2,7 @@
 
 import copy
 import json
+from dataclasses import asdict
 from unittest.mock import MagicMock
 from typing import Any
 
@@ -12,6 +13,7 @@ from services.rei_toei._lyric_checks import chorus_line_deficit
 from services.rei_toei._lyric_prompts import build_lyric_prompts
 from services.rei_toei._lyric_repair import LyricRepair
 from services.rei_toei._models import Lyrics, ReiDomainKnowledge, SongConcept, Theme
+from services.rei_toei._song_structure import missing_required_sections
 from services.rei_toei._song_tidy import tidy_song_sections
 from services.rei_toei._stage_policy import load_stage_policy
 from services.rei_toei._style_policy import apply_song_style, parse_style_policy
@@ -175,7 +177,7 @@ def test_profile_style_tags_use_sound_descriptors_not_mixing_instructions(
 def test_spanish_drafting_and_repairs_include_selected_musical_direction(
     domain: ReiDomainKnowledge, concept: SongConcept, language: str,
 ) -> None:
-    domain.lyrical_structure["stage_cues"]["active_profile"] = "cyberpop"
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "shamanic_psytrance"
     policy = load_stage_policy(domain.lyrical_structure)
     targets = (
         {"English": 0.5, "Japanese": 0.25, "Spanish": 0.25}
@@ -190,9 +192,12 @@ def test_spanish_drafting_and_repairs_include_selected_musical_direction(
     assert "Keep instrumental cues consistent" in system + user
     assert "2-6 words" in system + user
     assert "real sung lines" in user
+    assert "pre_chorus (required)" in user and "[Pre-Chorus]" in user
+    assert "breakdown (required)" in user and "[Build-Up]" in user
+    assert "rests and space between language changes" in system + user
 
     repair = LyricRepair(concept, policy)
-    repair.sections({"intro": "[Instrumental Build]"}, ["intro_verse"])
+    repair.sections({"intro": "[Intro]"}, ["pre_chorus", "breakdown"])
     ollama = MagicMock()
     repair.request(ollama, system, user, "json")
 
@@ -235,28 +240,41 @@ def test_shamanic_psytrance_profile_formats_spanish_bilingual_song(
     policy = load_stage_policy(domain.lyrical_structure)
     apply_song_style(concept, policy.style, initial_tempo=True)
     lyrics = Lyrics(
+        intro="[Atmospheric Synths]\n[Extended Tribal Intro]",
         verse_1="Rain taps against the window\nA candle waits inside the room",
+        pre_chorus="We breathe before the morning\nThe light begins to grow",
         chorus="Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
         verse_2="The puddles catch the sunlight\nShe opens every curtain",
         bridge="The morning calls us home\nWe leave the night behind",
         outro="The house is warm again",
         drop="[Deep Bass Drop]",
+        breakdown="[Gradual Percussion Rise]\n[Filter Sweep]",
+        solo="[Atmospheric Synth Solo]\n[Extended Instrumental Passage]",
         evidence_ids=[],
     )
 
     result = assemble_suno_prompt(concept, lyrics, domain)
 
+    assert missing_required_sections(asdict(lyrics), policy) == []
     assert result.metadata["stage_cue_profile"] == "shamanic_psytrance"
     assert result.metadata["template_used"] == "shamanic_psytrance_template"
     assert result.metadata["concept_bpm"] == 138
     assert result.metadata["bilingual_language"] == "spanish"
     assert all(term in result.suno_prompt.lower() for term in (
-        "138 bpm", "tribal psytrance", "cyberpop", "shamanic vocal chants",
+        "138 bpm", "tribal psytrance", "cyberpop", "extended mix", "shamanic vocal chants",
         "deep bassline", "atmospheric synths",
     ))
     assert "[Deep Bass Drop]" in result.lyrics
     assert "Mi corazón vuelve a latir bajo la lluvia" in result.lyrics
     assert "Rain taps against the window" in result.lyrics
+    headings = ["Intro", "Verse 1", "Pre-Chorus", "Chorus", "Verse 2", "Bridge",
+                "Build-Up", "Drop", "Solo", "Outro"]
+    positions = [result.lyrics.index(f"[{heading}]") for heading in headings]
+    assert positions == sorted(positions)
+    assert "[Breakdown]" not in result.lyrics
+    for body in ("", "[Pre-Chorus]\n[Build-Up]"):
+        missing = missing_required_sections({"pre_chorus": body, "breakdown": body}, policy)
+        assert {"intro", "pre_chorus", "breakdown", "solo"} <= set(missing)
 
 
 def test_dense_rock_lyrics_can_exceed_initial_range_without_electronic_delivery(

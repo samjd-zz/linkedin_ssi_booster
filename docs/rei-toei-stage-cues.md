@@ -61,7 +61,7 @@ The default remains `cyberpop`.
 | `acoustic` | Verse 1, Chorus, Verse 2, Outro | Optional `[Intro]` with `[Fingerpicked Guitar]`; optional `[Acoustic Guitar Solo]`; no Drop or forced primer |
 | `rock` | Verse 1, Chorus, Verse 2, Bridge, Solo, Outro | Optional `[Intro]` with `[Guitar Riff]`; mandatory `[Guitar Solo]`; no Drop or forced primer |
 | `psytrance` | Verse 1, Chorus, Verse 2, Bridge, Drop, Solo, Outro | Optional `[Intro]` with `[Psychedelic Synth Rise]`; instrumental `[Psytrance Bass Drop]` and `[Psychedelic Guitar Solo]`; optional `[Psychedelic Breakdown]` |
-| `shamanic_psytrance` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | Tribal psytrance and cyberpop with vocal chants, deep bass and atmospheric synths; optional Intro and synth Solo; instrumental `[Deep Bass Drop]` |
+| `shamanic_psytrance` | Intro, Verse 1, Pre-Chorus, Chorus, Verse 2, Bridge, Build-Up, Drop, Solo, Outro | Extended tribal psytrance/cyberpop journey; spacious bilingual chants, extended instrumental Intro and synth Solo, gradual instrumental Build-Up before `[Deep Bass Drop]`, long Outro fade |
 | `progressive_psytrance` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | Optional `[Progressive Psytrance Intro]`; instrumental `[Progressive Psytrance Drop]`; optional `[Progressive Breakdown]`; gradual builds and transitions, no forced guitar solo |
 | `jungle_dnb` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | Optional `[Jungle Breakbeat Intro]`; instrumental `[Jungle Breakbeat Drop]`; optional `[Half-Time Breakdown]`; optional Amen break and Reese bass cues |
 | `psychedelic_rock` | Verse 1, Chorus, Verse 2, Bridge, Solo, Outro | Optional `[Psychedelic Guitar Intro]`; mandatory `[Psychedelic Guitar Solo]`; optional `[Psychedelic Breakdown]` |
@@ -81,6 +81,16 @@ For Spanish/English songs in the `shamanic_psytrance` style, set
 and `REI_BILINGUAL_LANGUAGE=spanish`. Its initial tempo is 138 BPM; the
 lyric-density fitter can raise the finished tempo. Chants and other style
 descriptors guide generation but do not guarantee a particular audio result.
+
+The shamanic profile favors an extended mix rather than a rushed short song.
+Its required sung `[Pre-Chorus]` gives phrases room to breathe; a required
+instrumental `[Build-Up]` rises gradually and pauses before the `[Drop]`.
+The Build-Up uses the existing `breakdown` field, relabeled and ordered directly
+before `drop`, so no new Lyrics field is needed. Required instrumental Intro
+and Solo passages develop over multiple phrases, with a long Outro fade.
+Arrangement guidance asks for full bilingual phrases, rests between language
+changes, and musical development rather than filler lyrics. These are pacing
+instructions, not an exact-duration guarantee or a change to other profiles.
 
 Final Suno style tags use a **220-character budget**, not an API-limit claim.
 BPM and fitted vocal delivery come first, followed by the selected template's

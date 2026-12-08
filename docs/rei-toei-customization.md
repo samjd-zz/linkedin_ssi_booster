@@ -243,6 +243,8 @@ See [Stage Cue Configuration and Genre Catalog](rei-toei-stage-cues.md) for the 
 
 Optional `psytrance`, `shamanic_psytrance`, `progressive_psytrance`, and `jungle_dnb` profiles provide genre-specific arrangements and Suno tags; their cue layouts require explicitly selecting the matching `active_profile`.
 
+`shamanic_psytrance` now favors extended mixes: a required sung Pre-Chorus, a gradual instrumental Build-Up immediately before the Drop, extended instrumental Intro and Solo passages, and a long Outro fade. The existing `breakdown` field renders as `[Build-Up]`. Its arrangement guidance gives bilingual phrases breathing room instead of rushing short fragments; Suno still determines the actual duration.
+
 `progressive_psytrance` favors 128-138 BPM, rolling offbeat bass and gradual layered builds, unlike the faster guitar-led psytrance profile. `psychedelic_rock` adds fuzz guitar and spacious arrangements; `progressive_rock` adds evolving motifs, meter changes and long-form sections. Each has a separate template and optional stage profile.
 
 ```json
