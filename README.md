@@ -358,7 +358,7 @@ See [docs/features/continual-learning/idea.md](docs/features/continual-learning/
 
 ### Learning from Spanish sources
 
-Install `es_core_news_md` (`python -m spacy download es_core_news_md`) and include it in `SPACY_MODELS`. Add trusted Spanish RSS URLs with `CURATOR_RSS_FEEDS_EXTRA`, then run `python main.py --curate --learn`. No Spanish feeds are enabled automatically. The default keyword list includes Spanish AI terms; if `CURATOR_KEYWORDS` overrides it, append terms such as `inteligencia artificial,aprendizaje automático` using `CURATOR_KEYWORDS_EXTRA`. Learned statements and their source URLs are saved in `data/avatar/extracted_knowledge.json`.
+Install `es_core_news_md` (`python -m spacy download es_core_news_md`) and include it in `SPACY_MODELS`. Add trusted Spanish RSS URLs with `CURATOR_RSS_FEEDS_EXTRA`, then run `python main.py --curate --learn`. No Spanish feeds are enabled automatically. The [example configuration](.env.example) includes an opt-in ayahuasca and shamanism preset with matching Spanish keywords. For Spanish AI feeds, the default keyword list includes Spanish AI terms; if `CURATOR_KEYWORDS` overrides it, append terms such as `inteligencia artificial,aprendizaje automático` using `CURATOR_KEYWORDS_EXTRA`. Learned statements and their source URLs are saved in `data/avatar/extracted_knowledge.json`.
 
 Spanish detection is offline and conservative; short or ambiguous text may be routed to English. Most boilerplate filters are English-oriented, so review learned facts from new sources. See [spaCy extraction](docs/spacy-extraction.md#language-routing) for routing and limitations.
 
