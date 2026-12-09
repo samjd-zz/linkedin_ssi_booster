@@ -5,7 +5,9 @@ import json
 from unittest.mock import MagicMock
 
 import pytest
+from ollama import ChatResponse, Message
 
+from services.ollama_service import OllamaService
 from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
 from services.rei_toei._models import ReiDomainKnowledge, SongConcept
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
@@ -149,3 +151,59 @@ def test_severe_spanish_imbalance_rewrites_only_the_overrepresented_section(
     assert "Rewrite this entire section in English" in repair_call.args[1]
     assert lyrics.outro == repaired_outro
     assert lyrics.chorus == draft["chorus"]
+
+
+@pytest.mark.parametrize("reply_sequence", ["together", "chant_first", "spanish_first", "wrong_language"])
+def test_grammar_off_repairs_spanish_and_chant_within_budget(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch, reply_sequence: str,
+) -> None:
+    monkeypatch.setenv("OLLAMA_STRUCTURED_OUTPUT", "false")
+    monkeypatch.setenv("OLLAMA_MODEL_FALLBACK", "")
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "shamanic_psytrance"
+    draft = {
+        "verse_1": "Rain taps against the window\nA candle waits inside the room",
+        "pre_chorus": "The rising light is calling\nWe gather at the window",
+        "chorus": "The morning opens every door\nWe carry daylight in our hands",
+        "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
+        "bridge": "The morning calls us home\nWe leave the night behind",
+        "outro": "The house is warm again",
+    }
+    spanish = {"spanish": ["Mi corazón vuelve a latir bajo la lluvia", "Abre la ventana para que entre la mañana"]}
+    chant = {"chant": "[Chant] (Sana, sana)"}
+    wrong = {"spanish": "Only the rain remains\nCarry the river home"}
+    repairs = {
+        "together": [spanish | {"chant": "Sana, sana"}],
+        "chant_first": [{"unrequested": "not a lyric"}, {"spanish": {"bad": 1}}, chant | wrong, spanish],
+        "spanish_first": [spanish | {"chant": "[Chant] (sung words)"}, chant],
+        "wrong_language": [chant | wrong, wrong, wrong, wrong],
+    }[reply_sequence]
+    client_chat = MagicMock(side_effect=[
+        ChatResponse(message=Message(role="assistant", content=json.dumps(reply)))
+        for reply in [draft, *repairs]
+    ])
+    service = OllamaService(base_url="http://localhost:11434")
+    monkeypatch.setattr(service.client, "chat", client_chat)
+    concept = _concept()
+    if reply_sequence == "wrong_language":
+        with pytest.raises(RuntimeError, match=r"after 5 attempts:.*[Ss]panish"):
+            compose_lyrics(concept, load_rei_persona(), domain, ollama=service)
+    else:
+        lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=service)
+        rendered = assemble_suno_prompt(concept, lyrics, domain).lyrics
+        assert draft["verse_2"] in rendered and draft["chorus"] in rendered
+        assert all(rendered.count(line) == 1 for line in spanish["spanish"])
+        assert rendered.count(chant["chant"]) == 1
+        assert "Only the rain remains" not in rendered and "(sung words)" not in rendered
+
+    calls = client_chat.call_args_list
+    assert len(calls) == 1 + len(repairs)
+    assert all(call.kwargs["format"] is None for call in calls)
+    prompts = [call.kwargs["messages"][1]["content"] for call in calls[1:]]
+    assert '{"spanish": "", "chant": ""}' in prompts[0]
+    if reply_sequence == "chant_first":
+        assert "unexpected" in prompts[1].lower()
+        assert "nonempty" in prompts[2].lower()
+        assert '{"spanish": ""}' in prompts[-1]
+    elif reply_sequence == "spanish_first":
+        assert '{"chant": ""}' in prompts[-1]

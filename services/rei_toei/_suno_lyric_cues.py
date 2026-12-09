@@ -210,6 +210,23 @@ def has_sung_chant(text: str) -> bool:
     )
 
 
+def format_repair_chant(value: str) -> str:
+    """Only the dedicated repair field unambiguously marks plain words as a chant."""
+    normalized = _normalize_sung_chants(value.strip())
+    if has_sung_chant(normalized):
+        return normalized
+    phrase = re.sub(r"^\[chant\]\s*", "", normalized, flags=re.IGNORECASE).strip()
+    if phrase.startswith("(") and phrase.endswith(")"):
+        phrase = phrase[1:-1].strip()
+    if (re.fullmatch(r"[^()[\]{}<>（）:\r\n]+", phrase)
+            and any(char.isalpha() for char in phrase)
+            and not _is_stage_cue_phrase(phrase) and not is_production_direction(phrase)):
+        tagged = f"[Chant] ({phrase})"
+        if has_sung_chant(tagged):
+            return tagged
+    raise ValueError("Shamanic lyrics require a sung chant in [Chant] (words) format")
+
+
 def strip_word_echoes(line: str) -> str:
     """Drop ``(Shine shine)`` ad-libs on their own line or after a lyric."""
     stripped = line.strip()

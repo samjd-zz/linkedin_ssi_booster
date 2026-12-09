@@ -85,10 +85,15 @@ are ignored, so a draft's breakbeat or acid ideas cannot change the song's
 style tags.
 For the shamanic profile, required instrumental-only sections omitted by the
 model are populated from their configured cues when available. Missing sung
-sections still require model-generated lyrics. A malformed targeted repair
-keeps the existing draft and retries the same repair within the five-attempt
-limit. For invalid backslash escapes, only unnecessary escapes before
-punctuation are repaired automatically.
+sections still require model-generated lyrics. If a multilingual draft lacks
+both Spanish lines and a chant, Rei asks for both in one repair. A reply
+containing only usable Spanish lines or only a usable chant keeps that part;
+the next request asks for what is still missing. A malformed reply gets a
+format correction, not a new song. In a dedicated `chant` repair field, the
+model can supply just the words to sing; Rei formats them as `[Chant] (words)`.
+This does not turn untagged lines elsewhere into chants. The five-attempt limit is unchanged.
+For invalid backslash escapes, only unnecessary escapes before punctuation
+are repaired automatically.
 `REI_TOEI_DEFAULT_GENRE` is a fallback only for profiles without `style`.
 Persona identity and lyric-language settings remain independent.
 For Spanish/English songs in the `shamanic_psytrance` style, set
