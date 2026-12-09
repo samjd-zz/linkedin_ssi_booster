@@ -39,3 +39,17 @@ def test_parse_still_raises_for_truncated_json() -> None:
 
     with pytest.raises(json.JSONDecodeError):
         _parse_llm_json_payload('{"verse_1": "broken')
+
+
+def test_parse_repairs_punctuation_escapes_without_changing_valid_backslashes() -> None:
+    raw = r'{"verse_1": "Rain\, then light\!","chorus":"Path\\name"}'
+    assert _parse_llm_json_payload(raw) == {
+        "verse_1": "Rain, then light!", "chorus": r"Path\name",
+    }
+
+
+def test_parse_does_not_guess_at_unknown_escapes() -> None:
+    import json
+
+    with pytest.raises(json.JSONDecodeError):
+        _parse_llm_json_payload(r'{"verse_1": "broken\q"}')

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import difflib
+import logging
 import re
 from typing import Any, Dict, List, Tuple
 
 from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
 
+logger = logging.getLogger(__name__)
 VERSE_REPEAT_THRESHOLD = 0.5
 NEAR_DUPLICATE_RATIO = 0.85
 MIN_BRIDGE_SUNG_LINES = 4
@@ -115,6 +117,27 @@ def missing_required_sections(
                 else field
             )
     return missing
+
+
+def prepare_required_sections(
+    payload: Dict[str, Any], policy: StagePolicy,
+) -> tuple[Dict[str, Any], List[str]]:
+    """Evaluate the tidied draft and restore configured shamanic instrumental cues."""
+    from services.rei_toei._song_tidy import tidy_song_sections
+
+    gate_view = dict(payload)
+    tidy_song_sections(gate_view, policy)
+    missing = missing_required_sections(gate_view, policy)
+    if policy.name == "shamanic_psytrance":
+        for field in missing:
+            rule = policy.rule(field)
+            if rule and rule.content == "instrumental" and rule.cues:
+                payload[field] = "\n".join(f"[{cue}]" for cue in rule.cues)
+                logger.info("Restored configured instrumental cues for %s.", field)
+        gate_view = dict(payload)
+        tidy_song_sections(gate_view, policy)
+        missing = missing_required_sections(gate_view, policy)
+    return gate_view, missing
 
 
 def missing_sections_feedback(missing: List[str], policy: StagePolicy | None = None) -> str:

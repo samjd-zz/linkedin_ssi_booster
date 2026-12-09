@@ -201,6 +201,15 @@ def _normalize_sung_chants(text: str) -> str:
     return _TAGGED_CHANT_RE.sub(replace_words, text)
 
 
+def has_sung_chant(text: str) -> bool:
+    """Recognize a normalized chant only when it contains sung words."""
+    return any(
+        re.search(r"\w", words) and words.strip().casefold() not in {"words", "sung words", "actual sung words"}
+        for match in _TAGGED_CHANT_RE.finditer(text)
+        if (words := match.group("words"))
+    )
+
+
 def strip_word_echoes(line: str) -> str:
     """Drop ``(Shine shine)`` ad-libs on their own line or after a lyric."""
     stripped = line.strip()

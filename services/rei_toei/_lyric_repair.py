@@ -10,6 +10,7 @@ from services.rei_toei._lyric_mix import MIN_MIX_LINES, _MIX_TOLERANCE, _spanish
 from services.rei_toei._models import SongConcept
 from services.rei_toei._stage_policy import StagePolicy
 from services.rei_toei._suno_json import _normalize_lyric_payload, _parse_llm_json_payload
+from services.rei_toei._suno_lyric_cues import has_sung_chant
 
 if TYPE_CHECKING:
     from services.ollama_service import OllamaService
@@ -28,6 +29,7 @@ class LyricRepair:
         self._line_counts: dict[str, int] = {}
         self._replacement_languages: dict[str, str] = {}
         self._append = False
+        self._chant = False
 
     def sections(self, draft: dict[str, Any], missing: list[str]) -> None:
         fields = ["intro" if field == "intro_verse" else field for field in missing]
@@ -35,11 +37,20 @@ class LyricRepair:
         self._fields = {field: field for field in fields}
         self._replacement_languages = {}
         self._append = False
+        self._chant = False
+
+    def chant(self, draft: dict[str, Any], field: str) -> None:
+        self._draft = dict(draft)
+        self._fields = {"chant": field}
+        self._replacement_languages = {}
+        self._append = True
+        self._chant = True
 
     def languages(
         self, draft: dict[str, Any], feedback: str, gate_view: dict[str, Any],
         targets: Mapping[str, float],
     ) -> bool:
+        self._chant = False
         prefix = f"add at least {MIN_MIX_LINES} distinct sung lines in "
         if feedback.startswith(prefix):
             requested = {language: MIN_MIX_LINES for language in feedback.removeprefix(prefix).split(", ")}
@@ -99,6 +110,13 @@ class LyricRepair:
                 if field == "intro" and self.policy.intro_verse_label:
                     instruction += f" Preserve [{self.policy.intro_verse_label}] and any existing stage cues."
                 instructions.append(instruction)
+            elif self._chant:
+                instruction = (
+                    f"- {key}: Write one original, singable chant for {rule.label}, "
+                    "grounded in the theme and story. Return [Chant] (sung words), "
+                    "with actual words inside the parentheses, not a description."
+                )
+                instructions.append(instruction)
             elif append:
                 instruction = (
                     f"- {key}: Write {self._line_counts[key]} distinct original {key.capitalize()} "
@@ -110,6 +128,12 @@ class LyricRepair:
                 instructions.append(instruction)
             else:
                 instruction = f"- {key}: {rule.guidance()}"
+                if rule.content == "sung":
+                    instruction += (
+                        " Develop the theme with concrete images and complete thoughts. "
+                        "For verses aim for at least four varied lines; for other sung sections "
+                        "write several distinct lines as appropriate to the arrangement."
+                    )
                 if field == "intro" and self.policy.intro_verse_label:
                     if self.policy.intro_primer:
                         instruction += f" Include {self.policy.intro_primer} after the opening header."
@@ -120,10 +144,11 @@ class LyricRepair:
         )
         prompt = (
             f"Repair only the requested parts of this song. Title: {self.concept.title}\n"
-            f"Story: {self.concept.narrative_arc}\n{self.policy.style.guidance()}\n"
+            f"Theme: {self.concept.theme}\nStory: {self.concept.narrative_arc}\n{self.policy.style.guidance()}\n"
             f"Existing sections:\n{context}\n\n"
             "Return only a JSON object with exactly these keys and string values. "
             "Write ordinary lyrics as plain text, one phrase in one language per line, separated by \\n. "
+            "Do not add backslashes before punctuation; escape only valid JSON characters. "
             "Keep delivery directions on separate bracketed lines and instrumental sections free of words to sing. "
             "Do not copy existing lyrics or instructions; "
             "retain required section headers and vocal cues. For sung chants, put [Chant] "
@@ -142,19 +167,20 @@ class LyricRepair:
             )
             logger.info("Repairing lyric mix by rewriting sections: %s.", replacements)
         else:
-            logger.info("Repairing lyric %s: %s.", "languages" if append else "sections", ", ".join(fields))
+            kind = "chant" if self._chant else "languages" if append else "sections"
+            logger.info("Repairing lyric %s: %s.", kind, ", ".join(fields))
         return ollama._chat(
             "You are Rei Toei. Write only the requested original song lyrics.", prompt,
-            max_tokens=1024, format=schema,
+            max_tokens=2048 if len(fields) > 2 else 1024, format=schema,
         )
 
     def merge(self, raw: str) -> str:
         if self._draft is None:
             return raw
         draft, fields, append = self._draft, self._fields, self._append
-        self._draft = None
         partial = _normalize_lyric_payload(_parse_llm_json_payload(raw))
         if set(self.policy.required_fields).issubset(partial):
+            self._draft = None
             return json.dumps(partial, ensure_ascii=False)
         if set(partial) != set(fields) or any(
             not isinstance(partial[key], str) or not partial[key].strip() for key in fields
@@ -166,7 +192,43 @@ class LyricRepair:
                 draft[field] = f"{existing.rstrip()}\n{partial[key]}" if isinstance(existing, str) else partial[key]
             else:
                 draft[field] = partial[key]
+        self._draft = None
         return json.dumps(draft, ensure_ascii=False)
+
+    @property
+    def pending(self) -> bool:
+        return self._draft is not None
+
+
+def retry_pending_repair(repair: LyricRepair | None, attempt: int, maximum: int, reason: str) -> bool:
+    if not repair or not repair.pending:
+        return False
+    logger.warning(
+        "Ollama lyric repair %s/%s was rejected: %s. "
+        "Keeping the draft and retrying the repair (attempt %s/%s).",
+        attempt, maximum, reason, attempt + 1, maximum,
+    )
+    return True
+
+
+def retry_missing_chant(
+    repair: LyricRepair | None, draft: dict[str, Any], gate_view: dict[str, Any],
+    policy: StagePolicy, attempt: int, maximum: int,
+) -> bool:
+    if policy.name != "shamanic_psytrance" or any(
+        has_sung_chant(text)
+        for rule in policy.sections if rule.content == "sung"
+        and isinstance(text := gate_view.get(rule.field), str)
+    ):
+        return False
+    if attempt >= maximum:
+        raise ValueError("Shamanic lyrics require a sung chant in [Chant] (words) format")
+    if repair is None:
+        raise ValueError("Shamanic chant repair is unavailable")
+    logger.warning("Shamanic lyric draft has no sung chant on attempt %s. Retrying.", attempt)
+    target = next(rule.field for rule in policy.sections if rule.content == "sung" and rule.required)
+    repair.chant(draft, target)
+    return True
 
 
 def _ratio_replacement_plan(

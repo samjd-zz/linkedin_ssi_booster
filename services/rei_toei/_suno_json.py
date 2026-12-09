@@ -119,6 +119,25 @@ def _merge_orphan_string_lines(value: str) -> str:
     return value
 
 
+def _remove_invalid_punctuation_escapes(value: str) -> str:
+    """Remove unnecessary JSON escapes before lyric punctuation inside strings."""
+    result: List[str] = []
+    in_string = False
+    index = 0
+    while index < len(value):
+        char = value[index]
+        if in_string and char == "\\" and index + 1 < len(value):
+            following = value[index + 1]
+            result.append(following if following in ".,!?…" else char + following)
+            index += 2
+            continue
+        if char == '"':
+            in_string = not in_string
+        result.append(char)
+        index += 1
+    return "".join(result)
+
+
 def _json_normalization_variants(value: str) -> List[str]:
     """Build progressively relaxed JSON candidates for robust parsing."""
     cleaned = value.strip()
@@ -158,6 +177,10 @@ def _json_normalization_variants(value: str) -> List[str]:
     orphans_merged = _merge_orphan_string_lines(quotes_escaped)
     if orphans_merged != quotes_escaped:
         variants.append(orphans_merged.strip())
+
+    punctuation_fixed = _remove_invalid_punctuation_escapes(orphans_merged)
+    if punctuation_fixed != orphans_merged:
+        variants.append(punctuation_fixed.strip())
 
     deduped: List[str] = []
     seen: set[str] = set()

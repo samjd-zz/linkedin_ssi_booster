@@ -85,6 +85,7 @@ def test_spanish_bilingual_chant_survives_composition_and_assembly(
     draft = {
         "intro": "[Atmospheric Synths]",
         "verse_1": "Rain taps against the window\n[Chant: Sana, sana]\nA candle waits inside the room",
+        "pre_chorus": "The rising light is calling\nWe gather at the window",
         "chorus": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
         "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
         "bridge": "The morning calls us home\nWe leave the night behind",
@@ -141,3 +142,69 @@ def test_targeted_repair_requests_chant_cue_format(policy: StagePolicy) -> None:
 
     assert "[Chant]" in ollama._chat.call_args.args[1]
     assert "parentheses" in ollama._chat.call_args.args[1]
+
+
+def test_missing_sections_and_malformed_repair_preserve_draft_and_add_chant(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
+    concept = SongConcept(
+        song_id="repair", title="Morning Window", theme="a room after rain",
+        mood="hopeful", bpm=138, genre_tags=[], narrative_arc="The room wakes",
+        evidence_ids=[], generated_at="2026-12-03",
+        lyric_language="bilingual", bilingual_language="spanish",
+    )
+    draft = {
+        "verse_1": "Rain taps against the window\nA candle waits inside the room",
+        "chorus": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
+        "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
+        "bridge": "The morning calls us home\nWe leave the night behind",
+        "outro": "The house is warm again",
+    }
+    ollama = MagicMock()
+    ollama._chat.side_effect = [
+        json.dumps(draft), r'{"pre_chorus":"broken\q"}',
+        json.dumps({"pre_chorus": "The rising light is calling\nWe gather at the window"}),
+        json.dumps({"chant": "[Chant] (Sana, sana)"}),
+    ]
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
+    result = assemble_suno_prompt(concept, lyrics, domain)
+
+    assert ollama._chat.call_count == 4
+    assert ollama._chat.call_args_list[1].kwargs["format"]["required"] == ["pre_chorus"]
+    assert ollama._chat.call_args_list[2].kwargs["format"]["required"] == ["pre_chorus"]
+    assert ollama._chat.call_args_list[3].kwargs["format"]["required"] == ["chant"]
+    assert "Theme: a room after rain" in ollama._chat.call_args_list[1].args[1]
+    assert "Keeping the draft and retrying the repair" in caplog.text
+    assert draft["verse_1"] in result.lyrics
+    assert "[Chant] (Sana, sana)" in result.lyrics
+    assert "[Gradual Percussion Rise]" in result.lyrics
+    assert "[Deep Bass Drop]" in result.lyrics
+    assert "[Atmospheric Synth Solo]" in result.lyrics
+
+
+@pytest.mark.parametrize("placeholder", ["[Chant]", "[Chant] (sung words)", "[Chant] (...)"])
+def test_shamanic_chant_cue_without_words_cannot_pass(
+    domain: ReiDomainKnowledge, placeholder: str,
+) -> None:
+    concept = SongConcept(
+        song_id="chant", title="Morning", theme="daybreak", mood="hopeful",
+        bpm=138, genre_tags=[], narrative_arc="Night becomes day", evidence_ids=[],
+        generated_at="2026-12-03", lyric_language="english",
+    )
+    draft = {
+        "verse_1": "Rain taps against the window\nA candle waits inside the room",
+        "pre_chorus": "The rising light is calling\nWe gather at the window",
+        "chorus": "The morning opens every door\nWe carry daylight in our hands",
+        "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
+        "bridge": "The morning calls us home\nWe leave the night behind",
+        "outro": "The house is warm again",
+    }
+    ollama = MagicMock()
+    ollama._chat.side_effect = [json.dumps(draft)] + [json.dumps({"chant": placeholder})] * 4
+
+    with pytest.raises(RuntimeError, match="require a sung chant"):
+        compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
+
+    assert ollama._chat.call_count == 5

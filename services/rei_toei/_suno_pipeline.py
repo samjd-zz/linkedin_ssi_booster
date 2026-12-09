@@ -31,7 +31,7 @@ from services.rei_toei._lyric_checks import (
 )
 from services.rei_toei._lyric_mix import spanish_mix_feedback
 from services.rei_toei._lyric_prompts import build_lyric_prompts
-from services.rei_toei._lyric_repair import LyricRepair
+from services.rei_toei._lyric_repair import LyricRepair, retry_missing_chant, retry_pending_repair
 from services.rei_toei._lyric_repetition import expand_payload_word_count_markers
 from services.rei_toei._lyric_romaji import (
     _generate_hepburn_romaji as _generate_hepburn_romaji,
@@ -52,8 +52,8 @@ from services.rei_toei._song_structure import (
     borrowed_lines,
     borrowed_lines_feedback,
     bridge_is_underdeveloped,
-    missing_required_sections,
     missing_sections_feedback,
+    prepare_required_sections,
     verse_two_repeats_verse_one,
 )
 from services.rei_toei._style_policy import apply_song_style, fit_style_tempo, style_template_key
@@ -130,13 +130,11 @@ def compose_lyrics(
         LyricCompositionError: All five drafts failed parsing or quality checks.
     """
     logger.info(f"Composing formatted long-form lyrics for: '{concept.title}'")
-    
     # Initialize Ollama service (reuse if provided, otherwise create)
     if ollama is None:
         from services.shared import get_ollama_service_cached
         ollama = cast("OllamaService", get_ollama_service_cached())
     assert ollama is not None  # type: ignore[assert-type]
-    
     lyric_language = concept.lyric_language.strip().lower()
     lyric_config = ReiToeiConfig()
     mix_targets = lyric_config.spanish_mix_targets(lyric_language, concept.bilingual_language)
@@ -149,7 +147,7 @@ def compose_lyrics(
     generation_language = "english" if translate_mode else lyric_language
     japanese_bilingual_draft = generation_language == "bilingual" and not mix_targets
     stage_policy = load_stage_policy(domain_knowledge.lyrical_structure)
-    repair = LyricRepair(concept, stage_policy) if mix_targets else None
+    repair = LyricRepair(concept, stage_policy) if mix_targets or stage_policy.name == "shamanic_psytrance" else None
     lyric_format: Literal["json"] | dict[str, Any] = "json"
     if mix_targets:
         lyric_format = {
@@ -170,7 +168,6 @@ def compose_lyrics(
         japanese_target_percent=japanese_target_percent,
         spanish_mix_targets=mix_targets,
     )
-    
     try:
         max_attempts = MAX_LYRIC_ATTEMPTS
         response_data: Dict[str, Any] = {}
@@ -225,6 +222,8 @@ def compose_lyrics(
                 expand_payload_word_count_markers(response_data, stage_policy)
             except (ValueError, KeyError) as exc:
                 if attempt < max_attempts:
+                    if retry_pending_repair(repair, attempt, max_attempts, _describe_lyric_error(exc)):
+                        continue
                     logger.warning(
                         "Ollama lyric draft %s/%s was rejected: %s. "
                         "Discarding it and requesting a fresh draft (attempt %s/%s).",
@@ -240,9 +239,7 @@ def compose_lyrics(
 
             # 1. Structural Validation
             # Judge sections as they will ship: tidying can empty a cue-only section.
-            gate_view = dict(response_data)
-            tidy_song_sections(gate_view, stage_policy)
-            missing_fields = missing_required_sections(gate_view, stage_policy)
+            gate_view, missing_fields = prepare_required_sections(response_data, stage_policy)
             if missing_fields:
                 if attempt < max_attempts:
                     logger.warning("Missing required fields %s on attempt %s. Retrying.", missing_fields, attempt)
@@ -347,6 +344,9 @@ def compose_lyrics(
                             repair.languages(response_data, feedback, gate_view, mix_targets)
                         continue
                     raise ValueError(f"Lyric language mix constraint violated: {feedback}")
+
+            if retry_missing_chant(repair, response_data, gate_view, stage_policy, attempt, max_attempts):
+                continue
 
             logger.info(f"Lyric composition succeeded on attempt {attempt}")
             break

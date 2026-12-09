@@ -279,9 +279,12 @@ Open the Chorus with an emotional hook followed by distinct sung lines; do not r
 Write several lines per sung section. Include at least {max(4, chorus_min)} Chorus lines and
 {policy.style.min_bridge_lines} Bridge lines when enabled. Keep sections under 400 characters,
 or up to 600 for each verse and 450 for the Bridge.
+Aim for at least four distinct lines in each sung verse; make Verse 2 advance the story.
+Build images and actions from the theme, not a chain of generic technical terms.
 Write real sung lines only in sections marked sung. Instrumental sections take directions only.
 
 Return only one JSON object. Each field is a string; put a newline (\\n) between lyric lines.
+Use valid JSON escapes only; never put a backslash before punctuation.
 Keep standalone cues on separate lines, except for the sung chant format below.
 Write ordinary sung words as plain text, one phrase in one language per line. Never wrap a translation.
 Write repeated lyric phrases on plain lines, not in parentheses. Write the cue [Chant], never bare Chant.
@@ -289,6 +292,7 @@ Use the theme for imagery, not as a layout to copy.
 Put delivery cues like [Whispered] on their own line. Reserve parentheses for non-word vocals and tagged chants.
 For a sung chant, put [Chant] followed by the actual sung words in parentheses on the same line.
 The chant may repeat its words; never put the words inside the square brackets.
+{"Include at least one original theme-related sung chant in a sung section." if policy.name == "shamanic_psytrance" else ""}
 Never copy these instructions into the output.
 {policy.prompt_guidance()}
 
@@ -333,6 +337,7 @@ Never copy these instructions into the output.
 Adhere to strict character caps per section to ensure compliance with Suno API parsing boundaries.
 
 CREATIVE BRIEF: Treat the Theme as a story to dramatize, not a keyword list. For the sections enabled by the profile, use verses for scenes and consequences, a chorus for the emotional hook, a bridge for a climax, and an outro for resolution. Most Verse and Bridge lines should be full, image-rich thoughts, not clipped two-to-four-word fragments. In English narrative sections, usually write about 5-10 words per line; in Japanese, write natural complete phrases without forcing a word count. Vary line lengths and reserve very short fragments for hooks, chants, pickups, breakdowns, or deliberate rhythmic stops. Use fresh imagery rather than tech buzzword chains. Do not add sections disabled by the profile.
+{"Include at least one original theme-related sung chant in a sung section, formatted [Chant] (sung words)." if policy.name == "shamanic_psytrance" else ""}
 
 Title: {concept.title}
 Theme: {concept.theme}
@@ -346,6 +351,7 @@ Output a JSON object with these fields (output ONLY valid JSON, no markdown outs
 Each field should contain the complete lyrics for that section, including any section markers.
 LINE FORMAT: inside each JSON string, separate lyric lines and bracketed cues with a newline (\\n),
 except that [Chant] and its parenthesized sung words belong on the same line.
+Use valid JSON escapes only; never put a backslash before punctuation.
 Never join lines with ';' or '/'. The values below describe what to write; never copy these
 descriptions, character limits, or casing notes into the lyrics.
 

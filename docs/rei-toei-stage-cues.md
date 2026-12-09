@@ -17,6 +17,11 @@ for sung vocalizations such as `(Oh oh oh)`. For a sung chant, put the cue and
 words together, for example `[Chant] (Sana, sana)`. Rei also converts
 `[Chant: Sana, sana]` to that layout and preserves the repeated chant words.
 Bare standalone `Chant` becomes `[Chant]`; sung phrases such as `Chant through the night` are unchanged.
+For `shamanic_psytrance`, composition requires at least one tagged sung chant
+with actual words in a sung section. A bare cue or copied `(sung words)`
+placeholder does not satisfy this requirement. If absent, Rei requests an
+original theme-related chant and checks the revised draft; it fails explicitly
+if retries are exhausted. The other profiles do not require a chant.
 Other repeated-word parenthetical echoes are still removed. Ordinary English
 and Spanish words, including sung responses, belong on plain lines. For example:
 
@@ -78,6 +83,12 @@ Shipped profiles include musical `style` settings as well as stage cues. The
 selected profile's genre tags are authoritative: model-generated genre tags
 are ignored, so a draft's breakbeat or acid ideas cannot change the song's
 style tags.
+For the shamanic profile, required instrumental-only sections omitted by the
+model are populated from their configured cues when available. Missing sung
+sections still require model-generated lyrics. A malformed targeted repair
+keeps the existing draft and retries the same repair within the five-attempt
+limit. For invalid backslash escapes, only unnecessary escapes before
+punctuation are repaired automatically.
 `REI_TOEI_DEFAULT_GENRE` is a fallback only for profiles without `style`.
 Persona identity and lyric-language settings remain independent.
 For Spanish/English songs in the `shamanic_psytrance` style, set
