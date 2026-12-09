@@ -26,7 +26,9 @@ _INLINE_STAGE_TAG_RE = re.compile(r"\[(?P<cue>[^\[\]]+)\]")
 _CHANT_LEAD_RE = re.compile(r"\[[ \t]*chant[ \t]*\][ \t]*$", re.IGNORECASE)
 _BARE_CHANT_RE = re.compile(r"^[ \t]*chant[ \t]*$", re.IGNORECASE | re.MULTILINE)
 _CHANT_WORDS_RE = re.compile(
-    r"\[[ \t]*chant[ \t]*:[ \t]*(?P<words>[^\[\]\r\n]+?)[ \t]*\]", re.IGNORECASE
+    r"\[[ \t]*chant[ \t]*:[ \t]*(?P<words>[^\[\]\r\n]+?)[ \t]*\]"
+    r"|[(（][ \t]*chant[ \t]*:[ \t]*(?P<pwords>[^()（）\[\]\r\n]+?)[ \t]*[)）]",
+    re.IGNORECASE,
 )
 _TAGGED_CHANT_RE = re.compile(
     r"\[[ \t]*chant[ \t]*\][ \t]*(?:\r?\n[ \t]*)?"
@@ -186,7 +188,8 @@ def _is_chant_cue_lead(text: str) -> bool:
 
 def _normalize_sung_chants(text: str) -> str:
     def replace_words(match: re.Match[str]) -> str:
-        words = match.group("words").strip()
+        groups = match.groupdict()
+        words = (groups.get("words") or groups.get("pwords") or "").strip()
         if not words:
             return match.group(0)
         if words.startswith("(") and words.endswith(")"):

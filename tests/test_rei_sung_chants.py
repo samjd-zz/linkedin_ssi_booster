@@ -37,6 +37,11 @@ def policy(domain: ReiDomainKnowledge) -> StagePolicy:
         ("[Chant: 祈りよ、祈りよ]", "[Chant] (祈りよ、祈りよ)"),
         ("The wind calls [Chant: Sana, sana]", "The wind calls [Chant] (Sana, sana)"),
         ("[Chant] (Chant)", "[Chant] (Chant)"),
+        (
+            "Shamanic chants echo (Chant: Shhhamaan)",
+            "Shamanic chants echo [Chant] (Shhhamaan)",
+        ),
+        ("（chant: 祈りよ）", "[Chant] (祈りよ)"),
         ("Chant", "[Chant]"),
         ("chant", "[Chant]"),
     ],
