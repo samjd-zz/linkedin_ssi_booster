@@ -12,6 +12,7 @@ from services.rei_toei._models import ReiDomainKnowledge, ReiPersonaGraph, SongC
 from services.rei_toei._solo_options import build_solo_style_guidance
 from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
 from services.rei_toei._style_policy import apply_song_style
+from services.rei_toei._suno_lyric_cues import SUNG_CHANT_GUIDANCE
 
 MAX_SUNO_PRACTICE_RULES = 8
 _JAPANESE_RULE_WORDS = ("japanese", "romaji", "kana", "kanji")
@@ -218,7 +219,7 @@ Suno Formatting Rules:
 5. Keep section labels and stage directions short and on their own lines. Never put stage directions in parentheses.
    Ordinary sung words are plain text. Put each phrase and each language on its own line.
    Write repeated lyric phrases on plain lines, not in parentheses. Write the cue [Chant], never bare Chant.
-   For a sung chant, put [Chant] followed by the actual sung words in parentheses on the same line.
+   {SUNG_CHANT_GUIDANCE}
    The chant may repeat its words; never put the words inside the square brackets.
 6. Use only the intro primer specified by the profile; do not force a primer when it is disabled.
 7. Never sing, translate, or annotate instrumental directions as lyric lines.
@@ -289,8 +290,8 @@ Keep standalone cues on separate lines, except for the sung chant format below.
 Write ordinary sung words as plain text, one phrase in one language per line. Never wrap a translation.
 Write repeated lyric phrases on plain lines, not in parentheses. Write the cue [Chant], never bare Chant.
 Use the theme for imagery, not as a layout to copy.
-Put delivery cues like [Whispered] on their own line. Reserve parentheses for non-word vocals and tagged chants.
-For a sung chant, put [Chant] followed by the actual sung words in parentheses on the same line.
+Put delivery cues like [Whispered] on their own line. Reserve parentheses for non-word vocals.
+{SUNG_CHANT_GUIDANCE}
 The chant may repeat its words; never put the words inside the square brackets.
 {"Include at least one original theme-related sung chant in a sung section." if policy.name == "shamanic_psytrance" else ""}
 Never copy these instructions into the output.
@@ -337,7 +338,7 @@ Never copy these instructions into the output.
 Adhere to strict character caps per section to ensure compliance with Suno API parsing boundaries.
 
 CREATIVE BRIEF: Treat the Theme as a story to dramatize, not a keyword list. For the sections enabled by the profile, use verses for scenes and consequences, a chorus for the emotional hook, a bridge for a climax, and an outro for resolution. Most Verse and Bridge lines should be full, image-rich thoughts, not clipped two-to-four-word fragments. In English narrative sections, usually write about 5-10 words per line; in Japanese, write natural complete phrases without forcing a word count. Vary line lengths and reserve very short fragments for hooks, chants, pickups, breakdowns, or deliberate rhythmic stops. Use fresh imagery rather than tech buzzword chains. Do not add sections disabled by the profile.
-{"Include at least one original theme-related sung chant in a sung section, formatted [Chant] (sung words)." if policy.name == "shamanic_psytrance" else ""}
+{"Include at least one original theme-related sung chant in a sung section." if policy.name == "shamanic_psytrance" else ""}
 
 Title: {concept.title}
 Theme: {concept.theme}
@@ -350,7 +351,7 @@ Output a JSON object with these fields (output ONLY valid JSON, no markdown outs
 {policy.prompt_guidance()}
 Each field should contain the complete lyrics for that section, including any section markers.
 LINE FORMAT: inside each JSON string, separate lyric lines and bracketed cues with a newline (\\n),
-except that [Chant] and its parenthesized sung words belong on the same line.
+except for sung chants. {SUNG_CHANT_GUIDANCE}
 Use valid JSON escapes only; never put a backslash before punctuation.
 Never join lines with ';' or '/'. The values below describe what to write; never copy these
 descriptions, character limits, or casing notes into the lyrics.

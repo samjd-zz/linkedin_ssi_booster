@@ -2,7 +2,9 @@
 
 import pytest
 
+from services.rei_toei._loaders import load_rei_domain_knowledge
 from services.rei_toei._song_tidy import tidy_song_sections
+from services.rei_toei._stage_policy import load_stage_policy
 from services.rei_toei._suno_cleanup import strip_word_echoes, tidy_vocalization_cues
 
 
@@ -66,7 +68,9 @@ def test_tidy_song_sections_strips_echoes_from_sung_sections() -> None:
         "chorus": "SYNTHESIZED ORDER\n(OH OH OH)",
     }
 
-    tidy_song_sections(payload)
+    structure = load_rei_domain_knowledge().lyrical_structure
+    structure["stage_cues"]["active_profile"] = "cyberpop"  # This example has a sung Drop.
+    tidy_song_sections(payload, load_stage_policy(structure))
 
     assert payload["verse_2"] == "Reboot protocols, reset attempts\nA bridge forms, secure and tight"
     assert payload["drop"] == "[Heavy Bass Drop]\nRising waveforms, steady flow"

@@ -1153,7 +1153,7 @@
     "prompt_rules": [
       "Target Suno v6-mini custom mode. Treat bracketed section labels as formatting conventions, not guaranteed non-sung controls.",
       "Put each section label on its own line and keep stage cues short; avoid putting directions in lyric text.",
-      "Keep parentheses for the intro vocalization, rare non-word vocalizations such as (Oh oh oh), and sung chant words after [Chant] on the same line; never add repeated-word echoes in parentheses after lyric lines.",
+      "Keep parentheses for the intro vocalization and rare non-word vocalizations such as (Oh oh oh); never add repeated-word echoes in parentheses after lyric lines. After [Chant], write the words to sing as plain text on the same line, without parentheses.",
       "Keep hooks concise and memorable, but make verse and bridge lines full, naturally phrased thoughts with varied lengths. Do not default to clipped two-to-four-word fragments; reserve them for hooks, chants, pickups, breakdowns, or deliberate rhythmic stops. Use natural phrasing and breathing room; no exact v6-mini meter or syllable rule is documented.",
       "Write Japanese in kana and kanji; keep Romaji in a separate bracketed pronunciation cue and English on its own line."
     ]

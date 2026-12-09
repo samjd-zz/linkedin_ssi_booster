@@ -30,18 +30,20 @@ def policy(domain: ReiDomainKnowledge) -> StagePolicy:
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        ("[Chant: Sana, sana]", "[Chant] (Sana, sana)"),
-        ("[CHANT: ¡Sana, sana!]", "[Chant] (¡Sana, sana!)"),
-        ("[Chant] (Sana, sana)", "[Chant] (Sana, sana)"),
-        ("[Chant]\n(Sana, sana)", "[Chant] (Sana, sana)"),
-        ("[Chant: 祈りよ、祈りよ]", "[Chant] (祈りよ、祈りよ)"),
-        ("The wind calls [Chant: Sana, sana]", "The wind calls [Chant] (Sana, sana)"),
-        ("[Chant] (Chant)", "[Chant] (Chant)"),
+        ("[Chant: Sana, sana]", "[Chant] Sana, sana"),
+        ("[CHANT: ¡Sana, sana!]", "[Chant] ¡Sana, sana!"),
+        ("[Chant] (Sana, sana)", "[Chant] Sana, sana"),
+        ("[Chant]\n(Sana, sana)", "[Chant] Sana, sana"),
+        ("[CHANT] ¡Sana, sana!", "[Chant] ¡Sana, sana!"),
+        ("[Chant] （Sana, sana）!", "[Chant] Sana, sana!"),
+        ("[Chant: 祈りよ、祈りよ]", "[Chant] 祈りよ、祈りよ"),
+        ("The wind calls [Chant: Sana, sana]", "The wind calls [Chant] Sana, sana"),
+        ("[Chant] (Chant)", "[Chant] Chant"),
         (
             "Shamanic chants echo (Chant: Shhhamaan)",
-            "Shamanic chants echo [Chant] (Shhhamaan)",
+            "Shamanic chants echo [Chant] Shhhamaan",
         ),
-        ("（chant: 祈りよ）", "[Chant] (祈りよ)"),
+        ("（chant: 祈りよ）", "[Chant] 祈りよ"),
         ("Chant", "[Chant]"),
         ("chant", "[Chant]"),
     ],
@@ -84,7 +86,7 @@ def test_spanish_bilingual_chant_survives_composition_and_assembly(
     )
     draft = {
         "intro": "[Atmospheric Synths]",
-        "verse_1": "Rain taps against the window\n[Chant: Sana, sana]\nA candle waits inside the room",
+        "verse_1": "Rain taps against the window\n[Chant] Sana, sana\nA candle waits inside the room",
         "pre_chorus": "The rising light is calling\nWe gather at the window",
         "chorus": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
         "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
@@ -99,11 +101,10 @@ def test_spanish_bilingual_chant_survives_composition_and_assembly(
     result = assemble_suno_prompt(concept, lyrics, domain)
 
     assert ollama._chat.call_count == 1
-    assert "[Chant] (Sana, sana)" in lyrics.verse_1
-    assert "[Chant] (Sana, sana)" in result.lyrics
-    assert "[Chant: Sana, sana]" not in result.lyrics
+    assert "[Chant] Sana, sana" in lyrics.verse_1.splitlines()
+    assert "[Chant] Sana, sana" in result.lyrics.splitlines()
     assert "[Deep Bass Drop]" in result.lyrics
-    assert "[Chant]" in ollama._chat.call_args.args[1]
+    assert "without parentheses" in ollama._chat.call_args.args[1]
 
 
 def test_freeform_song_preserves_tagged_chant(policy: StagePolicy) -> None:
@@ -111,7 +112,8 @@ def test_freeform_song_preserves_tagged_chant(policy: StagePolicy) -> None:
 
     result = _normalize_freeform_suno_reply(reply, policy)
 
-    assert "[Chant] (Sana, sana)" in result
+    assert "[Chant] Sana, sana" in result.splitlines()
+    assert _normalize_freeform_suno_reply(result, policy) == result
 
 
 @pytest.mark.parametrize(
@@ -125,7 +127,7 @@ def test_chant_near_japanese_lyrics_is_not_a_romaji_cue(source: str) -> None:
     block = _append_normalized_section([], source, "Verse 1")
 
     assert "陽の光が窓に差し込む" in block
-    assert "[Chant] (Sana, sana)" in block
+    assert "[Chant] Sana, sana" in block
 
 
 def test_targeted_repair_requests_chant_cue_format(policy: StagePolicy) -> None:
@@ -141,7 +143,7 @@ def test_targeted_repair_requests_chant_cue_format(policy: StagePolicy) -> None:
     repair.request(ollama, "system", "user", "json")
 
     assert "[Chant]" in ollama._chat.call_args.args[1]
-    assert "parentheses" in ollama._chat.call_args.args[1]
+    assert "without parentheses" in ollama._chat.call_args.args[1]
 
 
 def test_missing_sections_and_malformed_repair_preserve_draft_and_add_chant(
@@ -178,13 +180,15 @@ def test_missing_sections_and_malformed_repair_preserve_draft_and_add_chant(
     assert "Theme: a room after rain" in ollama._chat.call_args_list[1].args[1]
     assert "Keeping the draft and retrying the repair" in caplog.text
     assert draft["verse_1"] in result.lyrics
-    assert "[Chant] (Sana, sana)" in result.lyrics
+    assert "[Chant] Sana, sana" in result.lyrics.splitlines()
     assert "[Gradual Percussion Rise]" in result.lyrics
     assert "[Deep Bass Drop]" in result.lyrics
     assert "[Atmospheric Synth Solo]" in result.lyrics
 
 
-@pytest.mark.parametrize("placeholder", ["[Chant]", "[Chant] (sung words)", "[Chant] (...)"])
+@pytest.mark.parametrize("placeholder", [
+    "[Chant]", "[Chant] (sung words)", "[Chant] (...)", "[Chant] sung words", "[Chant] [Drum Roll]",
+])
 def test_shamanic_chant_cue_without_words_cannot_pass(
     domain: ReiDomainKnowledge, placeholder: str,
 ) -> None:

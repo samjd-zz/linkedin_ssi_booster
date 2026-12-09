@@ -410,7 +410,7 @@ def tidy_vocalization_cues(text: str, *, intro: bool = False) -> str:
     ``(Instrumental Build)`` or ``[Intro Verse]`` copied inside a line is removed,
     bare vocalizations are parenthesized, and repeated vocalizations are dropped.
     Repeated-word ad-libs such as ``(Shine shine)`` are dropped unless tagged
-    as a sung chant, e.g. ``[Chant] (Sana, sana)``.
+    as a sung chant, which renders as ``[Chant] Sana, sana``.
     """
     from services.rei_toei._suno_lyric_cues import tidy_vocalization_cues as implementation
 

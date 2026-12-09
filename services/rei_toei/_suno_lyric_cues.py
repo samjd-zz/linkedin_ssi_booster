@@ -23,18 +23,20 @@ _INTRO_LABEL_ECHO_RE = re.compile(
 _VOCAL_WRAPPER_RE = re.compile(r"\[(?P<bracket>[^\[\]]+)\]|[(（](?P<paren>[^()（）]+)[)）]")
 _TRAILING_ECHO_RE = re.compile(r"^(?P<lead>.*\S)\s*[(（](?P<echo>[^()（）]+)[)）]\s*$")
 _INLINE_STAGE_TAG_RE = re.compile(r"\[(?P<cue>[^\[\]]+)\]")
-_CHANT_LEAD_RE = re.compile(r"\[[ \t]*chant[ \t]*\][ \t]*$", re.IGNORECASE)
+_CHANT_CUE = r"\[[ \t]*chant[ \t]*\]"
+_CHANT_LEAD_RE = re.compile(_CHANT_CUE + r"[ \t]*$", re.IGNORECASE)
 _BARE_CHANT_RE = re.compile(r"^[ \t]*chant[ \t]*$", re.IGNORECASE | re.MULTILINE)
 _CHANT_WORDS_RE = re.compile(
     r"\[[ \t]*chant[ \t]*:[ \t]*(?P<words>[^\[\]\r\n]+?)[ \t]*\]"
     r"|[(（][ \t]*chant[ \t]*:[ \t]*(?P<pwords>[^()（）\[\]\r\n]+?)[ \t]*[)）]",
     re.IGNORECASE,
 )
-_TAGGED_CHANT_RE = re.compile(
-    r"\[[ \t]*chant[ \t]*\][ \t]*(?:\r?\n[ \t]*)?"
-    r"[(（](?P<words>[^()（）\[\]\r\n]+)[)）]",
+_WRAPPED_CHANT_RE = re.compile(
+    _CHANT_CUE + r"[ \t]*(?:\r?\n[ \t]*)?[(（](?P<words>[^()（）\[\]\r\n]+)[)）]",
     re.IGNORECASE,
 )
+_TAGGED_CHANT_RE = re.compile(_CHANT_CUE + r"[ \t]+(?P<words>[^\[\]()（）\r\n]+)", re.IGNORECASE)
+SUNG_CHANT_GUIDANCE = "Put [Chant] and the words to sing on the same line, without parentheses."
 _LEADING_VOCALIZATION_RE = re.compile(
     r"^\s*[（(](?P<vocal>[^()（）]+)[）)]\s*(?P<tail>.*)$"
 )
@@ -139,12 +141,12 @@ def split_inline_stage_cues(text: str) -> str:
 
         def move_cue(match: "re.Match[str]") -> str:
             cue = re.sub(r"\s+", " ", match.group("cue")).strip()
+            if cue.casefold() == "chant" and line[match.end():].strip():
+                return "[Chant]"
             canonical = _INSTRUMENT_CUE_TAGS.get(cue.casefold())
             if canonical:
                 cues.append(canonical)
             elif _is_stage_cue_phrase(cue):
-                if cue.casefold() == "chant" and re.match(r"[ \t]*[(（]", line[match.end():]):
-                    return match.group(0)
                 cues.append(f"[{cue}]")
             else:
                 return match.group(0)
@@ -187,24 +189,17 @@ def _is_chant_cue_lead(text: str) -> bool:
 
 
 def _normalize_sung_chants(text: str) -> str:
-    def replace_words(match: re.Match[str]) -> str:
-        groups = match.groupdict()
-        words = (groups.get("words") or groups.get("pwords") or "").strip()
-        if not words:
-            return match.group(0)
-        if words.startswith("(") and words.endswith(")"):
-            words = words[1:-1].strip()
-        return f"[Chant] ({words})" if words else match.group(0)
-
     text = _BARE_CHANT_RE.sub("[Chant]", text)
-    text = _CHANT_WORDS_RE.sub(replace_words, text)
-    return _TAGGED_CHANT_RE.sub(replace_words, text)
+    text = _CHANT_WORDS_RE.sub(lambda m: f"[Chant] {(m['words'] or m['pwords']).strip()}", text)
+    text = _WRAPPED_CHANT_RE.sub(lambda m: f"[Chant] {m['words'].strip()}", text)
+    return re.sub(_CHANT_CUE, "[Chant]", text, flags=re.IGNORECASE)
 
 
 def has_sung_chant(text: str) -> bool:
     """Recognize a normalized chant only when it contains sung words."""
     return any(
-        re.search(r"\w", words) and words.strip().casefold() not in {"words", "sung words", "actual sung words"}
+        any(char.isalpha() for char in words)
+        and words.strip().casefold() not in {"words", "sung words", "actual sung words", "to be sung"}
         for match in _TAGGED_CHANT_RE.finditer(text)
         if (words := match.group("words"))
     )
@@ -213,7 +208,7 @@ def has_sung_chant(text: str) -> bool:
 def format_repair_chant(value: str) -> str:
     """Only the dedicated repair field unambiguously marks plain words as a chant."""
     normalized = _normalize_sung_chants(value.strip())
-    if has_sung_chant(normalized):
+    if _TAGGED_CHANT_RE.fullmatch(normalized) and has_sung_chant(normalized):
         return normalized
     phrase = re.sub(r"^\[chant\]\s*", "", normalized, flags=re.IGNORECASE).strip()
     if phrase.startswith("(") and phrase.endswith(")"):
@@ -221,10 +216,10 @@ def format_repair_chant(value: str) -> str:
     if (re.fullmatch(r"[^()[\]{}<>（）:\r\n]+", phrase)
             and any(char.isalpha() for char in phrase)
             and not _is_stage_cue_phrase(phrase) and not is_production_direction(phrase)):
-        tagged = f"[Chant] ({phrase})"
+        tagged = f"[Chant] {phrase}"
         if has_sung_chant(tagged):
             return tagged
-    raise ValueError("Shamanic lyrics require a sung chant in [Chant] (words) format")
+    raise ValueError(f"Shamanic lyrics require a sung chant. {SUNG_CHANT_GUIDANCE}")
 
 
 def strip_word_echoes(line: str) -> str:

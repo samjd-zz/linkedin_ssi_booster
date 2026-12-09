@@ -17,7 +17,13 @@ from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyric
 @pytest.fixture
 def domain() -> ReiDomainKnowledge:
     knowledge = load_rei_domain_knowledge()
-    knowledge.lyrical_structure["stage_cues"]["active_profile"] = "shamanic_psytrance"
+    stage_cues = knowledge.lyrical_structure["stage_cues"]
+    stage_cues["active_profile"] = "shamanic_psytrance"
+    # These short layout examples omit the extended-mix passages and fade.
+    sections = stage_cues["profiles"]["shamanic_psytrance"]["sections"]
+    for field in ("intro", "pre_chorus", "breakdown", "solo"):
+        sections[field]["required"] = False
+    sections["outro"]["cues"] = []
     return knowledge
 
 
@@ -54,7 +60,7 @@ def test_packed_draft_passes_the_chorus_and_language_gates_as_it_will_be_sung(
         "[Verse 1]\n[Whispered]\nLlamando la luz...\ncalling the signal...\nEn el viento...\nin the stream...\n\n"
         f"[Chorus]\n{lyrics.chorus}\n\n"
         "[Verse 2]\nLike the condor in the high sky,\nCircling through the open air.\n\n"
-        "[Bridge]\nHeal, heal, cleanse the body,\nElevando la conciencia.\n[Chant] (Sana, sana)\n\n"
+        "[Bridge]\nHeal, heal, cleanse the body,\nElevando la conciencia.\n[Chant] Sana, sana\n\n"
         "[Drop]\n[Deep Bass Drop]\n\n"
         "[Outro]\nPor el camino de la luz...\nCuraciones esta noche...\n[Whispered]\nClear signal.\nOpen road."
     )
@@ -79,7 +85,7 @@ def test_freeform_repairs_asides_and_an_already_malformed_drop(domain: ReiDomain
 
 
 def test_layout_preserves_short_comma_phrases_vocalizations_and_pronunciation() -> None:
-    text = "Signals intertwine, Patterns emerge.\n(Oh oh oh)\n[Chant] (Sana, sana)\n光の道\n[hikari no michi]"
+    text = "Signals intertwine, Patterns emerge.\n(Oh oh oh)\n[Chant] Sana, sana\n光の道\n[hikari no michi]"
     assert normalize_sung_layout(text) == text
     assert normalize_sung_layout("(English) I hear the signal. (Calling the signal home.)") == (
         "I hear the signal.\nCalling the signal home."

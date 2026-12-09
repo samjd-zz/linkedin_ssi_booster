@@ -14,11 +14,11 @@ audition the result.
 Rei's quality gates can guarantee the text layout, not the generated audio.
 Put directions in `[square brackets]`, each on its own line. Reserve parentheses
 for sung vocalizations such as `(Oh oh oh)`. For a sung chant, put the cue and
-words together, for example `[Chant] (Sana, sana)`. Rei also converts
-`[Chant: Sana, sana]` to that layout and preserves the repeated chant words.
+words together, for example `[Chant] Sana, sana`. Rei converts older inputs such as
+`[Chant] (Sana, sana)` and `[Chant: Sana, sana]` to that layout without dropping repetitions.
 Bare standalone `Chant` becomes `[Chant]`; sung phrases such as `Chant through the night` are unchanged.
 For `shamanic_psytrance`, composition requires at least one tagged sung chant
-with actual words in a sung section. A bare cue or copied `(sung words)`
+with actual words in a sung section. A bare cue or copied `sung words`
 placeholder does not satisfy this requirement. If absent, Rei requests an
 original theme-related chant and checks the revised draft; it fails explicitly
 if retries are exhausted. The other profiles do not require a chant.
@@ -29,7 +29,7 @@ and Spanish words, including sung responses, belong on plain lines. For example:
 [Whispered]
 Llamando la luz...
 calling the signal...
-[Chant] (Sana, sana)
+[Chant] Sana, sana
 ```
 
 In sung sections, Rei separates parenthesized lyric phrases and clear sentence
@@ -90,7 +90,7 @@ both Spanish lines and a chant, Rei asks for both in one repair. A reply
 containing only usable Spanish lines or only a usable chant keeps that part;
 the next request asks for what is still missing. A malformed reply gets a
 format correction, not a new song. In a dedicated `chant` repair field, the
-model can supply just the words to sing; Rei formats them as `[Chant] (words)`.
+model can supply just the words to sing; Rei formats them as `[Chant] words`.
 This does not turn untagged lines elsewhere into chants. The five-attempt limit is unchanged.
 For invalid backslash escapes, only unnecessary escapes before punctuation
 are repaired automatically.

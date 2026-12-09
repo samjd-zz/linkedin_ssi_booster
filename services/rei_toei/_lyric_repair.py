@@ -10,7 +10,7 @@ from services.rei_toei._lyric_mix import MIN_MIX_LINES, _MIX_TOLERANCE, _spanish
 from services.rei_toei._models import SongConcept
 from services.rei_toei._stage_policy import StagePolicy
 from services.rei_toei._suno_json import _normalize_lyric_payload, _parse_llm_json_payload
-from services.rei_toei._suno_lyric_cues import format_repair_chant, has_sung_chant
+from services.rei_toei._suno_lyric_cues import SUNG_CHANT_GUIDANCE, format_repair_chant, has_sung_chant
 
 if TYPE_CHECKING:
     from services.ollama_service import OllamaService
@@ -147,9 +147,8 @@ class LyricRepair:
             "Do not add backslashes before punctuation; escape only valid JSON characters. "
             "Keep delivery directions on separate bracketed lines and instrumental sections free of words to sing. "
             "Do not copy existing lyrics or instructions; retain required section headers and vocal cues. "
-            + ("Rei adds the [Chant] cue and parentheses to the chant field; do not add them yourself."
-               if "chant" in fields else
-               "For sung chants, put [Chant] followed by the actual sung words in parentheses on the same line.")
+            + ("Return only plain words in the chant field, without parentheses; Rei adds the [Chant] cue."
+               if "chant" in fields else SUNG_CHANT_GUIDANCE)
             + "\n" + "\n".join(instructions)
         )
         prompt += f"\nFill each empty value in this JSON object: {json.dumps(dict.fromkeys(fields, ''))}"
@@ -263,7 +262,7 @@ def retry_missing_chant(
     if target is None:
         return False
     if attempt >= maximum:
-        raise ValueError("Shamanic lyrics require a sung chant in [Chant] (words) format")
+        raise ValueError(f"Shamanic lyrics require a sung chant. {SUNG_CHANT_GUIDANCE}")
     if repair is None:
         raise ValueError("Shamanic chant repair is unavailable")
     logger.warning("Shamanic lyric draft has no sung chant on attempt %s. Retrying.", attempt)
