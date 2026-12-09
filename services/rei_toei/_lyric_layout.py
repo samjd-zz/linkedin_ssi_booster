@@ -3,11 +3,12 @@
 import re
 
 from services.rei_toei._lyric_romaji import _JAPANESE_CHAR_RE
+from services.rei_toei._lyric_repetition import is_repeated_sung_line
 from services.rei_toei._suno_cleanup import _INSTRUMENT_CUE_TAGS, _is_vocalization
 from services.rei_toei._suno_lyric_cues import _SUNG_INTERJECTIONS, is_production_direction
 from services.rei_toei._suno_sections import _PROMPT_SCHEMA_LEAKAGE_RE
 
-_PARENS = re.compile(r"[(（]([^()（）]+)[)）]")
+_PARENS = re.compile(r"[(（]([^()（）]+)[)）](?P<punctuation>[,.;:!?]*)")
 _DELIVERY = {"whispered": "Whispered", "whisper": "Whisper", "spoken": "Spoken"}
 _INLINE_DELIVERY = re.compile(r"(\[(?:whispered|whisper|spoken)\])", re.I)
 _LANGUAGE_LABELS = {"english", "spanish", "español", "inglés", "japanese"}
@@ -43,12 +44,13 @@ def _unwrap(match: re.Match[str]) -> str:
         return f"\n[{cue}]\n"
     if label in _LANGUAGE_LABELS:
         return "\n"
+    repeats_lyric = is_repeated_sung_line(words, match.string[:match.start()].strip())
     if (label in _INSTRUMENT_CUE_TAGS or _is_vocalization(words)
             or set(re.findall(r"\w+", label)) <= _SUNG_INTERJECTIONS
             or _PROMPT_SCHEMA_LEAKAGE_RE.search(match[0]) or re.match(r"\d+ times\b|\w+:", label)
-            or is_production_direction(words)):
+            or (is_production_direction(words) and not repeats_lyric)):
         return match[0]
-    return f"\n{words}\n"
+    return f"\n{words}{match['punctuation']}\n"
 
 
 def normalize_sung_layout(text: str) -> str:

@@ -16,6 +16,7 @@ Put directions in `[square brackets]`, each on its own line. Reserve parentheses
 for sung vocalizations such as `(Oh oh oh)`. For a sung chant, put the cue and
 words together, for example `[Chant] (Sana, sana)`. Rei also converts
 `[Chant: Sana, sana]` to that layout and preserves the repeated chant words.
+Bare standalone `Chant` becomes `[Chant]`; sung phrases such as `Chant through the night` are unchanged.
 Other repeated-word parenthetical echoes are still removed. Ordinary English
 and Spanish words, including sung responses, belong on plain lines. For example:
 
@@ -27,7 +28,10 @@ calling the signal...
 ```
 
 In sung sections, Rei separates parenthesized lyric phrases and clear sentence
-or long clause breaks before checking the Chorus and language mix. It doesn't
+or long clause breaks before checking the Chorus and language mix. A repeated
+phrase such as `Pulse de vida, (Pulse de vida),` becomes two plain sung lines,
+retaining both repetitions and their commas rather than treating `Pulse` as a
+production direction. It doesn't
 split every comma: `Vuela, vuela, medicina divina,` stays together. An
 instrumental Drop keeps profile cues and recognizable sound directions, not
 stray lyric lines. Add a custom sound label to `optional_cues` to keep it.

@@ -24,6 +24,7 @@ _VOCAL_WRAPPER_RE = re.compile(r"\[(?P<bracket>[^\[\]]+)\]|[(（](?P<paren>[^()�
 _TRAILING_ECHO_RE = re.compile(r"^(?P<lead>.*\S)\s*[(（](?P<echo>[^()（）]+)[)）]\s*$")
 _INLINE_STAGE_TAG_RE = re.compile(r"\[(?P<cue>[^\[\]]+)\]")
 _CHANT_LEAD_RE = re.compile(r"\[[ \t]*chant[ \t]*\][ \t]*$", re.IGNORECASE)
+_BARE_CHANT_RE = re.compile(r"^[ \t]*chant[ \t]*$", re.IGNORECASE | re.MULTILINE)
 _CHANT_WORDS_RE = re.compile(
     r"\[[ \t]*chant[ \t]*:[ \t]*(?P<words>[^\[\]\r\n]+?)[ \t]*\]", re.IGNORECASE
 )
@@ -192,6 +193,7 @@ def _normalize_sung_chants(text: str) -> str:
             words = words[1:-1].strip()
         return f"[Chant] ({words})" if words else match.group(0)
 
+    text = _BARE_CHANT_RE.sub("[Chant]", text)
     text = _CHANT_WORDS_RE.sub(replace_words, text)
     return _TAGGED_CHANT_RE.sub(replace_words, text)
 

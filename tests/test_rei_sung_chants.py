@@ -37,6 +37,8 @@ def policy(domain: ReiDomainKnowledge) -> StagePolicy:
         ("[Chant: 祈りよ、祈りよ]", "[Chant] (祈りよ、祈りよ)"),
         ("The wind calls [Chant: Sana, sana]", "The wind calls [Chant] (Sana, sana)"),
         ("[Chant] (Chant)", "[Chant] (Chant)"),
+        ("Chant", "[Chant]"),
+        ("chant", "[Chant]"),
     ],
 )
 def test_sung_chants_survive_tidy_and_formatting(

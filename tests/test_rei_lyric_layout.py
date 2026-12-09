@@ -9,7 +9,8 @@ from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_perso
 from services.rei_toei._lyric_layout import normalize_sung_layout
 from services.rei_toei._models import ReiDomainKnowledge, SongConcept
 from services.rei_toei._stage_policy import load_stage_policy
-from services.rei_toei._suno_blocks import _normalize_freeform_suno_reply
+from services.rei_toei._song_tidy import tidy_song_sections
+from services.rei_toei._suno_blocks import _append_normalized_section, _normalize_freeform_suno_reply
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
 
 
@@ -86,3 +87,24 @@ def test_layout_preserves_short_comma_phrases_vocalizations_and_pronunciation() 
     assert normalize_sung_layout("光の道\n[hikari no michi]\n(Whispered) Sigue la luz") == (
         "光の道\n[hikari no michi]\n[Whispered]\nSigue la luz"
     )
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("Pulse de vida, (Pulse de vida),", "Pulse de vida,\nPulse de vida,"),
+        ("Signal of hope, (Signal of hope).", "Signal of hope,\nSignal of hope."),
+        ("Carry the light, (Carry the light),", "Carry the light,\nCarry the light,"),
+    ],
+)
+def test_parenthesized_lyric_repeats_keep_words_and_punctuation(
+    source: str, expected: str,
+) -> None:
+    payload = {"bridge": source}
+    tidy_song_sections(payload)
+    assert payload["bridge"] == expected
+    tidy_song_sections(payload)
+    assert payload["bridge"] == expected
+    assert _append_normalized_section([], source, "Bridge") == f"[Bridge]\n{expected}"
+    sheet = f"[Bridge]\n{source}"
+    assert _normalize_freeform_suno_reply(sheet) == f"[Bridge]\n{expected}"
