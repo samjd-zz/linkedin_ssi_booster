@@ -14,6 +14,8 @@ from services.rei_toei._suno_pipeline import (
 )
 from services.rei_toei._suno_quality import ensure_suno_quality
 
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
 
 DROP_EXAMPLE = (
     "[Drop]\n[Heavy Bass Drop]\n"

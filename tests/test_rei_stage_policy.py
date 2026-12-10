@@ -24,10 +24,14 @@ from services.rei_toei._suno_tags import (
     _select_suno_template_key,
 )
 
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
 
 @pytest.fixture
 def domain() -> ReiDomainKnowledge:
-    return copy.deepcopy(_loaders.load_rei_domain_knowledge())
+    domain = copy.deepcopy(_loaders.load_rei_domain_knowledge())
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "cyberpop"
+    return domain
 
 
 @pytest.fixture

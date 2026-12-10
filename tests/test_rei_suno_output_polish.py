@@ -14,6 +14,8 @@ from services.rei_toei._suno_cleanup import split_inline_stage_cues, tag_instrum
 from services.rei_toei._suno_pipeline import compose_lyrics
 from services.rei_toei._suno_quality import bracket_solo_directions
 
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
 
 def test_parenthetical_fade_and_chill_directions_become_tags() -> None:
     payload = {"outro": "[Outro]\n(Fade out)\n(Chill)\nThe city sleeps"}

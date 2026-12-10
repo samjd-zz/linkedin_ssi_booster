@@ -105,6 +105,19 @@ def _reset_unreadable_warning_cache():
         pass
 
 
+@pytest.fixture
+def cyberpop_stage_defaults(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Isolate legacy cyberpop tests from the user's active profile and language."""
+    from services.rei_toei import _stage_policy
+
+    knowledge = json.loads(_stage_policy._DEFAULT_KNOWLEDGE.read_text(encoding="utf-8"))
+    knowledge["lyrical_structure"]["stage_cues"]["active_profile"] = "cyberpop"
+    path = tmp_path / "rei_cyberpop_knowledge.json"
+    path.write_text(json.dumps(knowledge), encoding="utf-8")
+    monkeypatch.setattr(_stage_policy, "_DEFAULT_KNOWLEDGE", path)
+    monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "japanese")
+
+
 @pytest.fixture()
 def avatar_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Create a temp avatar data dir and point AVATAR_DATA_DIR at it.

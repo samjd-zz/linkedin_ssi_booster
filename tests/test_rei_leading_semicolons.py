@@ -7,6 +7,8 @@ from services.rei_toei._hook_translation import select_hook_lines
 from services.rei_toei._suno_blocks import _append_normalized_section
 from services.rei_toei._suno_cleanup import strip_leading_semicolons
 
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
 
 @pytest.mark.parametrize(
     ("line", "expected"),

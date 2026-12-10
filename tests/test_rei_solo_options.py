@@ -19,6 +19,8 @@ from services.rei_toei._suno_pipeline import (
 )
 from services.rei_toei._suno_quality import ensure_suno_quality
 
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
 
 SOLO_OPTIONS = (
     "Epic Guitar Solo",
@@ -35,7 +37,9 @@ SOLO_OPTIONS = (
 def rei(monkeypatch: pytest.MonkeyPatch) -> tuple[ReiPersonaGraph, ReiDomainKnowledge]:
     monkeypatch.chdir(Path(__file__).resolve().parents[1])
     monkeypatch.setenv("REI_LYRIC_LANGUAGE", "english")
-    return load_rei_persona(), load_rei_domain_knowledge()
+    domain = load_rei_domain_knowledge()
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "cyberpop"
+    return load_rei_persona(), domain
 
 
 def _compose(

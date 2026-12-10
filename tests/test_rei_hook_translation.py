@@ -23,6 +23,8 @@ from services.rei_toei._hook_translation import (
 from services.rei_toei._models import ReiDomainKnowledge, ReiPersonaGraph, SongConcept
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
 
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
 SONG = {
     "intro": "[Instrumental Build]\n(Ahh ahh ahh)\nData seeds float on binary dreams",
     "verse_1": (

@@ -23,6 +23,8 @@ from services.rei_toei._suno_pipeline import (
     compose_lyrics,
 )
 
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
 
 @pytest.fixture(autouse=True)
 def _single_pass_bilingual(monkeypatch: pytest.MonkeyPatch) -> None:

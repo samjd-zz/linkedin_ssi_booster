@@ -6,8 +6,17 @@ from unittest.mock import MagicMock
 import pytest
 
 from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
-from services.rei_toei._models import SongConcept
+from services.rei_toei._models import ReiDomainKnowledge, SongConcept
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
+
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
+
+@pytest.fixture
+def cyberpop_domain() -> ReiDomainKnowledge:
+    domain = load_rei_domain_knowledge()
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "cyberpop"
+    return domain
 
 
 def _concept(language: str = "english") -> SongConcept:
@@ -46,9 +55,11 @@ def _draft(verse: str) -> dict[str, str]:
         "Signals intertwine,\n\nPatterns emerge.",
     ],
 )
-def test_composition_and_assembly_preserve_model_line_breaks(source: str) -> None:
+def test_composition_and_assembly_preserve_model_line_breaks(
+    source: str, cyberpop_domain: ReiDomainKnowledge,
+) -> None:
     concept = _concept()
-    domain = load_rei_domain_knowledge()
+    domain = cyberpop_domain
     ollama = MagicMock()
     ollama._chat.return_value = json.dumps(_draft(source))
 
@@ -60,13 +71,13 @@ def test_composition_and_assembly_preserve_model_line_breaks(source: str) -> Non
     assert ollama._chat.call_count == 1
 
 
-def test_composition_keeps_instrumental_direction_lines_separate() -> None:
+def test_composition_keeps_instrumental_direction_lines_separate(cyberpop_domain: ReiDomainKnowledge) -> None:
     draft = _draft("The city wakes anew")
     draft["solo"] = "[Solo]\nDrums echo,\npulse intensifies."
     ollama = MagicMock()
     ollama._chat.return_value = json.dumps(draft)
     concept = _concept()
-    domain = load_rei_domain_knowledge()
+    domain = cyberpop_domain
 
     lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
     formatted = assemble_suno_prompt(concept, lyrics, domain).lyrics
@@ -75,7 +86,7 @@ def test_composition_keeps_instrumental_direction_lines_separate() -> None:
 
 
 def test_bilingual_translation_receives_separate_model_lines(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, cyberpop_domain: ReiDomainKnowledge,
 ) -> None:
     monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
     monkeypatch.setenv("REI_BILINGUAL_STRATEGY", "translate")
@@ -88,7 +99,7 @@ def test_bilingual_translation_receives_separate_model_lines(
         json.dumps({"1": "光を見つける", "2": "信号が絡まる"}, ensure_ascii=False),
     ]
     concept = _concept("bilingual")
-    domain = load_rei_domain_knowledge()
+    domain = cyberpop_domain
 
     lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
     translation_request = ollama._chat.call_args_list[1].args[1]

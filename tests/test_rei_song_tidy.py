@@ -8,6 +8,8 @@ import pytest
 from services.rei_toei._hook_translation import clean_translation
 from services.rei_toei._song_tidy import strip_echo_parenthetical, tidy_song_sections
 
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
 
 @pytest.mark.parametrize(
     ("line", "expected"),

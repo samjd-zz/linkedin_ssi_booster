@@ -15,6 +15,7 @@ import logging
 import os
 import re
 import pytest
+
 from pathlib import Path
 from unittest.mock import patch, mock_open, MagicMock
 
@@ -54,6 +55,8 @@ from services.rei_toei_service import (
     load_pattern_from_library,
 )
 from services.avatar_intelligence._models import ExtractedEvidenceFact
+
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
 
 
 # ============================================================================

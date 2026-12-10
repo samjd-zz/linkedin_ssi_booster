@@ -13,6 +13,8 @@ from services.console_grounding import _rei_console as rei
 from services.rei_toei import _hook_translation
 from services.rei_toei._models import ReiDomainKnowledge, ReiPersonaGraph, Theme
 
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
 SONG = {
     "intro": "[Instrumental Build]\n(Ahh ahh ahh)\nData seeds float on binary dreams",
     "verse_1": (

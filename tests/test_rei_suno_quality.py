@@ -11,6 +11,8 @@ from services.rei_toei._suno_pipeline import (
     assemble_suno_prompt,
 )
 
+pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
 
 @pytest.fixture
 def domain() -> ReiDomainKnowledge:
