@@ -131,8 +131,11 @@ def test_allocates_sung_lines_without_japanese_paths(
     assert prompt.evidence_ids == ["fact-1"]
     draft_system = model._chat.call_args_list[0].args[0]
     assert "Use English only for this draft" in draft_system
+    assert "Write every lyric line in natural English only" in draft_system
     assert "Put sung vocalizations like" not in draft_system
     assert "If a line should be Japanese" not in draft_system
+    assert "blending Japanese and English" not in draft_system
+    assert "Japanese lines MUST" not in draft_system
     for line in prompt.lyrics.splitlines():
         assert not line.startswith("[") or line.endswith("]")
     if count != 12:
@@ -169,20 +172,105 @@ def test_other_profiles_rejected_before_model_call(profile: str, domain: ReiDoma
     model._chat.assert_not_called()
 
 
-@pytest.mark.parametrize("line", [
-    "夜明けまで走る", "おはよう", "カタカナ", "ｶﾀｶﾅ", "[watashi no kokoro]",
-    "Watashi no kokoro", "Mi corazón vuelve a latir bajo la lluvia",
-    "Bring the bass (bring the bass)", "Words [Reese Bass Stab] more words",
+@pytest.mark.parametrize("line,repaired", [
+    ("Bring the bass (bring the bass)", "Bring the bass bring the bass"),
+    ("Words [Reese Bass Stab] more words", "[Reese Bass Stab]\nWords more words"),
+    ("[Chorus] STILL CONNECTED", "STILL CONNECTED"),
+    ("[watashi no kokoro]", None),
+    ("[Reef Bass Buildup]", None),
 ])
-def test_forbidden_lyrics_rejected_in_drafts_and_assembly(line: str, domain: ReiDomainKnowledge) -> None:
-    invalid = dict(_draft(), verse_1=line)
+def test_draft_layout_is_repaired_in_place(
+    line: str, repaired: str | None, domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    verse = _draft()["verse_1"]
+    invalid = dict(_draft(), verse_1=f"{verse}\n{line}")
     model = MagicMock()
     model._chat.return_value = json.dumps(invalid)
-    with pytest.raises(LyricCompositionError, match="after 5 attempts"):
-        compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
-    assert model._chat.call_count == 5
+    lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+    assert model._chat.call_count == 1
+    assert lyrics.verse_1 == (f"{verse}\n{repaired}" if repaired else verse)
+    assert lyrics.chorus == _draft()["chorus"]
     with pytest.raises(ValueError):
         assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **invalid), domain)
+
+
+@pytest.mark.parametrize("line", [
+    "夜明けまで走る", "おはよう", "カタカナ", "ｶﾀｶﾅ", "Watashi no kokoro",
+    "Mi corazón vuelve a latir bajo la lluvia", "[Chorus] 光の中で",
+])
+def test_draft_language_lines_are_rewritten_one_by_one(
+    line: str, domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    verse = _draft()["verse_1"]
+    invalid = dict(_draft(), verse_1=f"{verse}\n{line}")
+    model = MagicMock()
+    model._chat.side_effect = [json.dumps(invalid), json.dumps({"line_0": "We run until the morning"})]
+    lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+    assert model._chat.call_count == 2
+    repair_call = model._chat.call_args
+    assert "Repair these English lines:" in repair_call.args[1]
+    assert repair_call.kwargs["format"]["required"] == ["line_0"]
+    assert lyrics.verse_1 == f"{verse}\nWe run until the morning"
+    assert lyrics.chorus == _draft()["chorus"]
+    with pytest.raises(ValueError):
+        assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **invalid), domain)
+
+
+def test_unrepairable_draft_line_never_ships(domain: ReiDomainKnowledge) -> None:
+    invalid = dict(_draft(), verse_1=_draft()["verse_1"] + "\n夜明けまで走る")
+    model = MagicMock()
+
+    def respond(system: str, user: str, **kwargs: object) -> str:
+        return json.dumps({"line_0": "夢が光る"} if "Repair these English lines:" in user else invalid)
+
+    model._chat.side_effect = respond
+    with pytest.raises(LyricCompositionError, match="after 5 attempts"):
+        compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+    # Each of the five drafts gets two line-repair attempts before a fresh draft is requested.
+    assert model._chat.call_count == 15
+
+
+@pytest.mark.parametrize("repaired,calls", [(True, 2), (False, 15)])
+def test_borrowed_draft_lines_are_rewritten_individually(
+    repaired: bool, calls: int, domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    copied = _draft()["verse_1"]
+    draft = dict(_draft(), bridge=f"{copied}\n{_draft()['bridge']}")
+    new_lines = ["Thunder rolls across the market", "We string new lights from roof to roof"]
+    replies = new_lines if repaired else copied.splitlines()
+    model = MagicMock()
+
+    def respond(system: str, user: str, **kwargs: object) -> str:
+        if "Repair these English lines:" in user:
+            return json.dumps({"line_0": replies[0], "line_1": replies[1]})
+        return json.dumps(draft)
+
+    model._chat.side_effect = respond
+    lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+    repair_call = model._chat.call_args_list[1]
+    assert repair_call.kwargs["format"]["required"] == ["line_0", "line_1"]
+    assert "Copies a verse_1 line" in repair_call.args[1]
+    # A failed borrowed-line rewrite keeps the old soft gate: redraft, then keep the last draft.
+    assert model._chat.call_count == calls
+    assert lyrics.bridge == "\n".join([*replies, _draft()["bridge"]])
+    assert lyrics.verse_1 == copied
+
+
+def test_mirrored_request_objects_are_unwrapped(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [5, 8, 10])
+    model = MagicMock()
+    model._chat.side_effect = [json.dumps(_draft()), json.dumps({
+        f"line_{index}": json.dumps({"section": "x", "text": PATOIS_LINES[index]}) for index in (5, 8, 10)
+    })]
+    lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+    assert model._chat.call_count == 2
+    assert PATOIS_LINES[8] in lyrics.bridge
+    assert not any("{" in (getattr(lyrics, field) or "") for field in _draft())
 
 
 def test_rewrite_retry_keeps_english_draft(domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -194,13 +282,19 @@ def test_rewrite_retry_keeps_english_draft(domain: ReiDomainKnowledge, monkeypat
     ]
     lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
     assert model._chat.call_count == 3
-    assert "non-Latin scripts" in model._chat.call_args.args[1]
+    retry = model._chat.call_args
+    assert "non-Latin scripts" in retry.args[1]
+    assert retry.kwargs["format"]["required"] == ["line_5"]
+    assert "line_8" not in retry.args[1]
     assert lyrics.verse_1 == _draft()["verse_1"]
     assert PATOIS_LINES[5] in lyrics.chorus
+    assert PATOIS_LINES[8] in lyrics.bridge
+    assert PATOIS_LINES[10] in lyrics.outro
 
 
 @pytest.mark.parametrize("replacement", [
     {}, {"line_5": "extra\nlines"}, {"line_5": "Bring the people closer"},
+    {"line_5": '{"section": "chorus"}'},
 ])
 def test_failed_rewrites_do_not_silently_publish_english(
     replacement: dict[str, str], domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,

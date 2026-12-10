@@ -83,9 +83,10 @@ def build_lyric_prompts(
     apply_song_style(concept, policy.style)
     lyrical_approach = persona.production_knowledge.get('lyrical_approach', {})
     communication_vocab = persona.communication_style.get('vocabulary', [])
+    patois_mode = concept.lyric_language == "bilingual" and concept.bilingual_language == "patois"
     japanese_guidance = (
         domain_knowledge.japanese_lyric_production
-        if lyric_language in {"japanese", "bilingual"}
+        if lyric_language in {"japanese", "bilingual"} and not patois_mode
         else {}
     )
     english_only_instruction = (
@@ -125,7 +126,7 @@ def build_lyric_prompts(
             f"Production context: {json.dumps(japanese_guidance, ensure_ascii=False)}"
         ),
         "english": english_only_instruction,
-    }.get(lyric_language, english_only_instruction)
+    }.get("english" if patois_mode else lyric_language, english_only_instruction)
     if spanish_mix_targets:
         language_instruction = _spanish_mix_instruction(spanish_mix_targets)
     elif translate_mode:
@@ -207,7 +208,6 @@ Communication style: {persona.communication_style['tone']}
 
 Language policy: {language_instruction}"""
 
-    patois_mode = concept.lyric_language == "bilingual" and concept.bilingual_language == "patois"
     vocalization_rule = (
         "Write every sung phrase in plain text, including vocalizations; no parentheses."
         if patois_mode else

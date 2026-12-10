@@ -35,7 +35,8 @@ mode only, lyric-density fitting also respects the 176 BPM ceiling.
 selected, nonnumeric, nonfinite and out-of-range values raise `ValueError`;
 they are not silently clamped or replaced. Unselected modes ignore this setting.
 
-1. Compose and validate an English music draft using the existing section gates.
+1. Compose an English music draft using the existing section gates. The draft
+   prompt is English-only; Japanese bilingual instructions are not included.
 2. Count sung lines across enabled sung sections, including same-line chants.
    Instrumental directions and section labels do not count.
 3. Select `floor(line_count * probability + 0.5)` positions uniformly without
@@ -49,11 +50,40 @@ Very small nonzero targets may round to zero in short songs. This is a line-shar
 target, not a coin flip selecting an entire song, nor a word-level mix.
 
 `REI_BILINGUAL_STRATEGY`, Japanese hook limits and Argos do not control this mode.
-The English draft retains its five-attempt limit. Patois revoicing allows three
-attempts using the same selected positions and original draft. Missing/extra
-IDs, copied English lines, multiline replacements, invalid formatting or detected
-language leakage trigger a retry; exhaustion reports failure, not an English-only
-success. Model/transport errors propagate rather than becoming canned lyrics.
+
+### Line repair before any redraft
+
+Every draft line is checked individually. Valid lines are never changed, and a
+rejected line is repaired in place instead of discarding the draft:
+
+1. **Layout, no model call.** Parentheses are unwrapped into sung words, approved
+   cues inside a sung line move to their own line, inline section labels such
+   as `[Chorus] REBUILD!` keep only the words, and unknown bracketed cues are
+   dropped because Suno would not sing them. An instrumental section emptied by
+   this step gets its configured cue, such as `[Jungle Breakbeat Drop]`.
+2. **Language and copied lines, targeted rewrite.** Lines that still fail
+   (non-Latin script, Romaji or detected Spanish) are sent to the local LLM as
+   individual line IDs for an English rewrite. When a draft copies more lines
+   from earlier sections than the profile allows, only those copied lines are
+   rewritten the same way. Up to two attempts re-request only the IDs still
+   rejected; the rest of the draft is kept. If a copied line cannot be rewritten,
+   the existing borrowed-line rule decides, as before.
+3. **Missing sections.** Required sections that are absent are requested on their
+   own, keeping the existing sections.
+
+A fresh draft is requested only if a language problem cannot be repaired. The
+English draft keeps its five-attempt limit.
+
+### Revoicing retries
+
+Patois revoicing allows three attempts with the same selected positions and
+original draft. Each retry re-requests only the line IDs still rejected; accepted
+Patois lines are kept. A reply that echoes the request object, such as
+`{"section": "chorus", "text": "..."}`, is reduced to its `text`; any other
+braces are rejected. Missing IDs, copied English lines, multiline replacements,
+invalid formatting, duplicate lines within a section or detected language leakage
+keep that ID pending. Exhaustion reports failure, not an English-only success.
+Model/transport errors propagate rather than becoming canned lyrics.
 
 ## Formatting and safeguards
 
@@ -69,9 +99,10 @@ success. Model/transport errors propagate rather than becoming canned lyrics.
 
 - Verse and Bridge lines develop grounded thoughts; hooks and MC chants stay punchy.
 - No Japanese translation, Romaji inference/backfill or learning annotations.
-- Drafts and final lyrics reject non-Latin scripts (including Kanji, Hiragana,
+- Final lyrics reject non-Latin scripts (including Kanji, Hiragana,
   Katakana and halfwidth Kana), recognized Romaji signals, unknown bracket cues,
-  parenthetical echoes and confidently identified Spanish lines.
+  parenthetical echoes and confidently identified Spanish lines. In drafts these
+  lines are repaired first (see [Line repair](#line-repair-before-any-redraft)).
 - These text checks are **not a complete language or dialect verifier**. Arbitrary
   Latin-script Romaji and mislabeled English can evade lexical checks. The ratio
   counts requested replacements, not certified fluent Patois. Review idiom,

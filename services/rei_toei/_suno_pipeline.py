@@ -49,7 +49,7 @@ from services.rei_toei._models import (
     SunoPrompt,
 )
 from services.rei_toei._patois import (
-    apply_patois_lines, format_patois_song, patois_music_guidance, validate_patois_text,
+    apply_patois_lines, format_patois_song, patois_music_guidance, repair_patois_draft, validate_patois_text,
 )
 from services.rei_toei._song_structure import (
     borrowed_lines,
@@ -133,7 +133,10 @@ def compose_lyrics(
     )
     generation_language = "english" if translate_mode or patois_probability is not None else lyric_language
     japanese_bilingual_draft = generation_language == "bilingual" and not mix_targets
-    repair = LyricRepair(concept, stage_policy) if mix_targets or stage_policy.name == "shamanic_psytrance" else None
+    repair = (
+        LyricRepair(concept, stage_policy)
+        if mix_targets or patois_probability is not None or stage_policy.name == "shamanic_psytrance" else None
+    )
     lyric_format: Literal["json"] | dict[str, Any] = "json"
     if mix_targets:
         lyric_format = {
@@ -210,9 +213,7 @@ def compose_lyrics(
                 }
                 expand_payload_word_count_markers(response_data, stage_policy)
                 if patois_probability is not None:
-                    for value in response_data.values():
-                        if isinstance(value, str):
-                            validate_patois_text(value, stage_policy)
+                    repair_patois_draft(response_data, stage_policy, ollama, concept)
             except (ValueError, KeyError) as exc:
                 if attempt < max_attempts:
                     if retry_pending_repair(repair, attempt, max_attempts, _describe_lyric_error(exc)):
