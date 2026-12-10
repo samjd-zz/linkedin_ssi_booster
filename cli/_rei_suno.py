@@ -183,6 +183,7 @@ async def handle_rei_generate(args, ai, rei_config: ReiToeiConfig) -> None:
                 "theme": concept.theme,
                 "suno_prompt": suno_prompt.suno_prompt,
                 "lyrics": suno_prompt.lyrics,
+                "metadata": suno_prompt.metadata,
                 "evidence_ids": suno_prompt.evidence_ids,
                 "generated_at": suno_prompt.generated_at,
             },

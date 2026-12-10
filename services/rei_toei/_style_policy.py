@@ -203,6 +203,8 @@ def fit_style_tempo(
     from services.rei_toei._song_tempo import fit_tempo_to_lyrics
 
     settings = {**(domain.bpm_and_mood or {}).get("lyric_density_to_bpm", {}), **style.density}
+    if concept.lyric_language == "bilingual" and concept.bilingual_language == "patois" and style.bpm_range:
+        settings["max_bpm"] = style.bpm_range[1]
     tempo = fit_tempo_to_lyrics(
         concept.bpm, lyrics, settings,
         dense_delivery=style.dense_delivery, sparse_delivery=style.sparse_delivery,

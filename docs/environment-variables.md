@@ -792,8 +792,10 @@ REI_LYRIC_LANGUAGE=bilingual
 ### `REI_BILINGUAL_LANGUAGE`
 
 In `bilingual` mode, this selects which language is sung alongside English:
-`japanese` (default) or `spanish`. It has no effect in trilingual or
-single-language mode.
+`japanese` (default), `spanish`, or `patois` (Jamaican Patois). `japanese` and
+`spanish` have no effect in trilingual or single-language mode. `patois`
+requires `bilingual` mode and the `jungle_dnb` profile and is rejected with any
+other language mode or profile.
 
 ```bash
 REI_BILINGUAL_LANGUAGE=spanish
@@ -835,6 +837,22 @@ A low or zero target does not turn off a language selected by the mode.
 REI_LYRIC_LANGUAGE=trilingual
 REI_JAPANESE_LYRIC_PROBABILITY=0.25
 REI_SPANISH_LYRIC_PROBABILITY=0.25
+```
+
+### `REI_PATOIS_LYRIC_PROBABILITY`
+
+Share of sung lines, including chants, rewritten in Jamaican Patois when
+`REI_BILINGUAL_LANGUAGE=patois` (finite `0.0` to `1.0`, default `0.25`). An
+English draft is written first; this share of its sung lines is rounded to a
+line count and revoiced, and the rest stay English. `0.0` keeps the song in
+English and `1.0` revoices every sung line. Invalid values fail when Patois is
+selected; other modes ignore this setting. See [Patois configuration and line
+allocation](features/rei-toei/patois.md).
+
+```bash
+REI_LYRIC_LANGUAGE=bilingual
+REI_BILINGUAL_LANGUAGE=patois
+REI_PATOIS_LYRIC_PROBABILITY=0.25
 ```
 
 ### `REI_BILINGUAL_STRATEGY`

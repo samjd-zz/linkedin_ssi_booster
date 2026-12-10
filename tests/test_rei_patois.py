@@ -1,0 +1,318 @@
+"""Music-only Patois/English jungle generation, isolation and offline persistence."""
+
+import asyncio
+import copy
+import json
+from contextlib import ExitStack
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from services.rei_toei._config import ReiToeiConfig
+from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
+from services.rei_toei._models import Lyrics, LyricCompositionError, ReiDomainKnowledge, SongConcept, Theme
+from services.rei_toei._patois import format_patois_song
+from services.rei_toei._stage_policy import load_stage_policy
+from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics, generate_song_concept
+
+
+def _draft() -> dict[str, str]:
+    return {
+        "intro": "[Jungle Breakbeat Intro]",
+        "verse_1": "Rain taps against the window\nWe carry speakers through the yard",
+        "pre_chorus": "The street begins to wake",
+        "chorus": "LIFT THE ROOF TONIGHT\nLET THE WHOLE BLOCK SHINE\n[Chant] Bring the people closer",
+        "verse_2": "The cables reach across the floor\nOur neighbours open every door",
+        "bridge": "A broken wire will not divide us\nWe mend the circuit with our hands",
+        "drop": "[Jungle Breakbeat Drop]",
+        "breakdown": "[Half-Time Breakdown]",
+        "outro": "The last bass note fades away\nMorning finds us standing together",
+    }
+
+
+PATOIS_LINES = [
+    "Rain a knock pon di window",
+    "Wi haul di speaker dem through di yard",
+    "Di street a wake up now",
+    "Lif up di roof tonight",
+    "Mek di whole block shine",
+    "Draw di people closer",
+    "Di cable dem stretch cross di floor",
+    "Wi neighbour dem fling open every door",
+    "One bruk wire cyaan split wi apart",
+    "Wi fix di circuit wid wi own hand",
+    "Di las bass note a fade weh",
+    "Mawnin find wi still a stand together",
+]
+
+
+@pytest.fixture(autouse=True)
+def patois_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
+    monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "patois")
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
+    monkeypatch.delenv("REI_PATOIS_LYRIC_PROBABILITY", raising=False)
+
+
+@pytest.fixture
+def domain() -> ReiDomainKnowledge:
+    knowledge = copy.deepcopy(load_rei_domain_knowledge())
+    knowledge.lyrical_structure["stage_cues"]["active_profile"] = "jungle_dnb"
+    return knowledge
+
+
+def _concept() -> SongConcept:
+    return SongConcept(
+        "patois-test", "Circuit Yard", "a neighbourhood sound system", "hopeful", 170,
+        ["jungle", "drum and bass"], "Neighbours repair a sound system together.",
+        ["fact-1"], "2026-12-09", lyric_language="bilingual", bilingual_language="patois",
+    )
+
+
+def _model() -> MagicMock:
+    model = MagicMock()
+
+    def respond(system: str, user: str, **kwargs: object) -> str:
+        if "Generate a song concept" in user:
+            return json.dumps({
+                "title": "Circuit Yard", "bpm": 170, "mood": "hopeful",
+                "genre_tags": ["jungle", "drum and bass"],
+                "narrative_arc": "Neighbours repair a sound system together.",
+            })
+        if "Rewrite these lines:" in user:
+            schema = kwargs["format"]
+            assert isinstance(schema, dict)
+            return json.dumps({
+                key: PATOIS_LINES[int(key.removeprefix("line_"))]
+                for key in schema["required"]
+            })
+        return json.dumps(_draft())
+
+    model._chat.side_effect = respond
+    return model
+
+
+@pytest.mark.parametrize("probability,count", [("0", 0), (None, 3), ("1", 12)])
+def test_allocates_sung_lines_without_japanese_paths(
+    probability: str | None, count: int, domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if probability is not None:
+        monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", probability)
+    # Put the canonical sung chant among the selected slots for the default share.
+    monkeypatch.setattr("services.rei_toei._patois.random.sample",
+                        lambda population, k: [5, 8, 10] if k == 3 else list(population))
+    model, concept = _model(), _concept()
+    with ExitStack() as stack:
+        for name in ("bracket_bare_romaji_lines", "_verify_and_correct_romaji_lines", "_backfill_missing_romaji_cues"):
+            stack.enter_context(patch(f"services.rei_toei._suno_blocks.{name}",
+                                      side_effect=AssertionError("Japanese processing is forbidden")))
+        stack.enter_context(patch("services.rei_toei._suno_pipeline.apply_bilingual_hooks",
+                                  side_effect=AssertionError("Japanese translation is forbidden")))
+        stack.enter_context(patch("services.rei_toei._suno_sections._looks_like_romaji_cue",
+                                  side_effect=AssertionError("Romaji inference is forbidden")))
+        lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+        prompt = assemble_suno_prompt(concept, lyrics, domain)
+
+    rewrite_calls = [call for call in model._chat.call_args_list if "Rewrite these lines:" in call.args[1]]
+    assert len(rewrite_calls) == (1 if count else 0)
+    assert sum(len(call.kwargs["format"]["required"]) for call in rewrite_calls) == count
+    assert sum(line in prompt.lyrics for line in PATOIS_LINES) == count
+    assert "[Chant]\n" + (PATOIS_LINES[5] if count else "Bring the people closer") in prompt.lyrics
+    assert "[Chant] (" not in prompt.lyrics
+    assert prompt.metadata["bilingual_language"] == "patois"
+    assert prompt.metadata["patois_lyric_probability"] == (float(probability) if probability else 0.25)
+    assert prompt.metadata["stage_cue_profile"] == "jungle_dnb"
+    assert 160 <= prompt.metadata["bpm"] <= 176
+    assert len(prompt.lyrics) <= 5000
+    assert len(prompt.suno_prompt) <= 220
+    assert prompt.evidence_ids == ["fact-1"]
+    draft_system = model._chat.call_args_list[0].args[0]
+    assert "Use English only for this draft" in draft_system
+    assert "Put sung vocalizations like" not in draft_system
+    assert "If a line should be Japanese" not in draft_system
+    for line in prompt.lyrics.splitlines():
+        assert not line.startswith("[") or line.endswith("]")
+    if count != 12:
+        assert "Rain taps against the window" in prompt.lyrics
+    if rewrite_calls:
+        assert "chopped breakbeats" in rewrite_calls[0].args[0]
+        assert "not language teaching" in rewrite_calls[0].args[0]
+
+
+@pytest.mark.parametrize("probability", ["-0.1", "1.1", "nan", "inf", "nope", ""])
+def test_invalid_probability_fails_at_configuration(probability: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", probability)
+    with pytest.raises(ValueError, match="REI_PATOIS_LYRIC_PROBABILITY"):
+        ReiToeiConfig()
+
+
+@pytest.mark.parametrize("language", ["english", "japanese", "trilingual"])
+def test_patois_requires_bilingual_mode(language: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REI_LYRIC_LANGUAGE", language)
+    with pytest.raises(ValueError, match="requires REI_LYRIC_LANGUAGE=bilingual"):
+        ReiToeiConfig()
+
+
+@pytest.mark.parametrize("profile", ["shamanic_psytrance", "cyberpop"])
+def test_other_profiles_rejected_before_model_call(profile: str, domain: ReiDomainKnowledge) -> None:
+    domain.lyrical_structure["stage_cues"]["active_profile"] = profile
+    model = _model()
+    with pytest.raises(ValueError, match="jungle_dnb"):
+        generate_song_concept(Theme("t", "yard", [], [], 1, 1), load_rei_persona(), domain, ollama=model)
+    with pytest.raises(ValueError, match="jungle_dnb"):
+        compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+    with pytest.raises(ValueError, match="jungle_dnb"):
+        assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **_draft()), domain)
+    model._chat.assert_not_called()
+
+
+@pytest.mark.parametrize("line", [
+    "夜明けまで走る", "おはよう", "カタカナ", "ｶﾀｶﾅ", "[watashi no kokoro]",
+    "Watashi no kokoro", "Mi corazón vuelve a latir bajo la lluvia",
+    "Bring the bass (bring the bass)", "Words [Reese Bass Stab] more words",
+])
+def test_forbidden_lyrics_rejected_in_drafts_and_assembly(line: str, domain: ReiDomainKnowledge) -> None:
+    invalid = dict(_draft(), verse_1=line)
+    model = MagicMock()
+    model._chat.return_value = json.dumps(invalid)
+    with pytest.raises(LyricCompositionError, match="after 5 attempts"):
+        compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+    assert model._chat.call_count == 5
+    with pytest.raises(ValueError):
+        assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **invalid), domain)
+
+
+def test_rewrite_retry_keeps_english_draft(domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [5, 8, 10])
+    good = {f"line_{index}": PATOIS_LINES[index] for index in (5, 8, 10)}
+    model = MagicMock()
+    model._chat.side_effect = [
+        json.dumps(_draft()), json.dumps(dict(good, line_5="夢が光る")), json.dumps(good),
+    ]
+    lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+    assert model._chat.call_count == 3
+    assert "non-Latin scripts" in model._chat.call_args.args[1]
+    assert lyrics.verse_1 == _draft()["verse_1"]
+    assert PATOIS_LINES[5] in lyrics.chorus
+
+
+@pytest.mark.parametrize("replacement", [
+    {}, {"line_5": "extra\nlines"}, {"line_5": "Bring the people closer"},
+])
+def test_failed_rewrites_do_not_silently_publish_english(
+    replacement: dict[str, str], domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [5, 8, 10])
+    invalid = {f"line_{index}": PATOIS_LINES[index] for index in (5, 8, 10)}
+    invalid.update(replacement)
+    if not replacement:
+        del invalid["line_8"]
+    model = MagicMock()
+    model._chat.side_effect = [json.dumps(_draft())] + [json.dumps(invalid)] * 3
+    with pytest.raises(LyricCompositionError, match="Patois rewrite failed after 3 attempts"):
+        compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+    assert model._chat.call_count == 4
+
+
+def test_trilingual_ignores_patois_setting(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REI_LYRIC_LANGUAGE", "trilingual")
+    monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "spanish")
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "invalid-unused-value")
+    assert ReiToeiConfig().spanish_mix_targets("trilingual", "spanish") == {
+        "English": 0.5, "Japanese": 0.25, "Spanish": 0.25,
+    }
+
+
+@pytest.mark.parametrize("strategy", ["generate", "translate"])
+def test_patois_rewrite_does_not_use_spanish_probability_or_japanese_strategy(
+    strategy: str, domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_BILINGUAL_STRATEGY", strategy)
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "1.0")
+    model = _model()
+    compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+    assert len(model._chat.call_args.kwargs["format"]["required"]) == 3
+
+
+def test_concept_uses_jungle_default_and_music_only_brief(domain: ReiDomainKnowledge) -> None:
+    model = MagicMock()
+    model._chat.return_value = "{}"
+    concept = generate_song_concept(
+        Theme("t", "yard", [], [], 1, 1), load_rei_persona(), domain, ollama=model,
+    )
+    assert concept.bpm == 170
+    assert concept.bilingual_language == "patois"
+    assert "Suggested BPM: 170" in model._chat.call_args.args[1]
+    assert "Jamaican Patois + English" in model._chat.call_args.args[0]
+
+
+def test_formatted_length_limit_includes_tags(domain: ReiDomainKnowledge) -> None:
+    policy = load_stage_policy(domain.lyrical_structure)
+    text = "[Verse 1]\n" + "x" * 4990
+    assert len(format_patois_song(text, policy)) == 5000
+    with pytest.raises(LyricCompositionError, match="5000-character"):
+        format_patois_song(text + "x", policy)
+
+
+def test_dense_lyrics_stay_within_jungle_tempo(domain: ReiDomainKnowledge) -> None:
+    long_line = "Together we navigate unpredictable electrical interference across our neighbourhood"
+    draft = {key: value if value.startswith("[") else long_line for key, value in _draft().items()}
+    draft["chorus"] = long_line + "\nNeighbours reconnect the wires before the morning"
+    concept = _concept()
+    prompt = assemble_suno_prompt(concept, Lyrics(evidence_ids=[], **draft), domain)
+    assert prompt.metadata["bpm"] == 176
+    assert "176 bpm" in prompt.suno_prompt
+    assert prompt.metadata["concept_bpm"] == 170
+
+
+def test_non_latin_title_cannot_reach_saved_track(domain: ReiDomainKnowledge) -> None:
+    concept = _concept()
+    concept.title = "音楽"
+    with pytest.raises(ValueError, match="non-Latin scripts"):
+        assemble_suno_prompt(concept, Lyrics(evidence_ids=[], **_draft()), domain)
+
+
+def test_cli_saves_patois_track_without_suno_key(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    from cli import _rei_suno
+    from services import rei_toei_service
+
+    monkeypatch.setenv("SUNO_API_KEY", "")
+    monkeypatch.setenv("REI_TOEI_DOT_VALIDATION_ENABLED", "false")
+    monkeypatch.setattr(_rei_suno, "get_rei_toei_dir", lambda **kwargs: tmp_path)
+    monkeypatch.setattr(rei_toei_service, "load_rei_domain_knowledge", lambda: domain)
+    submit = MagicMock(side_effect=AssertionError("Offline generation must not submit"))
+    monkeypatch.setattr(rei_toei_service, "submit_to_suno", submit)
+    model = _model()
+    asyncio.run(_rei_suno.handle_rei_generate(
+        SimpleNamespace(rei_theme="sound system", rei_explain=False, rei_preview=False),
+        model, ReiToeiConfig(),
+    ))
+    [saved] = list(tmp_path.glob("rei_*_suno.json"))
+    track = json.loads(saved.read_text())
+    assert sum(line in track["lyrics"] for line in PATOIS_LINES) == 3
+    assert track["metadata"]["bilingual_language"] == "patois"
+    assert track["metadata"]["stage_cue_profile"] == "jungle_dnb"
+    submit.assert_not_called()
+
+
+def test_console_uses_same_patois_pipeline(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    from services.console_grounding import _rei_console as rei
+
+    monkeypatch.setattr(rei, "get_rei_service", lambda: SimpleNamespace(
+        persona=load_rei_persona(), domain_knowledge=domain,
+    ))
+    monkeypatch.setattr(rei, "get_rei_toei_dir", lambda **kwargs: tmp_path)
+    model = _model()
+    reply, history = asyncio.run(rei.handle_rei_console("write a song about a sound system", model, []))
+    assert "Song generation failed" not in reply
+    assert sum(line in reply for line in PATOIS_LINES) == 3
+    assert "[Chant]\n" in reply
+    assert "jungle, drum and bass" in reply
+    assert history[-1]["content"] == reply

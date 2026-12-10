@@ -291,7 +291,9 @@ def _normalize_learning_annotation_order(line: str) -> str:
     return stripped
 
 
-def _normalize_suno_section(text: Optional[str], label: str, *, uppercase_body: bool = False) -> str:
+def _normalize_suno_section(
+    text: Optional[str], label: str, *, uppercase_body: bool = False, allow_romaji: bool = True,
+) -> str:
     """Normalize a lyric section into deterministic Suno-friendly section format."""
     body = _strip_intro_header_instructions(
         _join_split_japanese_acronyms(_normalize_serialized_lyric_text(text or ""))
@@ -332,7 +334,7 @@ def _normalize_suno_section(text: Optional[str], label: str, *, uppercase_body: 
         stripped = stripped.replace("`", "")
         expanded_segments = _expand_inline_lyric_separators(stripped)
         for segment in expanded_segments:
-            normalized_segment = _normalize_learning_annotation_order(segment)
+            normalized_segment = _normalize_learning_annotation_order(segment) if allow_romaji else segment
             if not normalized_segment:
                 continue
             if (
@@ -371,7 +373,7 @@ def _normalize_suno_section(text: Optional[str], label: str, *, uppercase_body: 
             # several degraded attempts of the same cue ("Bitto to b",
             # "Bitto to btu, ...") directly below the real one.
             if (
-                normalized_lines
+                allow_romaji and normalized_lines
                 and "\n" not in normalized_segment
                 and not normalized_segment.startswith("[")
                 and not normalized_segment.startswith("(")
@@ -393,7 +395,9 @@ def _normalize_suno_section(text: Optional[str], label: str, *, uppercase_body: 
                         len(cand_tokens & prev_tokens) / len(cand_tokens) >= 0.6
                     ) and not repeated_lyric:
                         continue
-            normalized_lines.append(_normalize_bilingual_translation_order(normalized_segment))
+            normalized_lines.append(
+                _normalize_bilingual_translation_order(normalized_segment) if allow_romaji else normalized_segment
+            )
             previous_blank = False
 
     normalized_body = bracket_chaos_cues("\n".join(normalized_lines).strip())

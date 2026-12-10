@@ -48,6 +48,9 @@ from services.rei_toei._models import (
     SongConcept,
     SunoPrompt,
 )
+from services.rei_toei._patois import (
+    apply_patois_lines, format_patois_song, patois_music_guidance, validate_patois_text,
+)
 from services.rei_toei._song_structure import (
     borrowed_lines,
     borrowed_lines_feedback,
@@ -108,45 +111,28 @@ def compose_lyrics(
     sam_persona: Optional["PersonaGraph"] = None,
     ollama: Optional["OllamaService"] = None
 ) -> Lyrics:
-    """
-    Compose structured lyrics using Rei's voice and the selected musical profile.
-    Optimized for Suno compatibility with strict formatting rules:
-    - ALL-CAPS chorus for dynamic velocity
-    - Section labels like [Verse 1], [Chorus], [Pre-Chorus], [Bridge], [Outro]
-    - No parenthetical instructions or comments inside text fields
-    - Character caps per section for API parsing
-    
-    Args:
-        concept: The song concept with mood, BPM, and theme
-        persona: Rei's persona graph (lyrical style, voice)
-        domain_knowledge: Music production knowledge (lyrical structure, metaphors)
-        sam_persona: Optional Sam's persona graph for project knowledge inspiration
-        ollama: Optional pre-initialized OllamaService; creates one if not provided (P2 GPU opt)
-        
-    Returns:
-        Lyrics: Structured song sections with evidence tracking
-
-    Raises:
-        LyricCompositionError: All five drafts failed parsing or quality checks.
-    """
+    """Compose profile-grounded lyrics; raise LyricCompositionError on exhausted retries."""
     logger.info(f"Composing formatted long-form lyrics for: '{concept.title}'")
+    lyric_language = concept.lyric_language.strip().lower()
+    lyric_config = ReiToeiConfig()
+    stage_policy = load_stage_policy(domain_knowledge.lyrical_structure)
+    patois_probability = lyric_config.patois_probability_for(
+        lyric_language, concept.bilingual_language, stage_policy.name,
+    )
     # Initialize Ollama service (reuse if provided, otherwise create)
     if ollama is None:
         from services.shared import get_ollama_service_cached
         ollama = cast("OllamaService", get_ollama_service_cached())
     assert ollama is not None  # type: ignore[assert-type]
-    lyric_language = concept.lyric_language.strip().lower()
-    lyric_config = ReiToeiConfig()
     mix_targets = lyric_config.spanish_mix_targets(lyric_language, concept.bilingual_language)
-    uses_japanese = lyric_language in JAPANESE_LYRIC_MODES and (not mix_targets or "Japanese" in mix_targets)
+    uses_japanese = patois_probability is None and lyric_language in JAPANESE_LYRIC_MODES and (not mix_targets or "Japanese" in mix_targets)
     japanese_mix_ratio = max(0.0, min(1.0, lyric_config.japanese_lyric_probability))
     japanese_target_percent = int(round(japanese_mix_ratio * 100))
     translate_mode = (
-        lyric_language == "bilingual" and not mix_targets and lyric_config.bilingual_strategy == "translate"
+        uses_japanese and lyric_language == "bilingual" and not mix_targets and lyric_config.bilingual_strategy == "translate"
     )
-    generation_language = "english" if translate_mode else lyric_language
+    generation_language = "english" if translate_mode or patois_probability is not None else lyric_language
     japanese_bilingual_draft = generation_language == "bilingual" and not mix_targets
-    stage_policy = load_stage_policy(domain_knowledge.lyrical_structure)
     repair = LyricRepair(concept, stage_policy) if mix_targets or stage_policy.name == "shamanic_psytrance" else None
     lyric_format: Literal["json"] | dict[str, Any] = "json"
     if mix_targets:
@@ -168,6 +154,9 @@ def compose_lyrics(
         japanese_target_percent=japanese_target_percent,
         spanish_mix_targets=mix_targets,
     )
+    if patois_probability is not None:
+        system_prompt += "\n" + patois_music_guidance(domain_knowledge)
+        user_prompt += "\nWrite the English music draft only; Patois revoicing happens separately. No parenthetical echoes."
     try:
         max_attempts = MAX_LYRIC_ATTEMPTS
         response_data: Dict[str, Any] = {}
@@ -220,6 +209,10 @@ def compose_lyrics(
                     if stage_policy.rule(field) is not None
                 }
                 expand_payload_word_count_markers(response_data, stage_policy)
+                if patois_probability is not None:
+                    for value in response_data.values():
+                        if isinstance(value, str):
+                            validate_patois_text(value, stage_policy)
             except (ValueError, KeyError) as exc:
                 if attempt < max_attempts:
                     if retry_pending_repair(repair, attempt, max_attempts, _describe_lyric_error(exc)):
@@ -234,6 +227,8 @@ def compose_lyrics(
                         "finished song lyrics, not schema instructions or a JSON array. "
                         "Write the hook words again as sung lyrics, not a word-count placeholder."
                     )
+                    if patois_probability is not None:
+                        format_feedback += f"\nFix the rejected Patois/English format: {exc}."
                     continue
                 raise
 
@@ -352,6 +347,8 @@ def compose_lyrics(
             break
 
         tidy_song_sections(response_data, stage_policy)
+        if patois_probability is not None:
+            apply_patois_lines(response_data, patois_probability, ollama, concept, domain_knowledge, stage_policy)
         if translate_mode:
             hook_summary = apply_bilingual_hooks(
                 response_data,
@@ -379,7 +376,7 @@ def compose_lyrics(
         # Enforce uppercase chorus processing programmatically as a safeguard
         processed_chorus = (
             response_data.get("chorus") or ""
-            if generation_language in JAPANESE_LYRIC_MODES or not stage_policy.style.uppercase_chorus
+            if patois_probability is not None or generation_language in JAPANESE_LYRIC_MODES or not stage_policy.style.uppercase_chorus
             else (response_data.get("chorus") or "").upper()
         )
         
@@ -415,29 +412,25 @@ def assemble_suno_prompt(
     lyrics: Lyrics,
     domain_knowledge: ReiDomainKnowledge
 ) -> SunoPrompt:
-    """
-    Assemble the complete Suno generation prompt with genre tags, BPM, and formatted lyrics.
-    
-    Optimized to prevent nested structural tag collisions, enforce uppercase velocity, 
-    and format text payload blocks cleanly for Suno's parsing engine.
-    
-    Args:
-        concept: The song concept with musical parameters
-        lyrics: The structured lyrics sections
-        domain_knowledge: Music production knowledge (Suno templates)
-        
-    Returns:
-        SunoPrompt: Complete prompt ready for Suno API submission
-    """
+    """Assemble style tags and validated lyrics for Suno and the offline vault."""
     logger.info(f"Assembling Suno prompt for: '{concept.title}'")
 
     stage_policy = load_stage_policy(domain_knowledge.lyrical_structure)
-    apply_song_style(concept, stage_policy.style)
+    patois_probability = None if concept.bilingual_language != "patois" else ReiToeiConfig().patois_probability_for(
+        concept.lyric_language, concept.bilingual_language, stage_policy.name,
+    )
+    if patois_probability is not None:
+        validate_patois_text(concept.title, stage_policy)
+        for rule in stage_policy.sections:
+            validate_patois_text(getattr(lyrics, rule.field) or "", stage_policy)
+    apply_song_style(concept, stage_policy.style, initial_tempo=patois_probability is not None)
     template_key = style_template_key(stage_policy.style, domain_knowledge, _select_suno_template_key(concept))
     lyric_blocks = _build_suno_lyric_blocks(concept, lyrics, stage_policy)
 
     # Join structural blocks cleanly with double line breaks
     formatted_lyrics = ensure_suno_quality("\n\n".join(lyric_blocks), stage_policy)
+    if patois_probability is not None:
+        formatted_lyrics = format_patois_song(formatted_lyrics, stage_policy)
     language = concept.lyric_language.strip().lower()
     if language == "trilingual" or (language == "bilingual" and concept.bilingual_language == "spanish"):
         targets = ReiToeiConfig().spanish_mix_targets(language, concept.bilingual_language)
@@ -483,6 +476,8 @@ def assemble_suno_prompt(
     }
     if language == "bilingual":
         metadata["bilingual_language"] = concept.bilingual_language
+    if patois_probability is not None:
+        metadata["patois_lyric_probability"] = patois_probability
     
     # Create SunoPrompt object
     suno_prompt = SunoPrompt(

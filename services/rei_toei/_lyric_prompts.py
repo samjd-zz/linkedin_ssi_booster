@@ -207,13 +207,24 @@ Communication style: {persona.communication_style['tone']}
 
 Language policy: {language_instruction}"""
 
+    patois_mode = concept.lyric_language == "bilingual" and concept.bilingual_language == "patois"
+    vocalization_rule = (
+        "Write every sung phrase in plain text, including vocalizations; no parentheses."
+        if patois_mode else
+        "Put sung vocalizations like '(Ahh ahh ahh)' and '(Oh oh oh)' in parentheses, keeping their spelling in Latin characters."
+    )
+    script_rule = (
+        "Use English only for this draft; no Japanese, Romaji, Spanish, glosses or pronunciation cues."
+        if patois_mode else
+        "Never gloss an English line with Japanese, Romaji, or pinyin in parentheses, e.g. 'Signal pulse (信号 shingou)'. If a line should be Japanese, write it on its own line."
+    )
     system_prompt = persona_prompt + f"""
 
 Suno Formatting Rules:
 1. Follow the active stage-cue profile below for enabled fields, required sections, labels, and cues.
 2. ABSOLUTELY NO code syntax, comments (do not use '//'), or markdown formatting inside the text fields
 3. DO NOT use editorial parenthetical instructions like '(Stanza 1)', '(this is the hook)', or '(More chaos)'.
-   Put sung vocalizations like '(Ahh ahh ahh)' and '(Oh oh oh)' in parentheses, keeping their spelling in Latin characters.
+   {vocalization_rule}
    Put instrumental or sound cues in square brackets, using the active profile, and never attach them to a sung line.
 {chorus_case_rule}
 5. Keep section labels and stage directions short and on their own lines. Never put stage directions in parentheses.
@@ -230,7 +241,7 @@ Suno Formatting Rules:
 12. Avoid stock cyberpop filler used as padding: 'signal flows', 'data streams', 'code descends', 'circuits sing', 'bits dance', 'neon', 'latency', 'packets', 'glitch', 'cyber realms', 'silicon dreams'. Use at most one such phrase in the whole song; invent fresh, specific imagery instead.
 13. Do not recycle lines across sections. The Chorus hook is the only full lyric line allowed to repeat across sections, and it must be a memorable, emotionally clear phrase tied to the theme, not a list of tech nouns. Write the hook words again as a complete sung line, not a word-count or repetition placeholder. Repeating the hook never replaces the Chorus's other distinct lines.
 14. Use varied line lengths, concrete sensory detail, surprising metaphors, humor or wonder where the theme invites it, and a clear emotional arc from setup to climax to resolution.
-15. Never gloss an English line with Japanese, Romaji, or pinyin in parentheses, e.g. 'Signal pulse (信号 shingou)'. If a line should be Japanese, write it on its own line.
+15. {script_rule}
 16. Follow the profile's intro layout, including its sung-opening label when configured.
 17. Prefer verbs and scenes over abstract noun lists. Show what happens (the ramp, the ignition, the landing) rather than describing 'data' and 'signals' abstractly.
 18. Verse 2 must develop the story, never restate Verse 1: no shared lines and no reworded copies. Show what happens after the turning point and what the new state reveals.

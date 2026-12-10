@@ -51,7 +51,11 @@ def generate_song_concept(
     logger.info(f"Generating song concept for theme: {theme.name} (freq={theme.frequency}, recency={theme.recency_score})")
 
     lyric_config = ReiToeiConfig()
-    style = load_stage_policy(domain_knowledge.lyrical_structure).style
+    policy = load_stage_policy(domain_knowledge.lyrical_structure)
+    patois_probability = lyric_config.patois_probability_for(
+        lyric_config.lyric_language, lyric_config.bilingual_language, policy.name,
+    )
+    style = policy.style
     style_template_key(style, domain_knowledge, "industrial_techno_template")
     genre_direction = ", ".join(style.genre_tags) if style.genre_tags else lyric_config.default_genre
     expertise_genres = list(style.genre_tags) or persona.musical_expertise.get("genres", [])[:5]
@@ -94,6 +98,12 @@ Communication style: {persona.communication_style.get('tone', 'digital')}
 You transform themes into {musical_brief}. You speak in precise, digital language with cryptic technical metaphors.
 Avoid leaning on spelled-out numbers or invented quantities (e.g. "fifteen protocols", "nineteen layers", "seventeen signals") as a stylistic crutch in the narrative arc — ground the concept in texture, motion, and sensation instead of enumerations."""
     system_prompt += "\n\n" + style.guidance()
+    if patois_probability is not None:
+        from services.rei_toei._patois import patois_music_guidance
+        system_prompt += (
+            "\nMusic-only Jamaican Patois + English; no Japanese, Romaji, Spanish, or lessons. "
+            + patois_music_guidance(domain_knowledge)
+        )
     
     # Extract BPM and mood suggestions
     suggested_bpm = theme.suggested_bpm or domain_knowledge.bpm_and_mood['bpm_ranges'].get("140-148", 142)

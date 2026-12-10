@@ -468,7 +468,7 @@ See [environment settings](rei-toei-customization-workflows.md#configuration-opt
 
 ### Bilingual Lyric Mix
 
-See [Bilingual Lyric Mix](rei-toei-customization-workflows.md#bilingual-lyric-mix).
+See [Bilingual Lyric Mix](rei-toei-customization-workflows.md#bilingual-lyric-mix) and [music-only Jamaican Patois + English for jungle/DnB](features/rei-toei/patois.md).
 
 ### Verified Intel WSL2 Laptop Workflow
 

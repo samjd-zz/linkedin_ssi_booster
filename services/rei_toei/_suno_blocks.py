@@ -48,6 +48,7 @@ def _append_normalized_section(
     instrumental: bool | None = None,
     required_cues: tuple[str, ...] = (),
     infer_extra_romaji: bool = True,
+    allow_romaji: bool = True,
 ) -> str:
     """Normalize and append a Suno lyric section when it has content."""
     text = _strip_intro_header_instructions(_normalize_serialized_lyric_text(text or ""))
@@ -69,21 +70,20 @@ def _append_normalized_section(
             lyric_blocks.append(block)
         return block
     text = tidy_vocalization_cues(text, intro=label.casefold() == "instrumental build")
-    block = _normalize_suno_section(text, label, uppercase_body=uppercase_body)
+    block = _normalize_suno_section(text, label, uppercase_body=uppercase_body, allow_romaji=allow_romaji)
     block = remove_required_cues(block, required_cues)
     if not block and required_cues and had_content:
         block = f"[{label}]"
     if block:
         payload = {"section": block}
-        bracket_bare_romaji_lines(payload, infer_extra_romaji=infer_extra_romaji)
-        corrected = _verify_and_correct_romaji_lines(payload)
-        if corrected:
-            logger.info("Corrected %d formatted Romaji cue(s) in %s.", corrected, label)
-        _backfill_missing_romaji_cues(payload)
-        # Glosses split last so any Romaji under a gloss line is dropped with
-        # it: the moved Japanese line is sung without a phonetic duplicate.
-        block = split_inline_glosses(payload["section"])
-        block = unbracket_romaji_glosses(block)
+        if allow_romaji:
+            bracket_bare_romaji_lines(payload, infer_extra_romaji=infer_extra_romaji)
+            corrected = _verify_and_correct_romaji_lines(payload)
+            if corrected:
+                logger.info("Corrected %d formatted Romaji cue(s) in %s.", corrected, label)
+            _backfill_missing_romaji_cues(payload)
+            # Move glosses last so they cannot leave behind orphaned Romaji.
+            block = unbracket_romaji_glosses(split_inline_glosses(payload["section"]))
         is_instrumental_build = label.casefold() == "instrumental build"
         if is_instrumental_build:
             block = tidy_vocalization_cues(block, intro=True)
@@ -158,5 +158,6 @@ def _build_suno_lyric_blocks(
             required_cues=rule.cues,
             # Accented Spanish lines can resemble phonetic guesses to the fallback.
             infer_extra_romaji=language != "trilingual",
+            allow_romaji=not (language == "bilingual" and concept.bilingual_language == "patois"),
         )
     return lyric_blocks

@@ -39,15 +39,19 @@ class ReiToeiConfig:
         # Sam's persona graph integration
         self.use_sam_persona = os.getenv("REI_TOEI_USE_SAM_PERSONA", "true").lower() == "true"
 
-        # Lyric language policy. In bilingual mode, Rei mixes Japanese + English
-        # within the same song, and the configured probability acts as target JP ratio.
+        # Bilingual mode pairs English with the selected language within one song.
         lyric_language = os.getenv("REI_LYRIC_LANGUAGE", "bilingual").strip().lower()
         if lyric_language not in LYRIC_LANGUAGES:
             raise ValueError(f"REI_LYRIC_LANGUAGE must be one of: {', '.join(LYRIC_LANGUAGES)}")
         self.lyric_language = lyric_language
         self.bilingual_language = os.getenv("REI_BILINGUAL_LANGUAGE", "japanese").strip().lower()
-        if self.bilingual_language not in {"japanese", "spanish"}:
-            raise ValueError("REI_BILINGUAL_LANGUAGE must be one of: japanese, spanish")
+        if self.bilingual_language not in {"japanese", "spanish", "patois"}:
+            raise ValueError("REI_BILINGUAL_LANGUAGE must be one of: japanese, spanish, patois")
+        self.patois_lyric_probability = 0.25
+        if self.bilingual_language == "patois":
+            if lyric_language != "bilingual":
+                raise ValueError("REI_BILINGUAL_LANGUAGE=patois requires REI_LYRIC_LANGUAGE=bilingual")
+            self.patois_lyric_probability = self._patois_probability()
         japanese_probability = float(
             os.getenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
         )
@@ -106,3 +110,30 @@ class ReiToeiConfig:
                 )
             return {"English": 1.0 - (japanese + spanish), "Japanese": japanese, "Spanish": spanish}
         return {}
+
+    @staticmethod
+    def _patois_probability() -> float:
+        name = "REI_PATOIS_LYRIC_PROBABILITY"
+        try:
+            probability = float(os.getenv(name, "0.25"))
+        except ValueError as exc:
+            raise ValueError(f"{name} must be a number between 0.0 and 1.0") from exc
+        if not 0.0 <= probability <= 1.0:
+            raise ValueError(f"{name} must be between 0.0 and 1.0")
+        return probability
+
+    def patois_probability_for(
+        self, language: str, bilingual_language: str, profile: str,
+    ) -> float | None:
+        """Validate the opt-in music mode, including manually supplied concepts."""
+        if bilingual_language != "patois":
+            return None
+        if language != "bilingual" or profile != "jungle_dnb":
+            raise ValueError(
+                "REI_BILINGUAL_LANGUAGE=patois requires REI_LYRIC_LANGUAGE=bilingual "
+                "and the jungle_dnb stage-cue profile"
+            )
+        return (
+            self.patois_lyric_probability if self.bilingual_language == "patois"
+            else self._patois_probability()
+        )

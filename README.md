@@ -487,8 +487,8 @@ Copy `.env.example` to `.env` and fill in required values. Key variables include
 - `REI_TOEI_THEME_POOL_SIZE` / `REI_TOEI_THEME_REPEAT_PENALTY` — Rei theme variety and cooldown tuning
 - `REI_TOEI_RECENT_TITLE_WINDOW` / `REI_TOEI_THEME_JITTER_RATIO` — recent title/theme history and weighted randomness
 - `REI_LYRIC_LANGUAGE` — `bilingual` (default), `trilingual` (English, Japanese, and Spanish), `japanese`, or `english`
-- `REI_BILINGUAL_LANGUAGE` — choose English + `japanese` (default) or English + `spanish` in `bilingual` mode
-- `REI_JAPANESE_LYRIC_PROBABILITY` / `REI_SPANISH_LYRIC_PROBABILITY` — target shares of sung lines (each defaults to `0.25`); in trilingual mode their sum must leave room for English
+- `REI_BILINGUAL_LANGUAGE` — English + `japanese` (default), `spanish`, or `patois` (Jamaican Patois; requires `bilingual` and the `jungle_dnb` profile, see [Patois lyrics](docs/features/rei-toei/patois.md))
+- `REI_JAPANESE_LYRIC_PROBABILITY` / `REI_SPANISH_LYRIC_PROBABILITY` / `REI_PATOIS_LYRIC_PROBABILITY` — target shares of sung lines (each defaults to `0.25`; the Patois share includes chants); in trilingual mode the Japanese and Spanish shares must leave room for English
 - `REI_BILINGUAL_STRATEGY` — `translate` (default, English-first) or `generate` (direct), for English/Japanese only
 - `KATZILLA_ENABLED` / `KATZILLA_API_KEY` — Optional external evidence retrieval via Katzilla
 - `KATZILLA_TELEMETRY_ENABLED` / `KATZILLA_MAX_CALLS_PER_DAY` — Katzilla observability and daily budget controls

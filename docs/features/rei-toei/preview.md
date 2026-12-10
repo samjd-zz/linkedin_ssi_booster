@@ -218,6 +218,12 @@ limit; a failed check still prevents the song from being returned or submitted.
 The draft prompt assigns languages to sections when available. With Ollama
 structured output enabled, the active profile also supplies the JSON schema.
 
+Bilingual mode also pairs English with Jamaican Patois for the `jungle_dnb`
+profile: select `bilingual`, `patois` and that profile.
+`REI_PATOIS_LYRIC_PROBABILITY` (default `0.25`) selects sung lines and chants
+to revoice after an English draft; no Japanese/Argos translation or Romaji
+inference is used. See [Patois activation and validation](patois.md).
+
 For Japanese, bilingual, and trilingual songs, Rei checks inline, bracketed, parenthesized,
 and recognizable bare Romaji against their Japanese lyric lines. Every uncued
 Japanese line receives a generated Romaji cue, with auxiliary verbs and
