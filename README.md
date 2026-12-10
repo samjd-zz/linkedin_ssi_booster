@@ -466,6 +466,7 @@ bash run.sh --profile core build app
 ```
 
 See [docs/docker-deployment.md](docs/docker-deployment.md) for complete setup guide, prerequisites (NVIDIA Container Toolkit, CUDA 12.4+, GPU requirements), service details, and troubleshooting.
+
 ---
 
 ## ⚡ Quickstart (local Python)
