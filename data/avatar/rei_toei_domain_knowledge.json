@@ -518,14 +518,6 @@
     }
   },
   "lyrical_structure": {
-    "jungle_patois": {
-      "scope": "Rei Toei music only; REI_LYRIC_LANGUAGE=bilingual and REI_BILINGUAL_LANGUAGE=patois require stage_cues.active_profile=jungle_dnb.",
-      "probability": "REI_PATOIS_LYRIC_PROBABILITY defaults to 0.25 and selects a rounded share of sung lines, including MC chants, for Patois revoicing. Unselected lines remain English. 0.0 is all English; 1.0 revoices every sung line.",
-      "guidance": "Compose grounded, rhythmic verse and bridge thoughts with punchy high-energy hooks and MC chants. Leave breathing space around chopped breakbeats, rolling Reese bass, dub/sound-system energy and half-time breakdowns. Use respectful natural phrasing, not caricature. Keep section tags on their own lines, sung words outside parentheses, and stage directions separate from sung lines.",
-      "language_policy": "Only Jamaican Patois and English in this mode; no Kanji, Hiragana, Katakana, Romaji, Spanish, pronunciation guides or bilingual echo translations. This is a music capability, not lessons, vocabulary drills or grammar teaching.",
-      "tempo": "160-176 BPM, default 170 BPM; retain this range after lyric-density fitting.",
-      "compatibility": "Does not change English/Japanese/Spanish trilingual rules or shamanic_psytrance and cyberpop profiles. Preserve Suno V6_MINI limits and offline track saving."
-    },
     "stage_cues": {
       "active_profile": "shamanic_psytrance",
       "profiles": {
@@ -937,6 +929,14 @@
       "Technical terms are accurate and traceable to the evidence used for the song concept",
       "Romanization and translation notes are kept separate from the performance lyric"
     ]
+  },
+  "patois_lyric_production": {
+    "scope": "Rei Toei music only; REI_LYRIC_LANGUAGE=bilingual and REI_BILINGUAL_LANGUAGE=patois require lyrical_structure.stage_cues.active_profile=jungle_dnb.",
+    "probability": "REI_PATOIS_LYRIC_PROBABILITY defaults to 0.25 and selects a rounded share of sung lines, including MC chants, for Patois revoicing. Unselected lines remain English. 0.0 is all English; 1.0 revoices every sung line.",
+    "guidance": "Compose grounded, rhythmic verse and bridge thoughts with punchy high-energy hooks and MC chants. Leave breathing space around chopped breakbeats, rolling Reese bass, dub/sound-system energy and half-time breakdowns. Use respectful natural phrasing, not caricature. Keep section tags on their own lines, sung words outside parentheses, and stage directions separate from sung lines.",
+    "language_policy": "Only Jamaican Patois and English in this mode; no Kanji, Hiragana, Katakana, Romaji, Spanish, pronunciation guides or bilingual echo translations. This is a music capability, not lessons, vocabulary drills or grammar teaching.",
+    "tempo": "160-176 BPM, default 170 BPM; retain this range after lyric-density fitting.",
+    "compatibility": "Does not change English/Japanese/Spanish trilingual rules or shamanic_psytrance and cyberpop profiles. Preserve Suno V6_MINI limits and offline track saving."
   },
   "technical_metaphor_library": {
     "recursion": [

@@ -34,7 +34,7 @@ _ROMAJI_RE = re.compile(
 
 def patois_music_guidance(domain: ReiDomainKnowledge) -> str:
     """Read this capability from the music domain, not the chat/learning persona."""
-    return str(domain.lyrical_structure.get("jungle_patois", {}).get("guidance", ""))
+    return str(domain.patois_lyric_production.get("guidance", ""))
 
 
 def validate_patois_text(text: str, policy: StagePolicy) -> None:
