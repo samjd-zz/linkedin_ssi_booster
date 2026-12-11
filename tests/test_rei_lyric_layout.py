@@ -27,6 +27,48 @@ def domain() -> ReiDomainKnowledge:
     return knowledge
 
 
+@pytest.mark.parametrize("breakdown", [
+    "[Glitch Breakdown] Raw pulse, digital surge",
+    "[Glitch Breakdown] [Raw pulse, digital surge] [Neural code, new curse]",
+    "Raw pulse, digital surge",
+])
+def test_relocated_lyrics_preserve_instrumental_breakdown_in_final_song(
+    breakdown: str, caplog: pytest.LogCaptureFixture,
+) -> None:
+    knowledge = load_rei_domain_knowledge()
+    knowledge.lyrical_structure["stage_cues"]["active_profile"] = "cyberpunk"
+    concept = SongConcept(
+        song_id="breakdown", title="Fracture", theme="a network repaired", mood="hopeful",
+        bpm=140, genre_tags=[], narrative_arc="Broken paths reconnect",
+        evidence_ids=[], generated_at="2026-12-11", lyric_language="english",
+    )
+    draft = {
+        "intro": "[Dark Synth Pulse]\n[Intro Verse]\nThe room is waiting for the dawn",
+        "verse_1": "Rain taps against the window\nA candle waits inside the room",
+        "chorus": "We find our way through broken streets\nWe carry daylight in our hands",
+        "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
+        "bridge": "The cables reach across the floor\nOur neighbours open every door",
+        "drop": "[Distorted Bass Drop]\nThe rhythm carries us home",
+        "solo": "[Distorted Synth Solo]", "breakdown": breakdown,
+        "outro": "The house is warm again",
+    }
+    ollama = MagicMock()
+    ollama._chat.return_value = json.dumps(draft)
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), knowledge, ollama=ollama)
+    formatted = assemble_suno_prompt(concept, lyrics, knowledge).lyrics
+
+    assert ollama._chat.call_count == 1
+    assert "[Breakdown]\n[Glitch Breakdown]" in formatted
+    assert formatted.index("[Breakdown]") < formatted.index("[Outro]")
+    outro = formatted.split("[Outro]", 1)[1]
+    assert "[Glitch Breakdown]" not in outro
+    assert "Raw pulse, digital surge" in outro
+    assert "[Raw pulse, digital surge]" not in formatted
+    count = 2 if "Neural code" in breakdown else 1
+    assert f"Moved {count} lyric line(s)" in caplog.text
+
+
 def test_packed_draft_passes_the_chorus_and_language_gates_as_it_will_be_sung(
     domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
 ) -> None:

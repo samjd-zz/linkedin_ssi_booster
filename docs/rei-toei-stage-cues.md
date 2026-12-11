@@ -259,7 +259,11 @@ content.
 An instrumental Breakdown keeps its configured cues. Recognizable lyric lines
 mistakenly placed there, including bracketed lyric-like phrases, are moved to
 the next available sung section before language checks; a preceding sung section
-is used if necessary. Classification is heuristic, so review the resulting song.
+is used if necessary. Cues and lyrics packed onto one line are separated before
+relocation. When all lyrics move, configured cues are restored so the existing
+Breakdown remains instrumental rather than disappearing. This does not add an
+optional Breakdown that the model omitted. Classification is heuristic, so
+review the resulting song.
 
 ## Structural Cue Vocabulary
 

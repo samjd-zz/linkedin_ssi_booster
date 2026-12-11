@@ -50,8 +50,11 @@ def relocate_breakdown_lyrics(payload: Dict[str, Any], policy: StagePolicy) -> N
     known = {value.casefold() for value in (rule.label, *rule.cues, *policy.optional_cues)}
     known.update(policy.aliases())
     keep, lyrics = [], []
-    for line in text.splitlines():
+    parts = re.sub(r"(\[[^\[\]\n]+\])", r"\n\1\n", text).splitlines()
+    for line in parts:
         stripped = line.strip()
+        if not stripped:
+            continue
         bracketed = stripped.startswith("[") and stripped.endswith("]") and stripped.count("[") == 1
         words = stripped[1:-1].strip() if bracketed else stripped
         if bracketed and lyrics and _JAPANESE_CHAR_RE.search(lyrics[-1]) and _looks_like_romaji_line(words):
@@ -74,7 +77,9 @@ def relocate_breakdown_lyrics(payload: Dict[str, Any], policy: StagePolicy) -> N
         raise ValueError("Cannot move Breakdown lyrics: profile has no sung section")
     existing = payload.get(target)
     payload[target] = "\n".join([*lyrics, existing] if isinstance(existing, str) and existing else lyrics)
-    payload["breakdown"] = "\n".join(keep)
+    remaining = "\n".join(keep)
+    missing_cues = [f"[{cue}]" for cue in rule.cues if f"[{cue}]".casefold() not in remaining.casefold()]
+    payload["breakdown"] = "\n".join([*keep, *missing_cues])
     logger.warning("Moved %d lyric line(s) from instrumental Breakdown to %s.", len(lyrics), target)
 
 

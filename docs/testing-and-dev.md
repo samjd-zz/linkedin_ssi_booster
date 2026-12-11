@@ -59,12 +59,15 @@ also confirms that `app` requires successful Argos initialization.
 ### Summary Metrics
 
 The latest offline full-suite run used the current local configuration; the two live Buffer tests were deselected. Historical and focused runs are listed separately.
-Current collection: 2,231 tests (2,229 selected, 2 deselected).
-Focused Rei collection: 1,133 tests.
+Current collection: 2,234 tests (2,232 selected, 2 deselected).
+Focused Rei collection: 1,136 tests. The latest Breakdown fix passed 130 focused
+layout, stage-policy and Patois tests; the full suite has not been rerun since
+the three new regressions were added.
 
 | Collected | Passed | Skipped | Failed | Deselected | Source Coverage | Status |
 | --------- | ------ | ------- | ------ | ---------- | --------------- | ------ |
-| **2231** | **2229** | **0** | **0** | **2** | Not measured | Current offline full-suite run |
+| **2231** | **2229** | **0** | **0** | **2** | Not measured | Latest offline full-suite run, before packed-Breakdown regressions |
+| **130** | **130** | **0** | **0** | **0** | Not measured | Breakdown preservation, layout, stage-policy and Patois regressions |
 | **2193** | **2191** | **0** | **0** | **2** | **79%** (Dec 10) | Current local configuration; isolated Rei test defaults |
 | **2193** | **2055** | **0** | **136** | **2** | **79%** (Dec 10) | Before Rei test isolation |
 | **2128** | **2126** | **0** | **0** | **2** | **79%** (Dec 2) | Historical Dec 3 run in an isolated configuration |
@@ -78,7 +81,7 @@ Focused Rei collection: 1,133 tests.
 - **Extended shamanic pacing (December 7):** 99 focused cases passed across `tests/test_rei_style_policy.py`, `tests/test_rei_required_sections.py`, and `tests/test_rei_suno_best_practices.py`. Coverage includes multilingual pacing prompts/repairs, extended-mix tags, Pre-Chorus and Build-Up ordering, and empty/header-only section rejection. Required-section and stage-policy tests now select cyberpop where their expectations depend on it. Audio duration is not covered by offline tests.
 - **Rei lyric languages:** Tests cover configured English, Japanese, bilingual and trilingual modes through concept generation, draft guidance and targeted repair prompts, including English-first Japanese and Patois. Regressions cover missing intro verses without losing instrumental cues, Japanese and Spanish language leakage, Japanese and Spanish ratio repairs, malformed repair replies, preserving unrelated sections returned by the model, and explicit failure after exhausted repairs. Sung chants count toward language coverage. Detection is heuristic and does not guarantee language purity.
 - **Patois jungle music:** `tests/test_rei_patois.py` covers scoped selection, line allocation including chants, an English-only draft prompt, invalid probabilities, in-place layout and line repairs, preserving accepted line rewrites while retrying rejected IDs, explicit failure when language repair is exhausted, revoicing, unchanged trilingual targets, Japanese-path bypass, tempo, formatting, offline CLI saving and console generation.
-- **Instrumental Breakdowns:** Stage-policy regressions cover moving bracketed and unbracketed lyric-like lines into a sung section while retaining instrumental cues, preserving Japanese Romaji cues, direct assembly without mutating its input, Patois validation after relocation, and instrumental language-repair guidance.
+- **Instrumental Breakdowns:** Stage-policy regressions cover moving bracketed and unbracketed lyric-like lines into a sung section while retaining instrumental cues, preserving Japanese Romaji cues, direct assembly without mutating its input, Patois validation after relocation, and instrumental language-repair guidance. Three layout regressions verify that packed cues/lyrics are separated, moved-line counts are accurate, and a lyric-only Breakdown retains its configured cue and heading after relocation.
 - **Sung chant cues:** 30 cases in `tests/test_rei_sung_chants.py` cover plain `[Chant] Sana, sana` output from canonical, colon-tagged and parenthesized drafts, repeated words, cue-only and placeholder rejection, structured and freeform formatting, Spanish/English composition, targeted repairs, and Japanese Romaji-cue isolation. Spanish and Japanese chants count toward Spanish/trilingual language coverage, and Japanese chants in English/Spanish songs trigger retries and final rejection. Three cases in `tests/test_rei_lyric_layout.py` preserve parenthesized lyric repetitions and trailing punctuation through tidy, structured and freeform formatting, including sound-like phrases such as `Pulse de vida` and `Signal of hope`; repeated normalization is idempotent.
 - **Shamanic retry and chant requirements:** Focused regressions cover restoring configured instrumental cues, preserving a draft through a malformed section repair, targeted theme-related chant requests and final assembly, and rejecting bare or placeholder-only chants after five attempts. JSON tests repair unnecessary escaped punctuation while still rejecting unknown escapes. An extended related run had 19 failures in stage-policy, quality and layout tests; the same 19 occurred against unchanged baseline modules.
 - **Joint language and chant repair:** Four cases in `tests/test_rei_lyric_ratio_repairs.py` use the grammar-disabled Ollama wrapper with a mocked transport. They cover one-call repair, fifth-attempt recovery, keeping either usable field when the other is invalid, and rejecting English-only additions requested as Spanish.
