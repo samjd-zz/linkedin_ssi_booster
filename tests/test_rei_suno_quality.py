@@ -58,7 +58,7 @@ def test_missing_sections_are_repaired_from_existing_hook(
 ) -> None:
     lyrics = Lyrics(
         verse_1="The night opens", chorus="Tokyo skyline, you are mine",
-        verse_2="The morning arrives", bridge="We rise together", evidence_ids=[],
+        verse_2="The morning arrives\n朝が来る", bridge="We rise together", evidence_ids=[],
         intro=intro, solo="Synth lead rises", outro="The lights fade",
     )
     result = assemble_suno_prompt(concept, lyrics, domain)
@@ -78,7 +78,7 @@ def test_existing_intro_and_drop_are_preserved_without_duplicate_cues(
 ) -> None:
     lyrics = Lyrics(
         verse_1="The night opens", chorus="Stay on this frequency",
-        verse_2="The morning arrives", bridge="We rise together", evidence_ids=[],
+        verse_2="The morning arrives\n朝が来る", bridge="We rise together", evidence_ids=[],
         intro="(Ahh ahh ahh)\nParticles of light",
         drop="[Heavy Bass Drop]\n[Heavy Bass Drop]\nFeel the pulse",
     )
@@ -96,7 +96,7 @@ def test_assembly_removes_translated_intro_header_instructions(
 ) -> None:
     lyrics = Lyrics(
         verse_1="The night opens", chorus="Stay on this frequency",
-        verse_2="The morning arrives", bridge="We rise together", evidence_ids=[],
+        verse_2="The morning arrives\n朝が来る", bridge="We rise together", evidence_ids=[],
         intro=(
             "[Instrumental Build]\n(Ahh ahh ahh)\n[Intro Verse]\n"
             "インロヘッダの直後\n[inrohedda no chokugo]\n"

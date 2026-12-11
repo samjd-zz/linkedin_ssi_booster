@@ -9,8 +9,11 @@ import pytest
 
 from services.rei_toei._config import ReiToeiConfig
 from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
-from services.rei_toei._models import ReiDomainKnowledge, SongConcept
-from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
+from services.rei_toei._lyric_prompts import build_lyric_prompts
+from services.rei_toei._lyric_repair import LyricRepair
+from services.rei_toei._models import Lyrics, ReiDomainKnowledge, SongConcept, Theme
+from services.rei_toei._stage_policy import load_stage_policy
+from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics, generate_song_concept
 
 
 def _concept(language: str = "english") -> SongConcept:
@@ -91,6 +94,126 @@ def test_intro_instruction_exhaustion_stops_before_bilingual_translation(
 
     assert ollama._chat.call_count == 5
     translate.assert_not_called()
+
+
+@pytest.mark.parametrize("strategy", ["translate", "generate"])
+def test_japanese_bilingual_repairs_spanish_chorus_without_replacing_song(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch, strategy: str,
+) -> None:
+    monkeypatch.setenv("REI_BILINGUAL_STRATEGY", strategy)
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
+    draft = dict(
+        _draft(),
+        chorus="Códigos susurran, futuros se ven\nSeñales cruzan, vidas cambian en,\n"
+               "Reglas de seguridad, nuevas alianzas formadas\nCon Anthropic, fuerza unida a",
+    )
+    if strategy == "generate":
+        draft["verse_1"] += "\n雨が窓をたたく\n夜明けまで走り続ける"
+    fixed = "The signals whisper of tomorrow\nWe guard the futures yet to come"
+    ollama = MagicMock()
+    ollama._chat.side_effect = [json.dumps(draft), json.dumps({"chorus": fixed})]
+
+    with patch("services.rei_toei._suno_pipeline.apply_bilingual_hooks") as translate:
+        def add_japanese(payload: dict, *args: object, **kwargs: object) -> dict:
+            payload["verse_1"] += "\n雨が窓をたたく"
+            return {"inserted": 1}
+        translate.side_effect = add_japanese
+        lyrics = compose_lyrics(_concept("bilingual"), load_rei_persona(), domain, ollama=ollama)
+        prompt = assemble_suno_prompt(_concept("bilingual"), lyrics, domain)
+
+    assert ollama._chat.call_count == 2
+    assert "Spanish" in ollama._chat.call_args_list[1].args[1]
+    language_policy = ollama._chat.call_args_list[1].args[1]
+    if strategy == "translate":
+        assert "Write new sung lyrics in English only" in language_policy
+    else:
+        assert "Use only English and Japanese" in language_policy
+    assert "Códigos" not in prompt.lyrics
+    assert "signals whisper" in prompt.lyrics.lower()
+    assert "雨が窓をたたく" in prompt.lyrics
+    assert "The puddles catch the sunlight" in prompt.lyrics
+
+
+@pytest.mark.parametrize(
+    ("mode", "selected", "generation", "expected", "draft_language"),
+    [
+        ("english", "japanese", "english", "Write new sung lyrics in English only", "natural English only"),
+        ("japanese", "japanese", "japanese", "primarily in Japanese", "primarily in natural contemporary Japanese"),
+        ("bilingual", "japanese", "english", "Write new sung lyrics in English only", "natural English only"),
+        ("bilingual", "japanese", "bilingual", "Use only English and Japanese", "blending Japanese and English"),
+        ("bilingual", "spanish", "bilingual", "Use only English and Spanish", "English and Spanish only"),
+        ("bilingual", "patois", "english", "Patois revoicing", "natural English only"),
+        ("trilingual", "spanish", "trilingual", "English, Japanese, and Spanish", "English, Japanese, and Spanish"),
+    ],
+)
+@pytest.mark.parametrize("valid_concept", [True, False])
+def test_selected_language_reaches_targeted_section_repairs(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+    mode: str, selected: str, generation: str, expected: str, draft_language: str, valid_concept: bool,
+) -> None:
+    monkeypatch.setenv("REI_LYRIC_LANGUAGE", mode)
+    monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", selected)
+    if selected == "patois":
+        domain.lyrical_structure["stage_cues"]["active_profile"] = "jungle_dnb"
+    model = MagicMock()
+    model._chat.return_value = json.dumps({
+        "title": "Rain", "mood": "hopeful", "bpm": 120,
+        "genre_tags": ["electronic"], "narrative_arc": "Rain to morning",
+    } if valid_concept else {})
+    persona = load_rei_persona()
+    concept = generate_song_concept(Theme("t", "rain", [], [], 1, 1), persona, domain, ollama=model)
+    assert concept.lyric_language == mode
+    assert concept.bilingual_language == selected
+    config = ReiToeiConfig()
+    system, _ = build_lyric_prompts(
+        concept, persona, domain, None, lyric_language=mode, generation_language=generation,
+        translate_mode=mode == "bilingual" and selected == "japanese" and generation == "english",
+        japanese_target_percent=25, spanish_mix_targets=config.spanish_mix_targets(mode, selected),
+    )
+    assert draft_language in system
+
+    repair = LyricRepair(concept, load_stage_policy(domain.lyrical_structure), generation_language=generation)
+    repair.sections({"verse_1": "Rain taps on the window"}, ["chorus"])
+    repair.request(model, "system", "user", "json")
+    assert expected in model._chat.call_args.args[1]
+
+
+def test_japanese_bilingual_rejects_repeated_spanish_repairs(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_BILINGUAL_STRATEGY", "translate")
+    draft = dict(_draft(), chorus="Códigos susurran, futuros se ven\nSeñales cruzan, vidas cambian en")
+    ollama = MagicMock()
+    ollama._chat.side_effect = [json.dumps(draft)] + [json.dumps({"chorus": draft["chorus"]})] * 4
+    with pytest.raises(RuntimeError, match="Spanish"):
+        compose_lyrics(_concept("bilingual"), load_rei_persona(), domain, ollama=ollama)
+    assert ollama._chat.call_count == 5
+
+
+@pytest.mark.parametrize(
+    ("chorus", "error"),
+    [
+        ("Códigos susurran, futuros se ven\n雨が窓をたたく", "Spanish"),
+        ("The morning finds us\n[雨が窓をたたく]", "no sung Japanese"),
+    ],
+)
+def test_final_japanese_bilingual_song_rejects_wrong_language(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch, chorus: str, error: str,
+) -> None:
+    monkeypatch.setenv("REI_BILINGUAL_STRATEGY", "translate")
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
+    lyrics = Lyrics(verse_1="Rain falls", chorus=chorus, verse_2="Morning comes", bridge="", evidence_ids=[])
+    with pytest.raises(RuntimeError, match=error):
+        assemble_suno_prompt(_concept("bilingual"), lyrics, domain)
+
+
+def test_spanish_chant_is_checked_but_stage_and_romaji_cues_are_ignored() -> None:
+    from services.rei_toei._lyric_mix import spanish_lyric_fields
+
+    assert spanish_lyric_fields({
+        "verse_1": "[Reglas de seguridad, nuevas alianzas formadas]\n雨が窓をたたく\n[ame ga mado o tataku]",
+        "chorus": "[Chant] (Códigos susurran, futuros se ven)",
+    }) == ["chorus"]
 
 
 def test_trilingual_retries_then_keeps_spanish_lyrics_and_japanese_cues(

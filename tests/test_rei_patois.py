@@ -343,6 +343,22 @@ def test_concept_uses_jungle_default_and_music_only_brief(domain: ReiDomainKnowl
     assert "Jamaican Patois + English" in model._chat.call_args.args[0]
 
 
+def test_missing_section_repair_keeps_english_draft_before_patois_revoicing(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    draft = _draft()
+    verse = draft.pop("verse_2")
+    model = MagicMock()
+    model._chat.side_effect = [json.dumps(draft), json.dumps({"verse_2": verse})]
+
+    lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+
+    assert lyrics.verse_2 == verse
+    assert "Write new sung lyrics in English only" in model._chat.call_args.args[1]
+    assert "Patois revoicing happens after" in model._chat.call_args.args[1]
+
+
 def test_formatted_length_limit_includes_tags(domain: ReiDomainKnowledge) -> None:
     policy = load_stage_policy(domain.lyrical_structure)
     text = "[Verse 1]\n" + "x" * 4990

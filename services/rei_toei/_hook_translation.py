@@ -2,9 +2,10 @@
 
 The song is written in English, and selected hooks are translated toward the
 Japanese-line target in short Ollama batches. Failed lines can use offline
-Argos when available; anything still untranslated stays English. Each accepted
+Argos when available; individual untranslated lines stay English. Each accepted
 Japanese line is inserted above its English echo, so the resulting ratio
-depends on available hooks and translation results.
+depends on available hooks and translation results. The composer rejects an
+English-only result when the Japanese target is nonzero.
 """
 
 from __future__ import annotations

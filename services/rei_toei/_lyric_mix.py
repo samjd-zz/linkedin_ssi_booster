@@ -13,6 +13,44 @@ _LATIN_LANGUAGES = {"en": "English", "es": "Spanish"}
 _LYRIC_ANNOTATION_RE = re.compile(r"\[[^\[\]]*\]|\([^()]*\)|\uff08[^\uff08\uff09]*\uff09")
 
 
+def _sung_language_text(raw: str) -> str:
+    line = raw.strip()
+    chant = re.match(r"^\[chant\]\s+(.+)", line, re.I)
+    if chant:
+        line = chant.group(1).strip().strip("()（）")
+    elif line.startswith(("[", "(", "\uff08")):
+        return ""
+    return _LYRIC_ANNOTATION_RE.sub("", line).strip()
+
+
+def spanish_lyric_fields(payload: Mapping[str, object]) -> list[str]:
+    """Find high-confidence Spanish sung lines, ignoring stage and learner cues."""
+    fields = []
+    for field, text in payload.items():
+        if not isinstance(text, str):
+            continue
+        for raw in text.splitlines():
+            line = _sung_language_text(raw)
+            if len(line.split()) >= 3 and not _is_stage_cue_phrase(line) and identify_language(line) == "es":
+                fields.append(field)
+                break
+    return fields
+
+
+def has_sung_japanese(text: str) -> bool:
+    """Check actual sung text, excluding bracketed pronunciation and stage cues."""
+    for raw in text.splitlines():
+        if _JAPANESE_CHAR_RE.search(_sung_language_text(raw)):
+            return True
+    return False
+
+
+def require_japanese_hooks(inserted: int, target_ratio: float) -> None:
+    """Do not present an English-only song as bilingual after translation failure."""
+    if target_ratio > 0 and not inserted:
+        raise ValueError("Japanese hook translation failed; no Japanese lyrics were produced")
+
+
 def _spanish_mix_counts(
     sung_lines: Iterable[str], targets: Mapping[str, float],
 ) -> tuple[dict[str, int], dict[str, set[str]], bool]:

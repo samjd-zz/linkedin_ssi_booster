@@ -334,17 +334,24 @@ def test_compose_lyrics_translate_mode_writes_english_then_adds_japanese_hooks(
     assert "グリッチが流れを乱す\n[guritchi ga nagare o midasu]\nA glitch disrupts the flow" in prompt.lyrics
 
 
-def test_compose_lyrics_translate_mode_keeps_english_song_when_translation_fails(translate_env, caplog):
+def test_compose_lyrics_translate_mode_fails_when_all_translations_fail(translate_env):
     ollama = MagicMock()
     ollama._chat.side_effect = [json.dumps(SONG), "not json"]
 
-    with caplog.at_level(logging.WARNING):
-        lyrics = compose_lyrics(_concept(), _persona(), _domain(), ollama=ollama)
+    with pytest.raises(RuntimeError, match="Japanese"):
+        compose_lyrics(_concept(), _persona(), _domain(), ollama=ollama)
 
     assert ollama._chat.call_count == 2
-    assert "Binary leaves of code" in lyrics.verse_1
-    assert "No hook lines were translated" in caplog.text
-    assert "Bilingual mix rejected" not in caplog.text
+
+
+def test_zero_japanese_target_keeps_english_song(translate_env, monkeypatch):
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0")
+    ollama = MagicMock()
+    ollama._chat.return_value = json.dumps(SONG)
+    lyrics = compose_lyrics(_concept(), _persona(), _domain(), ollama=ollama)
+    prompt = assemble_suno_prompt(_concept(), lyrics, _domain())
+    assert "BLOSSOM FROM DATA SEEDS" in prompt.lyrics
+    assert ollama._chat.call_count == 1
 
 
 def test_select_hook_lines_meets_a_high_ratio_with_several_lines_per_section():

@@ -53,6 +53,7 @@ def test_spanish_bilingual_repairs_moderate_ratio_drift_by_rewriting_one_section
     revision = ollama._chat.call_args_list[1].args[1]
     assert ollama._chat.call_args_list[1].kwargs["format"]["required"] == ["verse_1"]
     assert "Rewrite this entire section in Spanish" in revision
+    assert "Use only English and Spanish" in revision
     assert lyrics.verse_1 == repaired_verse
     assert draft["chorus"] in prompt.lyrics
     assert prompt.metadata["bilingual_language"] == "spanish"

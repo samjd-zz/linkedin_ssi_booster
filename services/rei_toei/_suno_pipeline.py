@@ -29,7 +29,7 @@ from services.rei_toei._lyric_checks import (
     chorus_line_deficit,
     chorus_revision_feedback,
 )
-from services.rei_toei._lyric_mix import spanish_mix_feedback
+from services.rei_toei._lyric_mix import has_sung_japanese, require_japanese_hooks, spanish_lyric_fields, spanish_mix_feedback
 from services.rei_toei._lyric_prompts import build_lyric_prompts
 from services.rei_toei._lyric_repair import LyricRepair, retry_missing_chant, retry_pending_repair
 from services.rei_toei._lyric_repetition import expand_payload_word_count_markers
@@ -134,7 +134,7 @@ def compose_lyrics(
     generation_language = "english" if translate_mode or patois_probability is not None else lyric_language
     japanese_bilingual_draft = generation_language == "bilingual" and not mix_targets
     repair = (
-        LyricRepair(concept, stage_policy)
+        LyricRepair(concept, stage_policy, generation_language=generation_language)
         if mix_targets or patois_probability is not None or stage_policy.name == "shamanic_psytrance" else None
     )
     lyric_format: Literal["json"] | dict[str, Any] = "json"
@@ -233,7 +233,6 @@ def compose_lyrics(
                     continue
                 raise
 
-            # 1. Structural Validation
             # Judge sections as they will ship: tidying can empty a cue-only section.
             gate_view, missing_fields = prepare_required_sections(response_data, stage_policy)
             if missing_fields:
@@ -245,7 +244,6 @@ def compose_lyrics(
                     continue
                 raise ValueError(f"Missing required fields after final retry: {missing_fields}")
 
-            # 2. Schema Leakage Check
             if _has_prompt_schema_leakage(response_data):
                 if attempt < max_attempts:
                     logger.warning("Schema instructions leaked as content on attempt %s. Retrying.", attempt)
@@ -256,21 +254,29 @@ def compose_lyrics(
                     continue
                 raise ValueError("Ollama returned lyric schema instructions as content")
 
-            # 3. Japanese Script Presence
+            if uses_japanese and lyric_language == "bilingual" and not mix_targets:
+                sung = {rule.field: gate_view.get(rule.field) for rule in stage_policy.sections if rule.content == "sung"}
+                if spanish_fields := spanish_lyric_fields(sung):
+                    if attempt >= max_attempts:
+                        raise ValueError(f"Spanish lyrics remain in English/Japanese sections: {', '.join(spanish_fields)}")
+                    logger.warning("Spanish lyrics detected in %s; repairing.", ", ".join(spanish_fields))
+                    if repair is None:
+                        repair = LyricRepair(concept, stage_policy, generation_language=generation_language)
+                    repair.spanish_leakage(response_data, spanish_fields)
+                    continue
+
             if uses_japanese and not translate_mode and not mix_targets and not _has_japanese_script(response_data):
                 if attempt < max_attempts:
                     logger.warning("Japanese script missing on attempt %s. Retrying.", attempt)
                     continue
                 raise ValueError("Japanese lyrics must contain kana or kanji; Romaji alone is invalid.")
 
-            # 4. Chinese Character Leakage Check
             if uses_japanese and not translate_mode and _has_chinese_leakage(response_data):
                 if attempt < max_attempts:
                     logger.warning("Chinese-script leakage detected on attempt %s. Retrying.", attempt)
                     continue
                 raise ValueError("Lyrics contained Chinese-script leakage after final retry.")
 
-            # 5. Distinctness / Repetitiveness Check
             if not _sections_are_distinct(response_data):
                 if attempt < max_attempts:
                     logger.warning("Lyric sections were too repetitive on attempt %s. Retrying.", attempt)
@@ -318,7 +324,6 @@ def compose_lyrics(
                     f"Chorus remained under {stage_policy.style.min_chorus_lines} sung lines after final retry."
                 )
 
-            # 6. Language coverage and ratio
             if japanese_bilingual_draft:
                 mix_ok, mix_summary = _bilingual_mix_ok(response_data, japanese_mix_ratio)
                 if not mix_ok:
@@ -359,8 +364,7 @@ def compose_lyrics(
                 lyric_config.argos_model_dir,
                 context=f"{concept.title}: {concept.theme}",
             )
-            if not hook_summary["inserted"]:
-                logger.warning("No hook lines were translated; the bilingual song stays English.")
+            require_japanese_hooks(hook_summary["inserted"], japanese_mix_ratio)
 
         if uses_japanese:
             for field, value in response_data.items():
@@ -374,14 +378,12 @@ def compose_lyrics(
                     cue_summary,
                 )
         
-        # Enforce uppercase chorus processing programmatically as a safeguard
         processed_chorus = (
             response_data.get("chorus") or ""
             if patois_probability is not None or generation_language in JAPANESE_LYRIC_MODES or not stage_policy.style.uppercase_chorus
             else (response_data.get("chorus") or "").upper()
         )
         
-        # Create Lyrics object
         lyrics = Lyrics(
             verse_1=response_data.get("verse_1") or "",
             chorus=processed_chorus,
@@ -428,18 +430,21 @@ def assemble_suno_prompt(
     template_key = style_template_key(stage_policy.style, domain_knowledge, _select_suno_template_key(concept))
     lyric_blocks = _build_suno_lyric_blocks(concept, lyrics, stage_policy)
 
-    # Join structural blocks cleanly with double line breaks
     formatted_lyrics = ensure_suno_quality("\n\n".join(lyric_blocks), stage_policy)
     if patois_probability is not None:
         formatted_lyrics = format_patois_song(formatted_lyrics, stage_policy)
     language = concept.lyric_language.strip().lower()
+    if language == "bilingual" and concept.bilingual_language == "japanese":
+        if spanish_lyric_fields({"song": formatted_lyrics}):
+            raise LyricCompositionError("Formatted English/Japanese song contains Spanish lyrics. No song was generated.")
+        if (config := ReiToeiConfig()).bilingual_strategy == "generate" or config.japanese_lyric_probability > 0:
+            if not has_sung_japanese(formatted_lyrics):
+                raise LyricCompositionError("Formatted bilingual song has no sung Japanese. No song was generated.")
     if language == "trilingual" or (language == "bilingual" and concept.bilingual_language == "spanish"):
         targets = ReiToeiConfig().spanish_mix_targets(language, concept.bilingual_language)
         if feedback := spanish_mix_feedback(formatted_lyrics.splitlines(), targets):
             raise LyricCompositionError(f"Formatted song failed language validation: {feedback}. No song was generated.")
 
-    # The concept BPM predates the lyrics; let the finished lines set the tempo.
-    # concept.bpm is updated so callers display the BPM the tags carry.
     tempo = fit_style_tempo(concept, formatted_lyrics, domain_knowledge, stage_policy.style)
 
     # Build richer Suno tags string (genre, BPM, delivery, texture, production hints)

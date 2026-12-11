@@ -21,15 +21,38 @@ logger = logging.getLogger(__name__)
 class LyricRepair:
     """Keep the last draft while asking for missing sections or language lines."""
 
-    def __init__(self, concept: SongConcept, policy: StagePolicy) -> None:
+    def __init__(
+        self, concept: SongConcept, policy: StagePolicy, *, generation_language: str | None = None,
+    ) -> None:
         self.concept = concept
         self.policy = policy
+        self.generation_language = generation_language or concept.lyric_language
         self._draft: dict[str, Any] | None = None
         self._fields: dict[str, str] = {}
         self._line_counts: dict[str, int] = {}
         self._replacement_languages: dict[str, str] = {}
         self._append = False
         self._last_rejection = ""
+
+    def _language_guidance(self) -> str:
+        mode = self.concept.lyric_language
+        language = self.concept.bilingual_language
+        if self.generation_language == "english":
+            guidance = "Write new sung lyrics in English only; preserve existing lines when explicitly requested."
+            if mode == "bilingual" and language == "patois":
+                return guidance + " Patois revoicing happens after the English draft is complete."
+            if mode == "bilingual" and language == "japanese":
+                return guidance + " Japanese hook translation happens after the English draft is complete."
+            return guidance
+        if mode == "bilingual" and language == "japanese":
+            return "Use only English and Japanese; do not introduce Spanish or other languages."
+        if mode == "bilingual" and language == "spanish":
+            return "Use only English and Spanish; do not introduce Japanese, Chinese, or Romaji."
+        if mode == "trilingual":
+            return "Use only English, Japanese, and Spanish."
+        if mode == "japanese":
+            return "Write sung lyrics primarily in Japanese, using natural kana and kanji."
+        return ""
 
     def sections(self, draft: dict[str, Any], missing: list[str]) -> None:
         fields = ["intro" if field == "intro_verse" else field for field in missing]
@@ -43,6 +66,12 @@ class LyricRepair:
         self._fields = {"chant": field}
         self._replacement_languages = {}
         self._append = True
+
+    def spanish_leakage(self, draft: dict[str, Any], fields: list[str]) -> None:
+        self._draft = dict(draft)
+        self._fields = {field: field for field in fields}
+        self._replacement_languages = dict.fromkeys(fields, "English/Japanese")
+        self._append = False
 
     def languages(
         self, draft: dict[str, Any], feedback: str, gate_view: dict[str, Any],
@@ -103,12 +132,19 @@ class LyricRepair:
                 )
             elif field in self._replacement_languages:
                 language = self._replacement_languages[field]
-                instruction = (
-                    f"- {field}: Rewrite this entire section in {language}, keeping the same number "
-                    "of sung lines and the same meaning, story role, and emotional progression. "
-                    "Preserve its section headers, pronunciation cues, vocal cues, and bracketed "
-                    "stage directions. Do not translate or repeat the old lines elsewhere."
-                )
+                if language == "English/Japanese":
+                    instruction = (
+                        f"- {field}: Replace only Spanish sung lines with natural English lyrics. "
+                        "Keep all other English and Japanese lines, headers, pronunciation cues, "
+                        "vocal cues, and stage directions unchanged. Return the entire section."
+                    )
+                else:
+                    instruction = (
+                        f"- {field}: Rewrite this entire section in {language}, keeping the same number "
+                        "of sung lines and the same meaning, story role, and emotional progression. "
+                        "Preserve its section headers, pronunciation cues, vocal cues, and bracketed "
+                        "stage directions. Do not translate or repeat the old lines elsewhere."
+                    )
                 if field == "intro" and self.policy.intro_verse_label:
                     instruction += f" Preserve [{self.policy.intro_verse_label}] and any existing stage cues."
                 instructions.append(instruction)
@@ -141,6 +177,7 @@ class LyricRepair:
         prompt = (
             f"Repair only the requested parts of this song. Title: {self.concept.title}\n"
             f"Theme: {self.concept.theme}\nStory: {self.concept.narrative_arc}\n{self.policy.style.guidance()}\n"
+            f"Language policy: {self._language_guidance()} A requested section or line may use just one allowed language.\n"
             f"Existing sections:\n{context}\n\n"
             "Return only a JSON object with exactly these keys and string values. "
             "Write ordinary lyrics as plain text, one phrase in one language per line, separated by \\n. "

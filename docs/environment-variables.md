@@ -778,6 +778,10 @@ Controls the language policy for Rei's generated lyrics.
 - `japanese` — Request Japanese lyrics; the probability setting is ignored.
 - `english` — Request English lyrics; the probability setting is ignored.
 
+The selected mode and bilingual language are carried from the song concept into
+targeted section, chant, and language repairs. English-first Japanese and Patois
+repairs remain in English before the separate translation or revoicing step.
+
 English/Spanish and trilingual drafts must have at least two distinct sung
 lines in each selected language and stay near their targets. The offline checks
 skip ambiguous lines and cues and use a 20-percentage-point tolerance (or
@@ -870,7 +874,11 @@ trilingual songs always use direct generation.
   English echoes, and assembly checks and backfills bracketed Romaji cues.
   Missing or rejected translations use offline Argos when available; lines
   that still fail stay English. An Ollama runtime error stops later Ollama
-  batches while preserving earlier valid results. If the English draft is
+  batches while preserving earlier valid results. With a nonzero Japanese
+  target, a song fails if no Japanese hook survives translation or no sung
+  Japanese remains after formatting. Detected Spanish lines are repaired in
+  place or cause failure after retries; language detection is not perfect.
+  If the English draft is
   unusable after five total attempts, generation reports a failure without
   substituting canned lyrics or saving/submitting a song.
 - `generate` — The model writes a bilingual draft directly. Language mix and
