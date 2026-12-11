@@ -223,11 +223,12 @@ def test_trilingual_retries_then_keeps_spanish_lyrics_and_japanese_cues(
     monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "spanish")
     monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.30")
     monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.30")
-    draft = _trilingual_draft()
-    invalid = dict(draft, verse_1="雨が窓をたたく\nRain taps against the window\n[Mi corazón vuelve a latir bajo la lluvia]",
+    invalid = dict(_trilingual_draft(), verse_1="雨が窓をたたく\nRain taps against the window\n[Mi corazón vuelve a latir bajo la lluvia]",
                    chorus="夜明けまで走り続ける\nHold the door for morning\nWe will build a home from rain")
     ollama = MagicMock()
-    ollama._chat.side_effect = [json.dumps(invalid), json.dumps(draft)]
+    ollama._chat.side_effect = [json.dumps(invalid), json.dumps({
+        "spanish": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
+    })]
     concept = _concept("trilingual")
     lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
     prompt = assemble_suno_prompt(concept, lyrics, domain)
@@ -242,8 +243,8 @@ def test_trilingual_retries_then_keeps_spanish_lyrics_and_japanese_cues(
     schema = ollama._chat.call_args_list[0].kwargs["format"]
     assert schema["required"] == ["verse_1", "chorus", "verse_2", "outro"]
     assert "2 distinct original Spanish sung lines" in ollama._chat.call_args_list[1].args[1]
-    assert "雨が窓をたたく\n[ame ga mado o tataku]\nMi corazón vuelve a latir bajo la lluvia" in prompt.lyrics
-    assert "[yoake made hashiritsuzukeru]\nVolveré a buscarte\nAbre la ventana para que entre la mañana" in prompt.lyrics
+    assert "雨が窓をたたく\n[ame ga mado o tataku]\nRain taps against the window" in prompt.lyrics
+    assert "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana" in prompt.lyrics
     assert "Hold the door for morning" in prompt.lyrics
     assert prompt.metadata["lyric_language"] == "trilingual"
 
@@ -357,7 +358,7 @@ def test_trilingual_repairs_required_intro_then_language(
     prompt = assemble_suno_prompt(concept, lyrics, domain)
 
     assert ollama._chat.call_count == 3
-    assert ollama._chat.call_args_list[1].kwargs["format"]["required"] == ["intro"]
+    assert ollama._chat.call_args_list[1].kwargs["format"]["required"] == ["intro_verse"]
     assert "[Intro Verse]" in ollama._chat.call_args_list[1].args[1]
     assert ollama._chat.call_args_list[2].kwargs["format"]["required"] == ["japanese"]
     assert "The room is waiting for the dawn" in prompt.lyrics

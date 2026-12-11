@@ -174,8 +174,7 @@ def repair_patois_draft(
     Layout problems are fixed locally; only lines that still fail (Japanese,
     Romaji or Spanish text), plus lines copied from earlier sections beyond the
     profile's allowance, are sent back for an English rewrite. Raises
-    ``ValueError`` only when a language problem cannot be repaired, so a fresh
-    draft is the last resort rather than the response to any single bad line.
+    ``LyricCompositionError`` when a language line remains unrepairable.
     """
     slots: dict[str, tuple[str, int, str, str, str | None]] = {}
     requested: dict[str, dict[str, str]] = {}
@@ -244,7 +243,7 @@ def repair_patois_draft(
         requested, accept, MAX_DRAFT_LINE_REPAIR_ATTEMPTS, "Draft line repair",
     )
     if hard := {key: error for key, error in errors.items() if slots[key][4] is None}:
-        raise ValueError(f"Could not repair {len(hard)} draft line(s): {next(iter(hard.values()))}")
+        raise LyricCompositionError(f"Could not repair {len(hard)} draft line(s): {next(iter(hard.values()))}. No song was generated.")
     payload.update({field: "\n".join(lines) for field, lines in lines_by_field.items()})
     logger.info(
         "Rewrote %d draft line(s) in English without requesting a new draft.", len(requested) - len(errors),

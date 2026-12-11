@@ -60,7 +60,7 @@ from services.rei_toei._song_structure import (
     verse_two_repeats_verse_one,
 )
 from services.rei_toei._style_policy import apply_song_style, fit_style_tempo, style_template_key
-from services.rei_toei._song_tidy import tidy_song_sections
+from services.rei_toei._song_tidy import relocate_breakdown_lyrics, relocated_breakdown_lyrics, tidy_song_sections
 from services.rei_toei._stage_policy import load_stage_policy
 from services.rei_toei._suno_blocks import (
     _append_normalized_section as _append_normalized_section,
@@ -119,7 +119,6 @@ def compose_lyrics(
     patois_probability = lyric_config.patois_probability_for(
         lyric_language, concept.bilingual_language, stage_policy.name,
     )
-    # Initialize Ollama service (reuse if provided, otherwise create)
     if ollama is None:
         from services.shared import get_ollama_service_cached
         ollama = cast("OllamaService", get_ollama_service_cached())
@@ -133,10 +132,7 @@ def compose_lyrics(
     )
     generation_language = "english" if translate_mode or patois_probability is not None else lyric_language
     japanese_bilingual_draft = generation_language == "bilingual" and not mix_targets
-    repair = (
-        LyricRepair(concept, stage_policy, generation_language=generation_language)
-        if mix_targets or patois_probability is not None or stage_policy.name == "shamanic_psytrance" else None
-    )
+    repair = LyricRepair(concept, stage_policy, generation_language=generation_language)
     lyric_format: Literal["json"] | dict[str, Any] = "json"
     if mix_targets:
         lyric_format = {
@@ -193,14 +189,11 @@ def compose_lyrics(
                 attempt_user_prompt += structure_feedback
             attempt_user_prompt += format_feedback
 
-            response_text = (
-                repair.request(ollama, system_prompt, attempt_user_prompt, lyric_format)
-                if repair else ollama._chat(system_prompt, attempt_user_prompt, max_tokens=4096, format=lyric_format)
-            )
+            response_text = repair.request(ollama, system_prompt, attempt_user_prompt, lyric_format)
             logger.debug(f"Ollama lyrics response (attempt {attempt}): {response_text[:200]}...")
             try:
                 response_data = _normalize_lyric_payload(
-                    _parse_llm_json_payload(repair.merge(response_text) if repair else response_text)
+                    _parse_llm_json_payload(repair.merge(response_text))
                 )
                 if "chorus" not in response_data:
                     for k in list(response_data.keys()):
@@ -211,6 +204,7 @@ def compose_lyrics(
                     field: value for field, value in response_data.items()
                     if stage_policy.rule(field) is not None
                 }
+                relocate_breakdown_lyrics(response_data, stage_policy)
                 expand_payload_word_count_markers(response_data, stage_policy)
                 if patois_probability is not None:
                     repair_patois_draft(response_data, stage_policy, ollama, concept)
@@ -231,16 +225,16 @@ def compose_lyrics(
                     if patois_probability is not None:
                         format_feedback += f"\nFix the rejected Patois/English format: {exc}."
                     continue
+                if repair.reason:
+                    raise ValueError(f"{repair.reason}; {_describe_lyric_error(exc)}") from exc
                 raise
 
-            # Judge sections as they will ship: tidying can empty a cue-only section.
             gate_view, missing_fields = prepare_required_sections(response_data, stage_policy)
             if missing_fields:
                 if attempt < max_attempts:
                     logger.warning("Missing required fields %s on attempt %s. Retrying.", missing_fields, attempt)
                     structure_feedback = missing_sections_feedback(missing_fields, stage_policy)
-                    if repair:
-                        repair.sections(response_data, missing_fields)
+                    repair.sections(response_data, missing_fields)
                     continue
                 raise ValueError(f"Missing required fields after final retry: {missing_fields}")
 
@@ -260,20 +254,25 @@ def compose_lyrics(
                     if attempt >= max_attempts:
                         raise ValueError(f"Spanish lyrics remain in English/Japanese sections: {', '.join(spanish_fields)}")
                     logger.warning("Spanish lyrics detected in %s; repairing.", ", ".join(spanish_fields))
-                    if repair is None:
-                        repair = LyricRepair(concept, stage_policy, generation_language=generation_language)
                     repair.spanish_leakage(response_data, spanish_fields)
                     continue
 
             if uses_japanese and not translate_mode and not mix_targets and not _has_japanese_script(response_data):
                 if attempt < max_attempts:
-                    logger.warning("Japanese script missing on attempt %s. Retrying.", attempt)
+                    logger.warning("Japanese script missing on attempt %s. Repairing.", attempt)
+                    if japanese_bilingual_draft:
+                        if not repair.japanese_mix(response_data, gate_view, japanese_mix_ratio, "Japanese lyrics must contain kana or kanji; Romaji alone is invalid"):
+                            raise ValueError("Japanese lyrics must contain kana or kanji; no targeted repair available.")
+                    else:
+                        repair.sections(response_data, ["verse_1"])
                     continue
                 raise ValueError("Japanese lyrics must contain kana or kanji; Romaji alone is invalid.")
 
             if uses_japanese and not translate_mode and _has_chinese_leakage(response_data):
                 if attempt < max_attempts:
-                    logger.warning("Chinese-script leakage detected on attempt %s. Retrying.", attempt)
+                    logger.warning("Chinese-script leakage detected on attempt %s. Repairing.", attempt)
+                    fields = [field for field, value in response_data.items() if _has_chinese_leakage({field: value})]
+                    repair.foreign_lines(response_data, fields, "Chinese", "Japanese")
                     continue
                 raise ValueError("Lyrics contained Chinese-script leakage after final retry.")
 
@@ -283,7 +282,6 @@ def compose_lyrics(
                     continue
                 raise ValueError("Lyric sections were too repetitive after retry")
 
-            # 5b. Song development: Verse 2 must move the story on; bridge should climb
             if verse_two_repeats_verse_one(response_data, stage_policy.style.verse_repeat_threshold):
                 if attempt < max_attempts:
                     logger.warning("Verse 2 repeated Verse 1 on attempt %s. Retrying.", attempt)
@@ -328,7 +326,9 @@ def compose_lyrics(
                 mix_ok, mix_summary = _bilingual_mix_ok(response_data, japanese_mix_ratio)
                 if not mix_ok:
                     if attempt < max_attempts:
-                        logger.warning("Bilingual mix rejected on attempt %s (%s). Retrying.", attempt, mix_summary)
+                        logger.warning("Bilingual mix rejected on attempt %s (%s). Repairing.", attempt, mix_summary)
+                        if not repair.japanese_mix(response_data, gate_view, japanese_mix_ratio, f"Bilingual lyric ratio constraint violated: {mix_summary}"):
+                            raise ValueError(f"Cannot plan bilingual lyric repair: {mix_summary}")
                         continue
                     logger.error("Bilingual lyric mix failed after %s attempts (%s).", max_attempts, mix_summary)
                     raise ValueError(f"Bilingual lyric ratio constraint violated: {mix_summary}")
@@ -341,8 +341,8 @@ def compose_lyrics(
                     if attempt < max_attempts:
                         logger.warning("Lyric draft %d/%d: %s.", attempt, max_attempts, feedback)
                         structure_feedback = f"\n\nREVISION REQUIRED: {feedback}."
-                        if repair:
-                            repair.languages(response_data, feedback, gate_view, mix_targets)
+                        if not repair.languages(response_data, feedback, gate_view, mix_targets):
+                            raise ValueError(f"Cannot plan lyric language repair: {feedback}")
                         continue
                     raise ValueError(f"Lyric language mix constraint violated: {feedback}")
 
@@ -419,6 +419,7 @@ def assemble_suno_prompt(
     logger.info(f"Assembling Suno prompt for: '{concept.title}'")
 
     stage_policy = load_stage_policy(domain_knowledge.lyrical_structure)
+    lyrics = relocated_breakdown_lyrics(lyrics, stage_policy)
     patois_probability = None if concept.bilingual_language != "patois" else ReiToeiConfig().patois_probability_for(
         concept.lyric_language, concept.bilingual_language, stage_policy.name,
     )
@@ -456,7 +457,6 @@ def assemble_suno_prompt(
     if len(suno_tags) > 220:
         logger.warning(f"Suno style tags string length ({len(suno_tags)}) is high. Potential truncation risk.")
     
-    # Create metadata for tracking
     metadata = {
         "theme": concept.theme,
         "mood": concept.mood,

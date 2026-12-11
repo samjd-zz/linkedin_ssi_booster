@@ -71,8 +71,9 @@ rejected line is repaired in place instead of discarding the draft:
 3. **Missing sections.** Required sections that are absent are requested on their
    own, keeping the existing sections.
 
-A fresh draft is requested only if a language problem cannot be repaired. The
-English draft keeps its five-attempt limit.
+If a language line remains invalid after the two targeted attempts, composition
+fails without requesting a fresh song. The English draft keeps its five-attempt
+limit for other draft-level checks.
 
 ### Revoicing retries
 

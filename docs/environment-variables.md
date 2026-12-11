@@ -779,8 +779,11 @@ Controls the language policy for Rei's generated lyrics.
 - `english` — Request English lyrics; the probability setting is ignored.
 
 The selected mode and bilingual language are carried from the song concept into
-targeted section, chant, and language repairs. English-first Japanese and Patois
-repairs remain in English before the separate translation or revoicing step.
+targeted section, chant, and language repairs. Existing sections are preserved
+when possible; malformed repair replies retry the repair rather than discarding
+the draft. English-first Japanese and Patois repairs remain in English before
+the separate translation or revoicing step. Exhausted Patois draft language-line
+repairs fail instead of requesting a complete new song.
 
 English/Spanish and trilingual drafts must have at least two distinct sung
 lines in each selected language and stay near their targets. Sung chants count
@@ -884,9 +887,9 @@ trilingual songs always use direct generation.
   unusable after five total attempts, generation reports a failure without
   substituting canned lyrics or saving/submitting a song.
 - `generate` — The model writes a bilingual draft directly. Language mix and
-  other checks can trigger retries, for up to five total attempts; if validation
-  ultimately fails, generation reports a failure without canned song, section,
-  or Japanese rescue-hook replacements.
+  language issues use targeted repairs within the five-attempt draft budget.
+  Other checks can trigger retries; if validation ultimately fails, generation
+  reports a failure without canned song, section, or Japanese rescue-hook replacements.
 
 ```bash
 REI_BILINGUAL_STRATEGY=translate

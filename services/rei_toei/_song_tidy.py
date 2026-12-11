@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 import re
+from dataclasses import replace
 from typing import Any, Dict
 
 from services.rei_toei._lyric_layout import normalize_sung_layout
 from services.rei_toei._lyric_repetition import expand_payload_word_count_markers
-from services.rei_toei._lyric_romaji import _JAPANESE_CHAR_RE
+from services.rei_toei._lyric_romaji import _JAPANESE_CHAR_RE, _is_stage_cue_phrase
+from services.rei_toei._models import Lyrics
+from services.rei_toei._romaji_brackets import _looks_like_romaji_line
 from services.rei_toei._suno_cleanup import (
     bracket_chaos_cues,
     bracket_parenthetical_direction_cues,
@@ -19,7 +23,7 @@ from services.rei_toei._suno_cleanup import (
     tidy_vocalization_cues,
     tag_instrument_cues,
 )
-from services.rei_toei._suno_lyric_cues import _is_chant_cue_lead
+from services.rei_toei._suno_lyric_cues import _is_chant_cue_lead, is_production_direction
 from services.rei_toei._suno_quality import bracket_solo_directions, normalize_profile_cues
 from services.rei_toei._stage_policy import FIELD_LABELS, StagePolicy, load_stage_policy
 
@@ -34,6 +38,50 @@ SUNG_LYRIC_FIELDS = frozenset({
     "intro", "verse_1", "pre_chorus", "chorus", "verse_2", "bridge", "drop",
     "breakdown", "outro",
 })
+logger = logging.getLogger(__name__)
+
+
+def relocate_breakdown_lyrics(payload: Dict[str, Any], policy: StagePolicy) -> None:
+    """Move lyric-like lines out of an instrumental Breakdown to a sung section."""
+    rule = policy.rule("breakdown")
+    text = payload.get("breakdown")
+    if not rule or rule.content != "instrumental" or not isinstance(text, str):
+        return
+    known = {value.casefold() for value in (rule.label, *rule.cues, *policy.optional_cues)}
+    known.update(policy.aliases())
+    keep, lyrics = [], []
+    for line in text.splitlines():
+        stripped = line.strip()
+        bracketed = stripped.startswith("[") and stripped.endswith("]") and stripped.count("[") == 1
+        words = stripped[1:-1].strip() if bracketed else stripped
+        if bracketed and lyrics and _JAPANESE_CHAR_RE.search(lyrics[-1]) and _looks_like_romaji_line(words):
+            lyrics.append(stripped)
+            continue
+        is_direction = (
+            not words or words.casefold() in known or _is_stage_cue_phrase(words)
+            or is_production_direction(words) or stripped.startswith(("(", "（"))
+        )
+        if not is_direction and (not bracketed or _JAPANESE_CHAR_RE.search(words) or len(re.findall(r"\w+", words)) >= 3):
+            lyrics.append(words)
+        else:
+            keep.append(line)
+    if not lyrics:
+        return
+    index = policy.sections.index(rule)
+    candidates = (*policy.sections[index + 1:], *reversed(policy.sections[:index]))
+    target = next((item.field for item in candidates if item.content == "sung"), None)
+    if target is None:
+        raise ValueError("Cannot move Breakdown lyrics: profile has no sung section")
+    existing = payload.get(target)
+    payload[target] = "\n".join([*lyrics, existing] if isinstance(existing, str) and existing else lyrics)
+    payload["breakdown"] = "\n".join(keep)
+    logger.warning("Moved %d lyric line(s) from instrumental Breakdown to %s.", len(lyrics), target)
+
+
+def relocated_breakdown_lyrics(lyrics: Lyrics, policy: StagePolicy) -> Lyrics:
+    payload = {rule.field: getattr(lyrics, rule.field) for rule in policy.sections}
+    relocate_breakdown_lyrics(payload, policy)
+    return replace(lyrics, **payload)
 
 
 def _signature(line: str) -> str:

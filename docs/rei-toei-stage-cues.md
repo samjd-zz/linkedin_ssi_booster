@@ -256,6 +256,11 @@ pronunciation formatting remains unchanged for accepted drafts. Disabling a
 section does not weaken Japanese-language or repetition checks on the remaining
 content.
 
+An instrumental Breakdown keeps its configured cues. Recognizable lyric lines
+mistakenly placed there, including bracketed lyric-like phrases, are moved to
+the next available sung section before language checks; a preceding sung section
+is used if necessary. Classification is heuristic, so review the resulting song.
+
 ## Structural Cue Vocabulary
 
 Use the profile's `label` setting to rename the corresponding field. The fixed

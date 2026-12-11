@@ -166,7 +166,7 @@ def test_spanish_song_retries_japanese_chants_and_rechecks_final_output(
     result = assemble_suno_prompt(concept, lyrics, domain)
 
     assert ollama._chat.call_count == 2
-    assert "remove Japanese or Chinese script" in ollama._chat.call_args.args[1]
+    assert "Replace only Japanese or Chinese sung lines" in ollama._chat.call_args.args[1]
     assert "雨が窓をたたく" not in result.lyrics
     assert "Mi corazón vuelve a latir bajo la lluvia" in result.lyrics
     assert "[Chant] Bring the people closer" in result.lyrics

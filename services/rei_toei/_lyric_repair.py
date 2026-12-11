@@ -2,11 +2,14 @@
 
 import json
 import logging
+import re
 from collections.abc import Mapping
 from itertools import combinations
 from typing import TYPE_CHECKING, Any, Literal
 
-from services.rei_toei._lyric_mix import MIN_MIX_LINES, _MIX_TOLERANCE, _spanish_mix_counts
+from services.rei_toei._lyric_checks import _bilingual_mix_stats
+from services.rei_toei._lyric_mix import MIN_MIX_LINES, _MIX_TOLERANCE, _spanish_mix_counts, _sung_language_text
+from services.rei_toei._lyric_romaji import _JAPANESE_CHAR_RE
 from services.rei_toei._models import SongConcept
 from services.rei_toei._stage_policy import StagePolicy
 from services.rei_toei._suno_json import _normalize_lyric_payload, _parse_llm_json_payload
@@ -31,8 +34,10 @@ class LyricRepair:
         self._fields: dict[str, str] = {}
         self._line_counts: dict[str, int] = {}
         self._replacement_languages: dict[str, str] = {}
+        self._foreign_source = ""
         self._append = False
         self._last_rejection = ""
+        self.reason = ""
 
     def _language_guidance(self) -> str:
         mode = self.concept.lyric_language
@@ -55,9 +60,9 @@ class LyricRepair:
         return ""
 
     def sections(self, draft: dict[str, Any], missing: list[str]) -> None:
-        fields = ["intro" if field == "intro_verse" else field for field in missing]
         self._draft = dict(draft)
-        self._fields = {field: field for field in fields}
+        self._fields = {field: "intro" if field == "intro_verse" else field for field in missing}
+        self.reason = f"Missing required fields: {', '.join(missing)}"
         self._replacement_languages = {}
         self._append = False
 
@@ -68,10 +73,51 @@ class LyricRepair:
         self._append = True
 
     def spanish_leakage(self, draft: dict[str, Any], fields: list[str]) -> None:
+        self.foreign_lines(draft, fields, "Spanish", "English")
+
+    def foreign_lines(self, draft: dict[str, Any], fields: list[str], source: str, target: str) -> None:
         self._draft = dict(draft)
         self._fields = {field: field for field in fields}
-        self._replacement_languages = dict.fromkeys(fields, "English/Japanese")
+        self._replacement_languages = dict.fromkeys(fields, f"foreign:{target}")
+        self._foreign_source = source
+        self.reason = f"Unexpected {source} sung lyrics"
         self._append = False
+
+    def japanese_mix(
+        self, draft: dict[str, Any], gate_view: dict[str, Any], target: float, reason: str,
+    ) -> bool:
+        stats = _bilingual_mix_stats(gate_view)
+        minimum = 2 if stats["total"] >= 8 else 1
+        missing = [
+            language for language, count in (
+                ("Japanese", stats["japanese_only"] + stats["mixed"]),
+                ("English", stats["english_only"] + stats["mixed"]),
+            ) if count < minimum
+        ]
+        targets = {"English": 1.0 - target, "Japanese": target}
+        feedback = (
+            f"add at least {MIN_MIX_LINES} distinct sung lines in {', '.join(missing)}"
+            if missing else "bring the sung-line shares closer to target:"
+        )
+        if self.languages(draft, feedback, gate_view, targets):
+            self.reason = reason
+            return True
+        destination = "Japanese" if stats["effective_japanese_ratio"] < target else "English"
+        source = "english_only" if destination == "Japanese" else "japanese_only"
+        candidates = [
+            (int(_bilingual_mix_stats({rule.field: text})[source]), rule.field)
+            for rule in self.policy.sections if rule.content == "sung"
+            and isinstance(text := gate_view.get(rule.field), str)
+        ]
+        if not candidates or max(candidates)[0] == 0:
+            return False
+        field = max(candidates)[1]
+        self._draft = dict(draft)
+        self._fields = {field: field}
+        self._replacement_languages = {field: destination}
+        self._append = False
+        self.reason = reason
+        return True
 
     def languages(
         self, draft: dict[str, Any], feedback: str, gate_view: dict[str, Any],
@@ -92,22 +138,45 @@ class LyricRepair:
             self._replacement_languages = {}
             self._append = True
         elif feedback.startswith("bring the sung-line shares closer to target:"):
-            lines = (
+            lines = [
                 line for rule in self.policy.sections if rule.content == "sung"
                 and isinstance(text := gate_view.get(rule.field), str) for line in text.splitlines()
-            )
-            _, _, unexpected = _spanish_mix_counts(lines, targets)
+            ]
+            counts, _, unexpected = _spanish_mix_counts(lines, targets)
             if unexpected:
                 return False
             replacements = _ratio_replacement_plan(gate_view, self.policy, targets)
+            if not replacements:
+                total = sum(counts.values())
+                if total:
+                    source = max(targets, key=lambda language: counts[language] / total - targets[language])
+                    destination = min(targets, key=lambda language: counts[language] / total - targets[language])
+                    candidates = [
+                        (_spanish_mix_counts(text.splitlines(), targets)[0][source], rule.field)
+                        for rule in self.policy.sections if rule.content == "sung"
+                        and isinstance(text := gate_view.get(rule.field), str)
+                    ]
+                    if candidates and max(candidates)[0] > 0 and source != destination:
+                        replacements = {max(candidates)[1]: destination}
             if not replacements:
                 return False
             self._fields = {field: field for field in replacements}
             self._replacement_languages = replacements
             self._append = False
+        elif feedback.startswith("use English and Spanish only; remove Japanese or Chinese"):
+            affected = [
+                rule.field for rule in self.policy.sections if rule.content == "sung"
+                and isinstance(text := gate_view.get(rule.field), str)
+                and any(_JAPANESE_CHAR_RE.search(_sung_language_text(line)) for line in text.splitlines())
+            ]
+            if not affected:
+                return False
+            self.foreign_lines(draft, affected, "Japanese or Chinese", "English")
+            return True
         else:
             return False
         self._draft = dict(draft)
+        self.reason = f"Lyric language mix constraint violated: {feedback}"
         if target := _missing_chant_target(self.policy, gate_view):
             self._fields["chant"] = target
         return True
@@ -130,12 +199,25 @@ class LyricRepair:
                     f"- chant: Write one original, singable chant for {rule.label}, "
                     "grounded in the theme and story. Return just the words to sing on one line."
                 )
+            elif key == "intro_verse":
+                instruction = (
+                    "- intro_verse: Write only the missing sung opening lines, one per line. "
+                    f"They will follow [{self.policy.intro_verse_label}]. "
+                    "Do not repeat or replace the existing instrumental intro or add a header."
+                )
+                instructions.append(instruction)
             elif field in self._replacement_languages:
                 language = self._replacement_languages[field]
-                if language == "English/Japanese":
+                if language.startswith("foreign:") and rule.content == "instrumental":
                     instruction = (
-                        f"- {field}: Replace only Spanish sung lines with natural English lyrics. "
-                        "Keep all other English and Japanese lines, headers, pronunciation cues, "
+                        f"- {field}: Remove {self._foreign_source} text and keep only bracketed "
+                        "instrumental directions. Preserve the configured cues. Return the entire section."
+                    )
+                elif language.startswith("foreign:"):
+                    instruction = (
+                        f"- {field}: Replace only {self._foreign_source} sung lines with natural "
+                        f"{language.removeprefix('foreign:')} lyrics. "
+                        "Keep all other lyrics, headers, pronunciation cues, "
                         "vocal cues, and stage directions unchanged. Return the entire section."
                     )
                 else:
@@ -175,7 +257,7 @@ class LyricRepair:
             f"{field}: {draft.get(field, '')}" for field in dict.fromkeys(fields.values())
         )
         prompt = (
-            f"Repair only the requested parts of this song. Title: {self.concept.title}\n"
+            f"REVISION REQUIRED: Repair only the requested parts of this song. Title: {self.concept.title}\n"
             f"Theme: {self.concept.theme}\nStory: {self.concept.narrative_arc}\n{self.policy.style.guidance()}\n"
             f"Language policy: {self._language_guidance()} A requested section or line may use just one allowed language.\n"
             f"Existing sections:\n{context}\n\n"
@@ -215,15 +297,19 @@ class LyricRepair:
             return raw
         draft, fields, append = self._draft, self._fields, self._append
         partial = _normalize_lyric_payload(_parse_llm_json_payload(raw))
-        if set(self.policy.required_fields).issubset(partial):
-            self._draft = None
-            self._last_rejection = ""
-            return json.dumps(partial, ensure_ascii=False)
+        if "intro_verse" in fields and isinstance(partial.get("intro"), str):
+            label = self.policy.intro_verse_label
+            match = re.search(rf"\[{re.escape(label or '')}\]\s*(.+)", partial["intro"], re.IGNORECASE | re.DOTALL)
+            if label and match:
+                partial["intro_verse"] = match.group(1).strip()
         if partial.keys() - fields.keys():
-            raise ValueError(f"Unexpected repair keys; use only: {', '.join(fields)}")
+            allowed = {rule.field for rule in self.policy.sections} | fields.keys()
+            if partial.keys() - allowed:
+                raise ValueError(f"Unexpected repair keys; use only: {', '.join(fields)}")
+            partial = {key: value for key, value in partial.items() if key in fields}
         combined = "chant" in fields and len(fields) > 1
         if not partial or (not combined and partial.keys() != fields.keys()):
-            raise ValueError(f"Missing repair keys: {', '.join(key for key in fields if key not in partial)}")
+            raise ValueError(f"Missing required fields in repair: {', '.join(fields)}")
         updates: dict[str, str] = {}
         errors: list[str] = []
         for key, value in partial.items():
@@ -239,13 +325,22 @@ class LyricRepair:
         for key, field in fields.items():
             if key not in updates:
                 continue
-            if append or key == "chant":
+            if key == "intro_verse":
+                label = self.policy.intro_verse_label
+                if not label:
+                    raise ValueError("Intro verse repair requires an intro verse label")
+                text = re.sub(rf"^\s*\[{re.escape(label)}\]\s*", "", updates[key], flags=re.IGNORECASE)
+                existing = draft.get(field)
+                existing = re.sub(rf"\s*\[{re.escape(label)}\]\s*$", "", existing, flags=re.IGNORECASE) if isinstance(existing, str) else ""
+                draft[field] = f"{existing.rstrip()}\n[{label}]\n{text}" if existing else f"[{label}]\n{text}"
+            elif append or key == "chant":
                 existing = draft.get(field)
                 draft[field] = f"{existing.rstrip()}\n{updates[key]}" if isinstance(existing, str) else updates[key]
             else:
                 draft[field] = updates[key]
         self._draft = None
         self._last_rejection = ""
+        self.reason = ""
         return json.dumps(draft, ensure_ascii=False)
 
     def retry_rejected(self, reason: str) -> bool:

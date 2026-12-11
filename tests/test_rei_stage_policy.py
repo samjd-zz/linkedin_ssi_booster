@@ -11,8 +11,10 @@ import pytest
 
 from services.rei_toei import _loaders
 from services.rei_toei._lyric_prompts import build_lyric_prompts
+from services.rei_toei._lyric_repair import LyricRepair
 from services.rei_toei._models import Lyrics, ReiDomainKnowledge, SongConcept
 from services.rei_toei._song_structure import missing_required_sections, missing_sections_feedback
+from services.rei_toei._song_tidy import relocate_breakdown_lyrics
 from services.rei_toei._solo_options import build_solo_style_guidance
 from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
 from services.rei_toei._suno_blocks import _normalize_freeform_suno_reply
@@ -68,6 +70,77 @@ def _compose_profile_draft(domain: ReiDomainKnowledge, concept: SongConcept) -> 
     return compose_lyrics(concept, _loaders.load_rei_persona(), domain, ollama=ollama)
 
 
+def test_instrumental_breakdown_lyrics_move_to_sung_outro_before_validation(
+    domain: ReiDomainKnowledge, concept: SongConcept,
+) -> None:
+    _select(domain, "cyberpunk")
+    draft = dict(
+        _draft(), intro="[Dark Synth Pulse]\n[Intro Verse]\nThe room waits for dawn",
+        bridge="The window opens to the sky\nWe step into the light",
+        drop="[Distorted Bass Drop]\nThe air begins to dance",
+        solo="[Distorted Synth Solo]",
+        breakdown="[Glitch Breakdown]\n[Raw pulse, digital surge]\nNeural code, new curse\n"
+                  "[Legibility lost, risks high]\n[Audit fail, AI's key]\n[Soft synth swell]",
+    )
+    ollama = MagicMock()
+    ollama._chat.return_value = json.dumps(draft)
+
+    lyrics = compose_lyrics(concept, _loaders.load_rei_persona(), domain, ollama=ollama)
+    formatted = assemble_suno_prompt(concept, lyrics, domain).lyrics
+
+    assert ollama._chat.call_count == 1
+    assert "[Glitch Breakdown]" in formatted and "[Soft synth swell]" in formatted
+    breakdown = formatted.split("[Breakdown]", 1)[1].split("[Outro]", 1)[0]
+    for line in ("Raw pulse, digital surge", "Neural code, new curse",
+                 "Legibility lost, risks high", "Audit fail, AI's key"):
+        assert line not in breakdown
+        assert formatted.split("[Outro]", 1)[1].count(line) == 1
+        assert f"[{line}]" not in formatted
+
+
+def test_direct_assembly_also_moves_instrumental_breakdown_lyrics(
+    domain: ReiDomainKnowledge, concept: SongConcept,
+) -> None:
+    _select(domain, "cyberpunk")
+    lyrics = _compose_profile_draft(domain, concept)
+    lyrics.breakdown = "[Glitch Breakdown]\n[Legibility lost, risks high]"
+    original_outro = lyrics.outro
+
+    formatted = assemble_suno_prompt(concept, lyrics, domain).lyrics
+
+    assert "[Legibility lost, risks high]" not in formatted
+    assert "Legibility lost, risks high" in formatted.split("[Outro]", 1)[1]
+    assert lyrics.outro == original_outro
+
+
+def test_breakdown_moves_japanese_lyrics_with_their_romaji_cue(domain: ReiDomainKnowledge) -> None:
+    policy = _select(domain, "cyberpunk")
+    draft = {
+        "breakdown": "[Glitch Breakdown]\n[雨が窓をたたく]\n[ame ga mado o tataku]",
+        "outro": "The night fades",
+    }
+
+    relocate_breakdown_lyrics(draft, policy)
+
+    assert draft["breakdown"] == "[Glitch Breakdown]"
+    assert draft["outro"] == "雨が窓をたたく\n[ame ga mado o tataku]\nThe night fades"
+
+
+def test_foreign_language_repair_keeps_instrumental_section_unsung(
+    domain: ReiDomainKnowledge, concept: SongConcept,
+) -> None:
+    policy = _select(domain, "cyberpunk")
+    repair = LyricRepair(concept, policy)
+    repair.foreign_lines({"solo": "[脉冲加速，激活核心]"}, ["solo"], "Chinese", "Japanese")
+    ollama = MagicMock()
+
+    repair.request(ollama, "system", "prompt", "json")
+
+    prompt = ollama._chat.call_args.args[1]
+    assert "Remove Chinese text and keep only bracketed instrumental directions" in prompt
+    assert "with natural Japanese lyrics" not in prompt
+
+
 @pytest.mark.parametrize(
     "name", [
         "cyberpop", "cyberpunk", "acoustic", "rock", "psytrance", "shamanic_psytrance", "progressive_psytrance", "jungle_dnb",
@@ -90,12 +163,17 @@ def test_psytrance_profile_is_optional_and_uses_psychedelic_rock_cues(
     assert policy.required_fields == (
         "verse_1", "chorus", "verse_2", "bridge", "drop", "solo", "outro",
     )
-    assert policy.rule("intro").cues == ("Psychedelic Synth Rise",)
-    assert policy.rule("drop").content == "instrumental"
-    assert policy.rule("drop").cues == ("Psytrance Bass Drop",)
-    assert policy.rule("solo").cues == ("Psychedelic Guitar Solo",)
-    assert policy.rule("breakdown").content == "instrumental"
-    assert policy.rule("breakdown").required is False
+    intro = policy.rule("intro")
+    drop = policy.rule("drop")
+    solo = policy.rule("solo")
+    breakdown = policy.rule("breakdown")
+    assert intro is not None and drop is not None and solo is not None and breakdown is not None
+    assert intro.cues == ("Psychedelic Synth Rise",)
+    assert drop.content == "instrumental"
+    assert drop.cues == ("Psytrance Bass Drop",)
+    assert solo.cues == ("Psychedelic Guitar Solo",)
+    assert breakdown.content == "instrumental"
+    assert breakdown.required is False
     assert "Filter Sweep" in policy.prompt_guidance()
 
 
@@ -125,12 +203,16 @@ def test_progressive_psytrance_profile_uses_gradual_build_without_guitar_solo(
     assert policy.required_fields == (
         "verse_1", "chorus", "verse_2", "bridge", "drop", "outro",
     )
-    assert policy.rule("intro").required is False
-    assert policy.rule("intro").cues == ("Progressive Psytrance Intro",)
-    assert policy.rule("drop").content == "instrumental"
-    assert policy.rule("drop").cues == ("Progressive Psytrance Drop",)
-    assert policy.rule("breakdown").required is False
-    assert policy.rule("breakdown").cues == ("Progressive Breakdown",)
+    intro = policy.rule("intro")
+    drop = policy.rule("drop")
+    breakdown = policy.rule("breakdown")
+    assert intro is not None and drop is not None and breakdown is not None
+    assert intro.required is False
+    assert intro.cues == ("Progressive Psytrance Intro",)
+    assert drop.content == "instrumental"
+    assert drop.cues == ("Progressive Psytrance Drop",)
+    assert breakdown.required is False
+    assert breakdown.cues == ("Progressive Breakdown",)
     assert all(rule.field != "solo" for rule in policy.sections)
     assert "Long-Form Build" in policy.prompt_guidance()
 
@@ -184,12 +266,16 @@ def test_jungle_dnb_profile_has_breakbeat_drop_and_optional_breakdown(
     assert policy.required_fields == (
         "verse_1", "chorus", "verse_2", "bridge", "drop", "outro",
     )
-    assert policy.rule("intro").required is False
-    assert policy.rule("intro").cues == ("Jungle Breakbeat Intro",)
-    assert policy.rule("drop").content == "instrumental"
-    assert policy.rule("drop").cues == ("Jungle Breakbeat Drop",)
-    assert policy.rule("breakdown").content == "instrumental"
-    assert policy.rule("breakdown").required is False
+    intro = policy.rule("intro")
+    drop = policy.rule("drop")
+    breakdown = policy.rule("breakdown")
+    assert intro is not None and drop is not None and breakdown is not None
+    assert intro.required is False
+    assert intro.cues == ("Jungle Breakbeat Intro",)
+    assert drop.content == "instrumental"
+    assert drop.cues == ("Jungle Breakbeat Drop",)
+    assert breakdown.content == "instrumental"
+    assert breakdown.required is False
     assert "Amen Break Fill" in policy.prompt_guidance()
 
 

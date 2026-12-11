@@ -267,12 +267,13 @@ def test_console_generate_mode_retries_a_bad_language_mix(
     bad_song["verse_1"] = bad_song["verse_1"].replace(
         "Binary leaves of code, seeds of light", "信号が光る"
     )
-    model = _model([bad_song, _japanese_song()])
+    model = _model([bad_song, {"japanese": "データの種が咲く\n新たな光が生まれる"}])
 
     reply, _ = asyncio.run(rei.handle_rei_console("give me a song", model, []))
 
     assert model._chat.call_count == 3
     assert "Bilingual mix rejected on attempt 1" in caplog.text
+    assert model._chat.call_args.kwargs["format"]["required"] == ["japanese"]
     assert not _translation_calls(model)
     assert "信号が光る\n[shingou ga hikaru]" in reply
     model.client.chat.assert_not_called()
@@ -292,7 +293,7 @@ def test_console_generate_mode_stops_after_five_invalid_drafts(
     reply, _ = asyncio.run(rei.handle_rei_console("give me a song", model, []))
 
     assert model._chat.call_count == 6
-    assert "Bilingual lyric mix failed after 5 attempts" in caplog.text
+    assert "Bilingual lyric ratio constraint violated" in caplog.text
     assert "No song was generated" in caplog.text
     assert not _translation_calls(model)
     assert "Song generation failed" in reply

@@ -226,10 +226,43 @@ def test_unrepairable_draft_line_never_ships(domain: ReiDomainKnowledge) -> None
         return json.dumps({"line_0": "夢が光る"} if "Repair these English lines:" in user else invalid)
 
     model._chat.side_effect = respond
-    with pytest.raises(LyricCompositionError, match="after 5 attempts"):
+    with pytest.raises(LyricCompositionError, match="Could not repair"):
         compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
-    # Each of the five drafts gets two line-repair attempts before a fresh draft is requested.
-    assert model._chat.call_count == 15
+    assert model._chat.call_count == 3
+
+
+def test_draft_repair_retains_accepted_lines_and_retries_only_rejected(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    invalid = dict(_draft(), verse_1=_draft()["verse_1"] + "\n夜明けまで走る\nMi corazón vuelve a latir bajo la lluvia")
+    model = MagicMock()
+    model._chat.side_effect = [
+        json.dumps(invalid),
+        json.dumps({"line_0": "We run until the morning", "line_1": "夢が光る"}),
+        json.dumps({"line_1": "The rhythm brings us home"}),
+    ]
+
+    lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
+
+    assert model._chat.call_count == 3
+    assert model._chat.call_args_list[1].kwargs["format"]["required"] == ["line_0", "line_1"]
+    assert model._chat.call_args_list[2].kwargs["format"]["required"] == ["line_1"]
+    assert lyrics.verse_1 == _draft()["verse_1"] + "\nWe run until the morning\nThe rhythm brings us home"
+
+
+def test_direct_assembly_moves_breakdown_lyrics_before_patois_validation(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    draft = dict(_draft(), breakdown="[Half-Time Breakdown]\n[Raw pulse, digital surge]")
+    lyrics = Lyrics(evidence_ids=[], **draft)
+
+    formatted = assemble_suno_prompt(_concept(), lyrics, domain).lyrics
+
+    assert "[Raw pulse, digital surge]" not in formatted
+    assert "Raw pulse, digital surge" in formatted.split("[Outro]", 1)[1]
+    assert lyrics.breakdown == draft["breakdown"]
 
 
 @pytest.mark.parametrize("repaired,calls", [(True, 2), (False, 15)])

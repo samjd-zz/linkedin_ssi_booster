@@ -67,6 +67,10 @@ sections, a Chorus below the profile's sung-line minimum, and language/script fa
 trigger retries; warning logs give the reason and revision prompts identify
 what needs fixing. JSON repair is still attempted before regenerating.
 Repetition checks can also request a rewrite.
+Usable Japanese, Spanish, and trilingual drafts retain their existing sections
+while missing sections or language problems are repaired. Patois draft and
+revoicing retries request only the rejected lines; exhausted language repairs
+fail explicitly rather than regenerating the song.
 
 Intro placement instructions such as `immediately after the intro header`
 are rejected before bilingual hook translation, within the same five-attempt
