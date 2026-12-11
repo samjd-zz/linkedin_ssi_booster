@@ -783,7 +783,9 @@ targeted section, chant, and language repairs. English-first Japanese and Patois
 repairs remain in English before the separate translation or revoicing step.
 
 English/Spanish and trilingual drafts must have at least two distinct sung
-lines in each selected language and stay near their targets. The offline checks
+lines in each selected language and stay near their targets. Sung chants count
+toward language coverage and are checked for unexpected Japanese or Chinese
+script in English/Spanish mode. The offline checks
 skip ambiguous lines and cues and use a 20-percentage-point tolerance (or
 one line for very short songs). A failed draft is retried up to five total
 attempts; if none qualifies, no song is returned. Review the generated lyrics

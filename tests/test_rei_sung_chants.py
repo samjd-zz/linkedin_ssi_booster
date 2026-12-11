@@ -8,6 +8,7 @@ import pytest
 
 from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
 from services.rei_toei._lyric_repair import LyricRepair
+from services.rei_toei._lyric_mix import spanish_mix_feedback
 from services.rei_toei._models import ReiDomainKnowledge, SongConcept
 from services.rei_toei._song_tidy import tidy_song_sections
 from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
@@ -105,6 +106,74 @@ def test_spanish_bilingual_chant_survives_composition_and_assembly(
     assert "[Chant] Sana, sana" in result.lyrics.splitlines()
     assert "[Deep Bass Drop]" in result.lyrics
     assert "without parentheses" in ollama._chat.call_args.args[1]
+
+
+def test_spanish_sung_chants_count_toward_the_language_mix() -> None:
+    lines = [
+        "Rain taps against the window", "A candle waits inside the room",
+        "The puddles catch the sunlight", "She opens every curtain",
+        "The morning opens every door", "We carry daylight in our hands",
+        "Mi corazón vuelve a latir bajo la lluvia",
+        "[Chant] Abre la ventana para que entre la mañana",
+        "[Instrumental Build]", "[ame ga mado o tataku]",
+    ]
+    assert not spanish_mix_feedback(lines, {"English": 0.75, "Spanish": 0.25})
+
+
+def test_trilingual_mix_counts_japanese_and_spanish_chants() -> None:
+    lines = [
+        "Rain taps against the window", "A candle waits inside the room",
+        "The puddles catch the sunlight", "She opens every curtain",
+        "Mi corazón vuelve a latir bajo la lluvia",
+        "[Chant] Abre la ventana para que entre la mañana",
+        "雨が窓をたたく", "[Chant] 夜明けまで走り続ける",
+    ]
+    assert not spanish_mix_feedback(lines, {"English": 0.5, "Japanese": 0.25, "Spanish": 0.25})
+
+
+@pytest.mark.parametrize("chant", [
+    "[Chant] 雨が窓をたたく",
+    "[Chant] (雨が窓をたたく)",
+    "[Chant: 雨が窓をたたく]",
+])
+def test_spanish_song_retries_japanese_chants_and_rechecks_final_output(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch, chant: str,
+) -> None:
+    monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
+    monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "spanish")
+    monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
+    concept = SongConcept(
+        song_id="chant-language", title="Morning Window", theme="a room after rain",
+        mood="hopeful", bpm=138, genre_tags=[], narrative_arc="The room wakes",
+        evidence_ids=[], generated_at="2026-12-03",
+        lyric_language="bilingual", bilingual_language="spanish",
+    )
+    draft = {
+        "intro": "[Atmospheric Synths]",
+        "verse_1": f"Rain taps against the window\n{chant}\nA candle waits inside the room",
+        "pre_chorus": "The rising light is calling\nWe gather at the window",
+        "chorus": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
+        "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
+        "bridge": "The morning calls us home\nWe leave the night behind",
+        "drop": "[Deep Bass Drop]",
+        "outro": "The house is warm again",
+    }
+    fixed = dict(draft, verse_1=draft["verse_1"].replace(chant, "[Chant] Bring the people closer"))
+    ollama = MagicMock()
+    ollama._chat.side_effect = [json.dumps(draft), json.dumps(fixed)]
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
+    result = assemble_suno_prompt(concept, lyrics, domain)
+
+    assert ollama._chat.call_count == 2
+    assert "remove Japanese or Chinese script" in ollama._chat.call_args.args[1]
+    assert "雨が窓をたたく" not in result.lyrics
+    assert "Mi corazón vuelve a latir bajo la lluvia" in result.lyrics
+    assert "[Chant] Bring the people closer" in result.lyrics
+
+    lyrics.verse_1 = draft["verse_1"]
+    with pytest.raises(RuntimeError, match="remove Japanese or Chinese script"):
+        assemble_suno_prompt(concept, lyrics, domain)
 
 
 def test_freeform_song_preserves_tagged_chant(policy: StagePolicy) -> None:

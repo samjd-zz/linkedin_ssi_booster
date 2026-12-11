@@ -57,10 +57,9 @@ def _spanish_mix_counts(
     counts = dict.fromkeys(targets, 0)
     distinct: dict[str, set[str]] = {language: set() for language in targets}
     for raw_line in sung_lines:
-        line = raw_line.strip()
-        if not line or line.startswith(("[", "(", "\uff08")) or _is_stage_cue_phrase(line):
+        line = _sung_language_text(raw_line)
+        if not line or _is_stage_cue_phrase(line):
             continue
-        line = _LYRIC_ANNOTATION_RE.sub("", line).strip()
         signature = re.sub(r"[\W_]+", " ", line).strip().casefold()
         if _JAPANESE_CHAR_RE.search(line):
             if "Japanese" not in targets:
