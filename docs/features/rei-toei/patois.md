@@ -58,7 +58,12 @@ rejected line is repaired in place instead of discarding the draft:
 
 1. **Layout, no model call.** Parentheses are unwrapped into sung words, approved
    cues inside a sung line move to their own line, inline section labels such
-   as `[Chorus] REBUILD!` keep only the words, and unknown bracketed cues are
+   as `[Chorus] REBUILD!` keep only the words. Recognizable malformed chants such
+   as `[Chant Fourteen years]` become `[Chant] Fourteen years`, preserving the
+   sung words. Chants misplaced in instrumental sections move to the next sung
+   section (or the nearest preceding one), retaining configured instrumental cues.
+   This chant repair also runs before final assembly, without mutating its input
+   or requesting another model response. Other unknown bracketed cues are
    dropped because Suno would not sing them. An instrumental section emptied by
    this step gets its configured cue, such as `[Jungle Breakbeat Drop]`.
 2. **Language and copied lines, targeted rewrite.** Lines that still fail

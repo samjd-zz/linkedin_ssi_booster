@@ -27,7 +27,7 @@ _CHANT_CUE = r"\[[ \t]*chant[ \t]*\]"
 _CHANT_LEAD_RE = re.compile(_CHANT_CUE + r"[ \t]*$", re.IGNORECASE)
 _BARE_CHANT_RE = re.compile(r"^[ \t]*chant[ \t]*$", re.IGNORECASE | re.MULTILINE)
 _CHANT_WORDS_RE = re.compile(
-    r"\[[ \t]*chant[ \t]*:[ \t]*(?P<words>[^\[\]\r\n]+?)[ \t]*\]"
+    r"\[[ \t]*chant(?:[ \t]*:[ \t]*|[ \t]+)(?P<words>[^\[\]\r\n]+?)[ \t]*\]"
     r"|[(（][ \t]*chant[ \t]*:[ \t]*(?P<pwords>[^()（）\[\]\r\n]+?)[ \t]*[)）]",
     re.IGNORECASE,
 )

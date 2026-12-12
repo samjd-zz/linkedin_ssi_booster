@@ -49,7 +49,7 @@ from services.rei_toei._models import (
     SunoPrompt,
 )
 from services.rei_toei._patois import (
-    apply_patois_lines, format_patois_song, patois_music_guidance, repair_patois_draft, validate_patois_text,
+    apply_patois_lines, format_patois_song, patois_music_guidance, repair_patois_draft, repair_patois_lyrics, validate_patois_text,
 )
 from services.rei_toei._song_structure import (
     borrowed_lines,
@@ -424,6 +424,7 @@ def assemble_suno_prompt(
         concept.lyric_language, concept.bilingual_language, stage_policy.name,
     )
     if patois_probability is not None:
+        lyrics = repair_patois_lyrics(lyrics, stage_policy)
         validate_patois_text(concept.title, stage_policy)
         for rule in stage_policy.sections:
             validate_patois_text(getattr(lyrics, rule.field) or "", stage_policy)
@@ -448,7 +449,6 @@ def assemble_suno_prompt(
 
     tempo = fit_style_tempo(concept, formatted_lyrics, domain_knowledge, stage_policy.style)
 
-    # Build richer Suno tags string (genre, BPM, delivery, texture, production hints)
     suno_tags = _build_rich_suno_tags(
         concept, domain_knowledge, template_key, delivery=tempo.delivery, style=stage_policy.style
     )

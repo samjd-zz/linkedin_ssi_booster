@@ -8,14 +8,16 @@ import random
 import re
 import unicodedata
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from services._language_detection import detect_spanish
 from services.rei_toei._lyric_checks import chorus_line_deficit
-from services.rei_toei._models import LyricCompositionError, ReiDomainKnowledge, SongConcept
+from services.rei_toei._models import Lyrics, LyricCompositionError, ReiDomainKnowledge, SongConcept
 from services.rei_toei._song_structure import _is_repeat, borrowed_lines, sung_line_signatures
 from services.rei_toei._stage_policy import StagePolicy
 from services.rei_toei._suno_json import _has_prompt_schema_leakage, _parse_llm_json_payload
+from services.rei_toei._suno_lyric_cues import _normalize_sung_chants
 
 if TYPE_CHECKING:
     from services.ollama_service import OllamaService
@@ -166,6 +168,47 @@ def _rewrite_lines(
     return errors
 
 
+def repair_patois_chants(payload: dict[str, Any], policy: StagePolicy) -> None:
+    """Normalize chant words locally and keep them out of instrumental sections."""
+    for rule in policy.sections:
+        text = payload.get(rule.field)
+        if not isinstance(text, str):
+            continue
+        normalized = _normalize_sung_chants(text)
+        if normalized != text:
+            logger.info("Repaired Patois chant layout in %s without a model call.", rule.field)
+        payload[rule.field] = normalized
+        if rule.content != "instrumental":
+            continue
+        chants, kept = [], []
+        for line in normalized.splitlines():
+            if _CHANT_RE.match(line.strip()) and _CHANT_RE.sub("", line.strip()).strip():
+                chants.append(line.strip())
+            else:
+                kept.append(line)
+        if not chants:
+            continue
+        index = policy.sections.index(rule)
+        candidates = (*policy.sections[index + 1:], *reversed(policy.sections[:index]))
+        target = next((item.field for item in candidates if item.content == "sung"), None)
+        if target is None:
+            raise ValueError(f"Cannot move {rule.field} chants: profile has no sung section")
+        existing = payload.get(target)
+        payload[target] = "\n".join([*chants, existing] if isinstance(existing, str) and existing else chants)
+        body = "\n".join(kept)
+        payload[rule.field] = "\n".join([
+            *kept, *(f"[{cue}]" for cue in rule.cues if f"[{cue}]".casefold() not in body.casefold()),
+        ])
+        logger.warning("Moved %d sung chant(s) from instrumental %s to %s.", len(chants), rule.field, target)
+
+
+def repair_patois_lyrics(lyrics: Lyrics, policy: StagePolicy) -> Lyrics:
+    """Repair final chant layout without mutating the caller's lyrics."""
+    payload = {rule.field: getattr(lyrics, rule.field) for rule in policy.sections}
+    repair_patois_chants(payload, policy)
+    return replace(lyrics, **payload)
+
+
 def repair_patois_draft(
     payload: dict[str, Any], policy: StagePolicy, ollama: OllamaService, concept: SongConcept,
 ) -> None:
@@ -176,6 +219,7 @@ def repair_patois_draft(
     profile's allowance, are sent back for an English rewrite. Raises
     ``LyricCompositionError`` when a language line remains unrepairable.
     """
+    repair_patois_chants(payload, policy)
     slots: dict[str, tuple[str, int, str, str, str | None]] = {}
     requested: dict[str, dict[str, str]] = {}
     fixed = 0
