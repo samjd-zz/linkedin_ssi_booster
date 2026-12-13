@@ -1,8 +1,16 @@
 """Parse LLM JSON payloads and normalise serialized lyric sections."""
 
 import json
+import logging
 import re
 from typing import Any, cast, Dict, List, Optional
+
+logger = logging.getLogger(__name__)
+_LYRIC_METADATA_RE = re.compile(
+    r"^[ \t]*(?:mood:[ \t]*[\w-]+|bpm:[ \t]*\d+(?:\.\d+)?(?:[ \t]*bpm)?"
+    r"|genre[ \t]+tags:[ \t]*[^\r\n]+)[ \t]*$",
+    re.IGNORECASE,
+)
 
 _INTRO_HEADER_INSTRUCTION_RE = re.compile(
     r"\b(?:immediately|directly|right)\s+after\s+(?:the\s+)?"
@@ -233,6 +241,15 @@ def _normalize_serialized_lyric_text(value: str) -> str:
     return "\n".join(cleaned_lines).strip()
 
 
+def strip_lyric_metadata(text: str) -> str:
+    """Remove standalone concept metadata copied into lyrics, preserving sung lines."""
+    lines = text.splitlines()
+    kept = [line for line in lines if not _LYRIC_METADATA_RE.fullmatch(line)]
+    if len(kept) != len(lines):
+        logger.warning("Removed %d copied concept metadata line(s) from lyrics.", len(lines) - len(kept))
+    return "\n".join(kept)
+
+
 def _normalize_lyric_payload(section_payload: Dict[str, Any]) -> Dict[str, Any]:
     """Normalize string fields and dictionary keys (lowercasing and key aliases)."""
     key_aliases = {
@@ -250,7 +267,7 @@ def _normalize_lyric_payload(section_payload: Dict[str, Any]) -> Dict[str, Any]:
         clean_key = str(key).strip().lower().replace(" ", "_")
         clean_key = key_aliases.get(clean_key, clean_key)
         normalized[clean_key] = (
-            _normalize_serialized_lyric_text(value) if isinstance(value, str) else value
+            strip_lyric_metadata(_normalize_serialized_lyric_text(value)) if isinstance(value, str) else value
         )
     return normalized
 

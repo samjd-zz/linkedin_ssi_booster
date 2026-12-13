@@ -66,6 +66,9 @@ rejected line is repaired in place instead of discarding the draft:
    or requesting another model response. Other unknown bracketed cues are
    dropped because Suno would not sing them. An instrumental section emptied by
    this step gets its configured cue, such as `[Jungle Breakbeat Drop]`.
+   Standalone copied `Mood:`, numeric `BPM:`, and `Genre tags:` lines are removed
+   before sung lines are counted or selected for revoicing; these remain in the
+   separate Suno style information rather than the lyrics.
 2. **Language and copied lines, targeted rewrite.** Lines that still fail
    (non-Latin script, Romaji or detected Spanish) are sent to the local LLM as
    individual line IDs for an English rewrite. When a draft copies more lines

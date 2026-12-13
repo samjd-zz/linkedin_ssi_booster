@@ -21,7 +21,7 @@ from services.rei_toei._suno_cleanup import (
     tidy_vocalization_cues,
     unbracket_romaji_glosses,
 )
-from services.rei_toei._suno_json import _normalize_serialized_lyric_text
+from services.rei_toei._suno_json import _normalize_serialized_lyric_text, strip_lyric_metadata
 from services.rei_toei._suno_quality import bracket_solo_directions, ensure_suno_quality
 from services.rei_toei._suno_quality import remove_required_cues, normalize_profile_cues
 from services.rei_toei._stage_policy import FIELD_LABELS, StagePolicy, load_stage_policy
@@ -51,7 +51,7 @@ def _append_normalized_section(
     allow_romaji: bool = True,
 ) -> str:
     """Normalize and append a Suno lyric section when it has content."""
-    text = _strip_intro_header_instructions(_normalize_serialized_lyric_text(text or ""))
+    text = _strip_intro_header_instructions(strip_lyric_metadata(_normalize_serialized_lyric_text(text or "")))
     # Emoji go first so Romaji cues generated below never copy them.
     text = split_inline_stage_cues(
         bracket_parenthetical_direction_cues(

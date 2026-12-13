@@ -16,7 +16,7 @@ from services.rei_toei._lyric_checks import chorus_line_deficit
 from services.rei_toei._models import Lyrics, LyricCompositionError, ReiDomainKnowledge, SongConcept
 from services.rei_toei._song_structure import _is_repeat, borrowed_lines, sung_line_signatures
 from services.rei_toei._stage_policy import StagePolicy
-from services.rei_toei._suno_json import _has_prompt_schema_leakage, _parse_llm_json_payload
+from services.rei_toei._suno_json import _has_prompt_schema_leakage, _parse_llm_json_payload, strip_lyric_metadata
 from services.rei_toei._suno_lyric_cues import _normalize_sung_chants
 
 if TYPE_CHECKING:
@@ -118,6 +118,8 @@ def _bare_line(value: Any, original: str, copy_error: str) -> str:
     value = value.strip()
     if len(value.splitlines()) != 1 or any(char in value for char in "[]{}"):
         raise ValueError("Every replacement must be one bare sung line, not tags or JSON")
+    if not strip_lyric_metadata(value):
+        raise ValueError("Replace the line with sung lyrics, not song metadata")
     if value.casefold() == original.casefold():
         raise ValueError(copy_error)
     return value

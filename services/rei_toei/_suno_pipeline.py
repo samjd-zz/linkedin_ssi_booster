@@ -60,7 +60,7 @@ from services.rei_toei._song_structure import (
     verse_two_repeats_verse_one,
 )
 from services.rei_toei._style_policy import apply_song_style, fit_style_tempo, style_template_key
-from services.rei_toei._song_tidy import relocate_breakdown_lyrics, relocated_breakdown_lyrics, tidy_song_sections
+from services.rei_toei._song_tidy import clean_lyrics_metadata, relocate_breakdown_lyrics, relocated_breakdown_lyrics, tidy_song_sections
 from services.rei_toei._stage_policy import load_stage_policy
 from services.rei_toei._suno_blocks import (
     _append_normalized_section as _append_normalized_section,
@@ -419,7 +419,7 @@ def assemble_suno_prompt(
     logger.info(f"Assembling Suno prompt for: '{concept.title}'")
 
     stage_policy = load_stage_policy(domain_knowledge.lyrical_structure)
-    lyrics = relocated_breakdown_lyrics(lyrics, stage_policy)
+    lyrics = relocated_breakdown_lyrics(clean_lyrics_metadata(lyrics, stage_policy), stage_policy)
     patois_probability = None if concept.bilingual_language != "patois" else ReiToeiConfig().patois_probability_for(
         concept.lyric_language, concept.bilingual_language, stage_policy.name,
     )

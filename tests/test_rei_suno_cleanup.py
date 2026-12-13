@@ -13,8 +13,22 @@ from services.rei_toei._suno_cleanup import (
     tag_instrument_cues,
 )
 from services.rei_toei._suno_pipeline import _append_normalized_section
-from services.rei_toei._suno_json import _has_prompt_schema_leakage
+from services.rei_toei._suno_json import _has_prompt_schema_leakage, strip_lyric_metadata
 from services.rei_toei._suno_sections import _normalize_suno_section
+
+
+def test_copied_metadata_is_removed_without_deleting_neighboring_lyrics() -> None:
+    source = (
+        "Mood: playful_technical\nA mood: electric and alive\n"
+        "BPM: 172\nMy heart beats 172 BPM\n"
+        "Genre tags: jungle, drum and bass\nThe genre bends beneath our feet"
+    )
+    expected = (
+        "A mood: electric and alive\nMy heart beats 172 BPM\n"
+        "The genre bends beneath our feet"
+    )
+    assert strip_lyric_metadata(source) == expected
+    assert _append_normalized_section([], source, "Outro", allow_romaji=False) == f"[Outro]\n{expected}"
 
 
 @pytest.mark.parametrize(

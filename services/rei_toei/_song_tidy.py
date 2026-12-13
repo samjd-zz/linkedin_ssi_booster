@@ -24,6 +24,7 @@ from services.rei_toei._suno_cleanup import (
     tag_instrument_cues,
 )
 from services.rei_toei._suno_lyric_cues import _is_chant_cue_lead, is_production_direction
+from services.rei_toei._suno_json import strip_lyric_metadata
 from services.rei_toei._suno_quality import bracket_solo_directions, normalize_profile_cues
 from services.rei_toei._stage_policy import FIELD_LABELS, StagePolicy, load_stage_policy
 
@@ -39,6 +40,15 @@ SUNG_LYRIC_FIELDS = frozenset({
     "breakdown", "outro",
 })
 logger = logging.getLogger(__name__)
+
+
+def clean_lyrics_metadata(lyrics: Lyrics, policy: StagePolicy) -> Lyrics:
+    """Clean enabled lyric fields without changing the caller's object."""
+    fields = {rule.field: getattr(lyrics, rule.field) for rule in policy.sections}
+    return replace(lyrics, **{
+        field: strip_lyric_metadata(text) if isinstance(text, str) else text
+        for field, text in fields.items()
+    })
 
 
 def relocate_breakdown_lyrics(payload: Dict[str, Any], policy: StagePolicy) -> None:
