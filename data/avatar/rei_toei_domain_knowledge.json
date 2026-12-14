@@ -329,7 +329,7 @@
       ]
     },
     "progressive_psytrance": {
-      "tempo": "Progressive psytrance, typically 128-138 BPM",
+      "tempo": "Progressive psytrance, typically 138-145 BPM",
       "kick": "Steady four-on-the-floor kick with a rounded transient and controlled low end",
       "bass": "Smooth rolling offbeat bassline with breathing room between kick and bass",
       "synths": {
@@ -338,7 +338,7 @@
         "processing": "Use measured filter movement, delay and layered automation rather than constant distortion"
       },
       "percussion": "Consistent dance pulse with restrained fills and gradual rhythmic additions",
-      "arrangement": "Use long transitions, gradual layering and an atmospheric breakdown before a controlled melodic peak",
+      "arrangement": "Develop an extended intro, gradual layering and an atmospheric breakdown before a controlled melodic peak, followed by an evolving instrumental passage and a long fade",
       "mix": "Keep the kick and bass clear and even; build width and intensity through layers instead of abrupt drops",
       "genre_aliases": [
         "progressive psytrance",
@@ -519,7 +519,7 @@
   },
   "lyrical_structure": {
     "stage_cues": {
-      "active_profile": "jungle_dnb",
+      "active_profile": "progressive_psytrance",
       "profiles": {
         "cyberpop": {
           "style": {
@@ -670,25 +670,26 @@
         "progressive_psytrance": {
           "style": {
             "genre_tags": ["progressive psytrance"], "template": "progressive_psytrance_template",
-            "bpm": {"min": 128, "max": 138, "default": 134},
-            "arrangement": "Long transitions, rolling offbeat bass and gradual layered melodic builds", "energy": "smooth progressive psychedelic groove",
+            "bpm": {"min": 138, "max": 145, "default": 140},
+            "arrangement": "Extended progressive psytrance journey with rolling offbeat bass, evolving arpeggios, acid accents, swirling psychedelic effects and gradual layered builds. Develop the instrumental intro over multiple phrases, then let the atmospheric breakdown rise gradually before the drop. After the peak, allow an extended instrumental synth passage and a long outro fade. Give sung lines and language changes room to breathe; lengthen the arrangement through evolving instrumental passages rather than filler lyrics", "energy": "smooth progressive psychedelic groove",
             "dense_delivery": "flowing rhythmic trance vocal phrasing", "sparse_delivery": "spacious atmospheric melodic hooks",
-            "density": {"base_bpm": 134},
+            "density": {"base_bpm": 140},
             "quality": {"min_chorus_lines": 2, "min_bridge_lines": 2, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": false, "remove_bridge_echoes": true}
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Long-Form Build", "Gradual Filter Rise", "Layered Arpeggio", "Extended Transition"],
+          "optional_cues": ["Long-Form Build", "Gradual Filter Rise", "Layered Arpeggio", "Extended Transition", "Acid Synth Motif", "Swirling Psychedelic Effects"],
           "sections": {
-            "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Progressive Psytrance Intro"]},
+            "intro": {"label": "Intro", "required": true, "content": "instrumental", "cues": ["Progressive Psytrance Intro", "Extended Instrumental Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
             "pre_chorus": {"label": "Pre-Chorus", "required": false, "content": "sung", "cues": []},
             "chorus": {"label": "Chorus", "required": true, "content": "sung", "cues": []},
             "verse_2": {"label": "Verse 2", "required": true, "content": "sung", "cues": []},
             "bridge": {"label": "Bridge", "required": true, "content": "sung", "cues": []},
+            "breakdown": {"label": "Breakdown", "required": true, "content": "instrumental", "cues": ["Progressive Breakdown", "Gradual Filter Rise"]},
             "drop": {"label": "Drop", "required": true, "content": "instrumental", "cues": ["Progressive Psytrance Drop"]},
-            "breakdown": {"label": "Breakdown", "required": false, "content": "instrumental", "cues": ["Progressive Breakdown"]},
-            "outro": {"label": "Outro", "required": true, "content": "sung", "cues": []}
+            "solo": {"label": "Solo", "required": true, "content": "instrumental", "cues": ["Evolving Synth Passage", "Extended Instrumental Passage"]},
+            "outro": {"label": "Outro", "required": true, "content": "sung", "cues": ["Long Fade Out"]}
           }
         },
         "jungle_dnb": {

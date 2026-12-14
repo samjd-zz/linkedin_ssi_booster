@@ -201,19 +201,21 @@ def test_progressive_psytrance_profile_uses_gradual_build_without_guitar_solo(
     policy = _select(domain, "progressive_psytrance")
 
     assert policy.required_fields == (
-        "verse_1", "chorus", "verse_2", "bridge", "drop", "outro",
+        "intro", "verse_1", "chorus", "verse_2", "bridge", "breakdown", "drop", "solo", "outro",
     )
     intro = policy.rule("intro")
     drop = policy.rule("drop")
     breakdown = policy.rule("breakdown")
     assert intro is not None and drop is not None and breakdown is not None
-    assert intro.required is False
-    assert intro.cues == ("Progressive Psytrance Intro",)
+    assert intro.required is True
+    assert intro.cues == ("Progressive Psytrance Intro", "Extended Instrumental Intro")
     assert drop.content == "instrumental"
     assert drop.cues == ("Progressive Psytrance Drop",)
-    assert breakdown.required is False
-    assert breakdown.cues == ("Progressive Breakdown",)
-    assert all(rule.field != "solo" for rule in policy.sections)
+    assert breakdown.required is True
+    assert breakdown.cues == ("Progressive Breakdown", "Gradual Filter Rise")
+    solo = policy.rule("solo")
+    assert solo is not None and solo.content == "instrumental"
+    assert solo.cues == ("Evolving Synth Passage", "Extended Instrumental Passage")
     assert "Long-Form Build" in policy.prompt_guidance()
 
 
@@ -226,13 +228,16 @@ def test_progressive_psytrance_profile_formats_progressive_cues(
         verse_2="The pulse unfolds", bridge="The layers rise",
         evidence_ids=[], intro="[Progressive Psytrance Intro]",
         drop="[Progressive Psytrance Drop]", breakdown="[Progressive Breakdown]",
-        outro="The dawn arrives",
+        solo="[Evolving Synth Passage]", outro="The dawn arrives",
     )
 
     result = assemble_suno_prompt(concept, lyrics, domain)
 
-    for cue in ("Progressive Psytrance Intro", "Progressive Psytrance Drop", "Progressive Breakdown"):
+    for cue in ("Progressive Psytrance Intro", "Extended Instrumental Intro", "Progressive Psytrance Drop",
+                "Progressive Breakdown", "Gradual Filter Rise", "Evolving Synth Passage",
+                "Extended Instrumental Passage", "Long Fade Out"):
         assert result.lyrics.count(f"[{cue}]") == 1
+    assert result.lyrics.index("[Breakdown]") < result.lyrics.index("[Drop]") < result.lyrics.index("[Solo]")
     assert result.metadata["stage_cue_profile"] == "progressive_psytrance"
 
 

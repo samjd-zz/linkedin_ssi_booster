@@ -59,13 +59,14 @@ also confirms that `app` requires successful Argos initialization.
 ### Summary Metrics
 
 The latest offline full-suite run used the current local configuration; the two live Buffer tests were deselected. Historical and focused runs are listed separately.
-Current collection: 2,247 tests (2,245 selected with the two live Buffer tests deselected).
-The latest metadata fix passed 266 focused Patois, lyric cleanup, quality,
-retry and stage-policy tests; the full suite has not been rerun for this fix.
+Current collection: 2,250 tests (2,248 selected with the two live Buffer tests deselected).
+The latest progressive psytrance change passed 181 focused stage-policy, style,
+required-section and multilingual repair tests; the full suite has not been rerun.
 
 | Collected | Passed | Skipped | Failed | Deselected | Source Coverage | Status |
 | --------- | ------ | ------- | ------ | ---------- | --------------- | ------ |
 | **2231** | **2229** | **0** | **0** | **2** | Not measured | Latest offline full-suite run, before packed-Breakdown regressions |
+| **181** | **181** | **0** | **0** | **0** | Not measured | Extended progressive psytrance, stage and multilingual repair regressions |
 | **266** | **266** | **0** | **0** | **0** | Not measured | Lyric metadata cleanup, Patois revoicing, lyric retries and assembly |
 | **186** | **186** | **0** | **0** | **0** | Not measured | Patois chant recovery, revoicing, stage-policy, layout and quality regressions |
 | **130** | **130** | **0** | **0** | **0** | Not measured | Breakdown preservation, layout, stage-policy and Patois regressions |
@@ -80,6 +81,7 @@ retry and stage-policy tests; the full suite has not been rerun for this fix.
 
 - **Prior Full-Suite Run:** December 10, 2026 (local time). Five new lyric regressions passed on December 8; the same cases failed with original HEAD source.
 - **Extended shamanic pacing (December 7):** 99 focused cases passed across `tests/test_rei_style_policy.py`, `tests/test_rei_required_sections.py`, and `tests/test_rei_suno_best_practices.py`. Coverage includes multilingual pacing prompts/repairs, extended-mix tags, Pre-Chorus and Build-Up ordering, and empty/header-only section rejection. Required-section and stage-policy tests now select cyberpop where their expectations depend on it. Audio duration is not covered by offline tests.
+- **Extended progressive psytrance:** Three cases in `tests/test_rei_progressive_psytrance.py` cover initial tempo clamping, restoration of omitted instrumental sections without another model call, ordered cues, retained lyrics and multilingual pacing guidance. Stage-policy cases also check the extended cues and pre-drop breakdown. Offline tests do not verify rendered audio duration.
 - **Rei lyric languages:** Tests cover configured English, Japanese, bilingual and trilingual modes through concept generation, draft guidance and targeted repair prompts, including English-first Japanese and Patois. Regressions cover missing intro verses without losing instrumental cues, Japanese and Spanish language leakage, Japanese and Spanish ratio repairs, malformed repair replies, preserving unrelated sections returned by the model, and explicit failure after exhausted repairs. Sung chants count toward language coverage. Detection is heuristic and does not guarantee language purity.
 - **Patois jungle music:** `tests/test_rei_patois.py` covers scoped selection, line allocation including chants, an English-only draft prompt, invalid probabilities, in-place layout and line repairs, preserving accepted line rewrites while retrying rejected IDs, explicit failure when language repair is exhausted, revoicing, unchanged trilingual targets, Japanese-path bypass, tempo, formatting, offline CLI saving and console generation. Nine cases in `tests/test_rei_patois_chants.py` preserve malformed chant words, move instrumental chants, verify composition with and without revoicing needs no extra repair model calls, and repair direct assembly without mutating input or accepting unknown cues.
 - **Copied concept metadata:** Four new cases cover removing standalone mood, numeric BPM and genre-tag prompt lines from lyric sections before Patois revoicing and direct assembly; preserving nearby sung lyrics and separate Suno tags; and retrying a metadata-only revoicing response.

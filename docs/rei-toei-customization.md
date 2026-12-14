@@ -245,7 +245,7 @@ Optional `psytrance`, `shamanic_psytrance`, `progressive_psytrance`, and `jungle
 
 `shamanic_psytrance` now favors extended mixes: a required sung Pre-Chorus, a gradual instrumental Build-Up immediately before the Drop, extended instrumental Intro and Solo passages, and a long Outro fade. The existing `breakdown` field renders as `[Build-Up]`. Its arrangement guidance gives bilingual phrases breathing room instead of rushing short fragments; Suno still determines the actual duration.
 
-`progressive_psytrance` favors 128-138 BPM, rolling offbeat bass and gradual layered builds, unlike the faster guitar-led psytrance profile. `psychedelic_rock` adds fuzz guitar and spacious arrangements; `progressive_rock` adds evolving motifs, meter changes and long-form sections. Each has a separate template and optional stage profile.
+`progressive_psytrance` starts at 138-145 BPM (140 default) with rolling offbeat bass, gradual layered builds, an extended instrumental intro, a pre-drop breakdown and an evolving synth passage. Lyric-density fitting can raise the final tempo. The cues encourage a longer arrangement but do not guarantee its duration. `psychedelic_rock` adds fuzz guitar and spacious arrangements; `progressive_rock` adds evolving motifs, meter changes and long-form sections. Each has a separate template and optional stage profile.
 
 ```json
 "genre_production_techniques": {

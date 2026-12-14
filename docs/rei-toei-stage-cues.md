@@ -76,7 +76,7 @@ The default remains `cyberpop`.
 | `rock` | Verse 1, Chorus, Verse 2, Bridge, Solo, Outro | Optional `[Intro]` with `[Guitar Riff]`; mandatory `[Guitar Solo]`; no Drop or forced primer |
 | `psytrance` | Verse 1, Chorus, Verse 2, Bridge, Drop, Solo, Outro | Optional `[Intro]` with `[Psychedelic Synth Rise]`; instrumental `[Psytrance Bass Drop]` and `[Psychedelic Guitar Solo]`; optional `[Psychedelic Breakdown]` |
 | `shamanic_psytrance` | Intro, Verse 1, Pre-Chorus, Chorus, Verse 2, Bridge, Build-Up, Drop, Solo, Outro | Extended tribal psytrance/cyberpop journey; spacious bilingual chants, extended instrumental Intro and synth Solo, gradual instrumental Build-Up before `[Deep Bass Drop]`, long Outro fade |
-| `progressive_psytrance` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | Optional `[Progressive Psytrance Intro]`; instrumental `[Progressive Psytrance Drop]`; optional `[Progressive Breakdown]`; gradual builds and transitions, no forced guitar solo |
+| `progressive_psytrance` | Intro, Verse 1, Chorus, Verse 2, Bridge, Breakdown, Drop, Solo, Outro | Extended instrumental intro, gradual pre-drop breakdown, evolving synth passage and long fade; optional sung Pre-Chorus; no forced guitar solo |
 | `jungle_dnb` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | Optional `[Jungle Breakbeat Intro]`; instrumental `[Jungle Breakbeat Drop]`; optional `[Half-Time Breakdown]`; optional Amen break and Reese bass cues |
 | `psychedelic_rock` | Verse 1, Chorus, Verse 2, Bridge, Solo, Outro | Optional `[Psychedelic Guitar Intro]`; mandatory `[Psychedelic Guitar Solo]`; optional `[Psychedelic Breakdown]` |
 | `progressive_rock` | Verse 1, Chorus, Verse 2, Bridge, Solo, Outro | Optional `[Progressive Instrumental Intro]`; mandatory `[Progressive Instrumental Solo]`; optional `[Metric Shift Breakdown]` and meter-change cues |
@@ -88,9 +88,10 @@ Shipped profiles include musical `style` settings as well as stage cues. The
 selected profile's genre tags are authoritative: model-generated genre tags
 are ignored, so a draft's breakbeat or acid ideas cannot change the song's
 style tags.
-For the shamanic profile, required instrumental-only sections omitted by the
-model are populated from their configured cues when available. Missing sung
-sections still require model-generated lyrics. If a multilingual draft lacks
+For the shamanic and progressive psytrance profiles, required instrumental-only
+sections omitted by the model are populated from their configured cues when
+available. Missing sung sections still require model-generated lyrics.
+If a shamanic multilingual draft lacks
 both Spanish lines and a chant, Rei asks for both in one repair. A reply
 containing only usable Spanish lines or only a usable chant keeps that part;
 the next request asks for what is still missing. A malformed reply gets a
@@ -116,6 +117,13 @@ and Solo passages develop over multiple phrases, with a long Outro fade.
 Arrangement guidance asks for full bilingual phrases, rests between language
 changes, and musical development rather than filler lyrics. These are pacing
 instructions, not an exact-duration guarantee or a change to other profiles.
+
+The progressive psytrance profile similarly asks for an extended instrumental
+intro, gradual atmospheric Breakdown before the Drop, an evolving synth Solo
+after it, and a long Outro fade. Its Pre-Chorus remains optional. The style
+targets an initial 138–145 BPM (140 BPM default); lyric-density fitting may raise
+the finished tempo. These cues and arrangement guidance encourage development,
+but Suno determines the rendered duration and may interpret cues differently.
 
 Final Suno style tags use a **220-character budget**, not an API-limit claim.
 BPM and fitted vocal delivery come first, followed by the selected template's

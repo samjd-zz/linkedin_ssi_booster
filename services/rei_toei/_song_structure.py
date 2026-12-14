@@ -122,13 +122,13 @@ def missing_required_sections(
 def prepare_required_sections(
     payload: Dict[str, Any], policy: StagePolicy,
 ) -> tuple[Dict[str, Any], List[str]]:
-    """Evaluate the tidied draft and restore configured shamanic instrumental cues."""
+    """Evaluate the tidied draft and restore configured extended-mix instrumental cues."""
     from services.rei_toei._song_tidy import tidy_song_sections
 
     gate_view = dict(payload)
     tidy_song_sections(gate_view, policy)
     missing = missing_required_sections(gate_view, policy)
-    if policy.name == "shamanic_psytrance":
+    if policy.name in {"shamanic_psytrance", "progressive_psytrance"}:
         for field in missing:
             rule = policy.rule(field)
             if rule and rule.content == "instrumental" and rule.cues:
