@@ -765,6 +765,24 @@ yt-vid-data/
 
 ## Rei Toei Music Generation
 
+### `REI_TOEI_LOG_PROMPTS`
+
+Set to `true` to append the full system and user instructions and requested
+output format for Rei's Suno
+song concept, lyric drafts and retries, targeted repairs, Patois revoicing, and
+Japanese hook translation to
+`<GENERATED_CONTENT_DIR>/<REI_TOEI_SUBDIR>/rei_ollama_prompts.log`
+(default `yt-vid-data/rei_toei/rei_ollama_prompts.log`). The log is separate
+from the finished Suno song artifact and does not change screen output. It also
+records requests during `--rei-preview` and console song generation. The
+default is `false`; Strudel requests are not included. The output format is
+the requested format, which Ollama may disable with `OLLAMA_STRUCTURED_OUTPUT=false`.
+The file is appended
+across runs, may contain private context or lyrics, and should be handled
+accordingly. New files are created with owner-only permissions. Delete it
+when no longer needed. Write failures are reported as warnings and do not
+stop generation.
+
 ### `REI_LYRIC_LANGUAGE`
 
 Controls the language policy for Rei's generated lyrics.

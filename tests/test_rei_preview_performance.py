@@ -14,6 +14,7 @@ import main
 import services.avatar_intelligence as avatar
 import services.rei_toei_service as rei
 from services.rei_toei import Theme
+from services.rei_toei import _prompt_log
 from services.rei_toei._models import LyricCompositionError
 from services.rei_toei._suno_themes import load_recent_rei_themes
 
@@ -104,6 +105,36 @@ def test_explicit_preview_skips_unused_preparation(
     assert (preview.output_dir / "title_history.jsonl").exists()
     for stage in ("rei.concept", "rei.lyrics", "rei.suno_formatting"):
         assert f"Stage end stage={stage}" in caplog.text
+
+
+def test_preview_logs_prompts_only_to_file_when_enabled(
+    preview: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv("REI_TOEI_LOG_PROMPTS", "true")
+    monkeypatch.setattr(_prompt_log, "get_rei_toei_dir", lambda: preview.output_dir)
+    original_compose = preview.compose.return_value
+
+    def compose(*args: object) -> object:
+        _prompt_log.rei_chat(
+            preview.ai, "private system instructions", "private lyric instructions",
+            stage="Lyric draft", max_tokens=50,
+        )
+        return original_compose
+
+    preview.compose.side_effect = compose
+    monkeypatch.setattr(
+        sys, "argv", ["main.py", "--rei-generate", "--rei-preview", "--rei-theme", "async"],
+    )
+    main.main()
+
+    contents = (preview.output_dir / "rei_ollama_prompts.log").read_text(encoding="utf-8")
+    assert "private system instructions" in contents
+    assert "private lyric instructions" in contents
+    output = capsys.readouterr().out
+    assert "Preview mode" in output
+    assert "private lyric instructions" not in output
+    assert not list(preview.output_dir.glob("*_suno.json"))
+    preview.submit.assert_not_called()
 
 
 def test_automatic_preview_loads_knowledge_and_history_once(

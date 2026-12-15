@@ -3,6 +3,7 @@
 import copy
 import json
 import logging
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -12,6 +13,7 @@ from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_perso
 from services.rei_toei._lyric_prompts import build_lyric_prompts
 from services.rei_toei._lyric_repair import LyricRepair
 from services.rei_toei._models import Lyrics, ReiDomainKnowledge, SongConcept, Theme
+from services.rei_toei import _prompt_log
 from services.rei_toei._stage_policy import load_stage_policy
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics, generate_song_concept
 
@@ -79,6 +81,31 @@ def test_fifth_attempt_can_recover_from_invalid_drafts(
     assert lyrics.verse_1 == _draft()["verse_1"]
     assert lyrics.chorus == _draft()["chorus"]
     assert lyrics.evidence_ids == ["fact-1"]
+
+
+def test_prompt_log_captures_actual_draft_and_targeted_repair(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("REI_TOEI_LOG_PROMPTS", "true")
+    monkeypatch.setattr(_prompt_log, "get_rei_toei_dir", lambda: tmp_path)
+    draft = dict(_draft(), chorus="Códigos susurran, futuros se ven\nSeñales cruzan, vidas cambian")
+    fixed = "The signals whisper of tomorrow\nWe guard the futures yet to come"
+    ollama = MagicMock()
+    ollama._chat.side_effect = [json.dumps(draft), json.dumps({"chorus": fixed})]
+
+    with patch("services.rei_toei._suno_pipeline.apply_bilingual_hooks") as translate:
+        def add_japanese(payload: dict, *args: object, **kwargs: object) -> dict:
+            payload["verse_1"] += "\n雨が窓をたたく"
+            return {"inserted": 1}
+        translate.side_effect = add_japanese
+        compose_lyrics(_concept("bilingual"), load_rei_persona(), domain, ollama=ollama)
+
+    contents = (tmp_path / "rei_ollama_prompts.log").read_text(encoding="utf-8")
+    assert "Lyric draft" in contents and "Lyric repair" in contents
+    assert ollama._chat.call_count == 2
+    for call in ollama._chat.call_args_list:
+        system, user = call.args
+        assert f"--- SYSTEM ---\n{system}\n\n--- USER ---\n{user}\n" in contents
 
 
 def test_intro_instruction_exhaustion_stops_before_bilingual_translation(

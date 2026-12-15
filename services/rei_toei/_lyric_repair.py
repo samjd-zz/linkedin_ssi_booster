@@ -11,6 +11,7 @@ from services.rei_toei._lyric_checks import _bilingual_mix_stats
 from services.rei_toei._lyric_mix import MIN_MIX_LINES, _MIX_TOLERANCE, _spanish_mix_counts, _sung_language_text
 from services.rei_toei._lyric_romaji import _JAPANESE_CHAR_RE
 from services.rei_toei._models import SongConcept
+from services.rei_toei._prompt_log import rei_chat
 from services.rei_toei._stage_policy import StagePolicy
 from services.rei_toei._suno_json import _normalize_lyric_payload, _parse_llm_json_payload
 from services.rei_toei._suno_lyric_cues import SUNG_CHANT_GUIDANCE, format_repair_chant, has_sung_chant
@@ -186,7 +187,7 @@ class LyricRepair:
         format: Literal["json"] | dict[str, Any],
     ) -> str:
         if self._draft is None:
-            return ollama._chat(system, user, max_tokens=4096, format=format)
+            return rei_chat(ollama, system, user, stage="Lyric draft", max_tokens=4096, format=format)
 
         draft, fields, append = self._draft, self._fields, self._append
         instructions = []
@@ -287,9 +288,10 @@ class LyricRepair:
         else:
             kind = "chant" if fields.keys() == {"chant"} else "languages" if append else "sections"
             logger.info("Repairing lyric %s: %s.", kind, ", ".join(fields))
-        return ollama._chat(
+        return rei_chat(
+            ollama,
             "You are Rei Toei. Write only the requested original song lyrics.", prompt,
-            max_tokens=2048 if len(fields) > 2 else 1024, format=schema,
+            stage="Lyric repair", max_tokens=2048 if len(fields) > 2 else 1024, format=schema,
         )
 
     def merge(self, raw: str) -> str:

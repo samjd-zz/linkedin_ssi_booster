@@ -490,6 +490,7 @@ Copy `.env.example` to `.env` and fill in required values. Key variables include
 - `DATABASE_ENABLED` — PostgreSQL dual-write mode
 - `REI_TOEI_THEME_POOL_SIZE` / `REI_TOEI_THEME_REPEAT_PENALTY` — Rei theme variety and cooldown tuning
 - `REI_TOEI_RECENT_TITLE_WINDOW` / `REI_TOEI_THEME_JITTER_RATIO` — recent title/theme history and weighted randomness
+- `REI_TOEI_LOG_PROMPTS` — opt in to file-only logging of Rei's Suno-generation Ollama instructions, including previews, to `yt-vid-data/rei_toei/rei_ollama_prompts.log` (may contain private context; grows until removed)
 - `REI_LYRIC_LANGUAGE` — `bilingual` (default), `trilingual` (English, Japanese, and Spanish), `japanese`, or `english`
 - `REI_BILINGUAL_LANGUAGE` — English + `japanese` (default), `spanish`, or `patois` (Jamaican Patois; requires `bilingual` and the `jungle_dnb` profile, see [Patois lyrics](docs/features/rei-toei/patois.md))
 - `REI_JAPANESE_LYRIC_PROBABILITY` / `REI_SPANISH_LYRIC_PROBABILITY` / `REI_PATOIS_LYRIC_PROBABILITY` — target shares of sung lines (each defaults to `0.25`; the Patois share includes chants); in trilingual mode the Japanese and Spanish shares must leave room for English

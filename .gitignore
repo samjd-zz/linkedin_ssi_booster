@@ -5,6 +5,7 @@
 # YouTube Short scripts (local only — render with lipsync.video then upload manually)
 yt-vid-data/*
 !yt-vid-data/.gitkeep
+rei_ollama_prompts.log
 
 # Python
 __pycache__/

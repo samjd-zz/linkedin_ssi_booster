@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
 
 from services.rei_toei._argos_fallback import get_argos_translator
 from services.rei_toei._lyric_romaji import _JAPANESE_CHAR_RE, is_readable_japanese
+from services.rei_toei._prompt_log import rei_chat
 from services.rei_toei._suno_cleanup import (
     has_chinese_grammar,
     has_emoji,
@@ -288,9 +289,11 @@ def translate_hook_texts(
             len(batch),
         )
         try:
-            reply = ollama._chat(
+            reply = rei_chat(
+                ollama,
                 TRANSLATION_SYSTEM_PROMPT,
                 build_translation_prompt(batch, context),
+                stage="Japanese hook translation",
                 max_tokens=TOKENS_PER_TRANSLATED_LINE * (len(batch) + 1),
                 format="json",
             )

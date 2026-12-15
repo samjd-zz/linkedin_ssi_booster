@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 from services._language_detection import detect_spanish
 from services.rei_toei._lyric_checks import chorus_line_deficit
 from services.rei_toei._models import Lyrics, LyricCompositionError, ReiDomainKnowledge, SongConcept
+from services.rei_toei._prompt_log import rei_chat
 from services.rei_toei._song_structure import _is_repeat, borrowed_lines, sung_line_signatures
 from services.rei_toei._stage_policy import StagePolicy
 from services.rei_toei._suno_json import _has_prompt_schema_leakage, _parse_llm_json_payload, strip_lyric_metadata
@@ -138,9 +139,10 @@ def _rewrite_lines(
             "properties": {key: {"type": "string"} for key in pending},
             "required": list(pending), "additionalProperties": False,
         }
-        response = ollama._chat(
+        response = rei_chat(
+            ollama,
             system, f"{context}\n{json.dumps(pending, ensure_ascii=False)}{feedback}",
-            max_tokens=4096, format=schema,
+            stage=label, max_tokens=4096, format=schema,
         )
         try:
             replies = _parse_llm_json_payload(response)

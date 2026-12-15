@@ -16,6 +16,7 @@ from services.rei_toei._models import (
     SongConcept,
     Theme,
 )
+from services.rei_toei._prompt_log import rei_chat
 from services.rei_toei._suno_json import _parse_llm_json_payload
 from services.rei_toei._suno_themes import ensure_unique_rei_title, resolve_lyric_language
 from services.rei_toei._stage_policy import load_stage_policy
@@ -183,7 +184,7 @@ Be specific to the theme. Use concrete imagery. {musical_brief if style.genre_ta
 The arc must move forward: the second half of the song should show consequences or discoveries that the first half could not."""
     
     # Call Ollama LLM with JSON format to ensure structured output
-    response_text = ollama._chat(system_prompt, user_prompt, max_tokens=512, format="json")
+    response_text = rei_chat(ollama, system_prompt, user_prompt, stage="Song concept", max_tokens=512, format="json")
     
     logger.debug(f"Ollama response: {response_text[:200]}...")
     
