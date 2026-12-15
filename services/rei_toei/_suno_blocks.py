@@ -24,7 +24,7 @@ from services.rei_toei._suno_cleanup import (
 from services.rei_toei._suno_json import _normalize_serialized_lyric_text, strip_lyric_metadata
 from services.rei_toei._suno_quality import bracket_solo_directions, ensure_suno_quality
 from services.rei_toei._suno_quality import remove_required_cues, normalize_profile_cues
-from services.rei_toei._stage_policy import FIELD_LABELS, StagePolicy, load_stage_policy
+from services.rei_toei._stage_policy import FIELD_LABELS, StagePolicy, load_stage_policy, normalize_lyric_cues
 from services.rei_toei._suno_sections import (
     _normalize_suno_section,
     _PROMPT_SCHEMA_LEAKAGE_RE,
@@ -53,6 +53,10 @@ def _append_normalized_section(
 ) -> str:
     """Normalize and append a Suno lyric section when it has content."""
     text = _strip_intro_header_instructions(strip_lyric_metadata(_normalize_serialized_lyric_text(text or "")))
+    if instrumental is None:
+        instrumental = label.casefold() == "solo"
+    if not instrumental:
+        text = normalize_lyric_cues(text)
     # Emoji go first so Romaji cues generated below never copy them.
     text = split_inline_stage_cues(
         bracket_parenthetical_direction_cues(
@@ -60,8 +64,6 @@ def _append_normalized_section(
         )
     )
     had_content = bool(text.strip())
-    if instrumental is None:
-        instrumental = label.casefold() == "solo"
     if instrumental:
         expand_word_count_markers(text, sung=False)
         text = _PROMPT_SCHEMA_LEAKAGE_RE.sub("", _normalize_serialized_lyric_text(text))

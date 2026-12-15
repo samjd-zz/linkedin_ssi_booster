@@ -18,6 +18,31 @@ FIELD_LABELS = {
     "breakdown": "Breakdown", "outro": "Outro",
 }
 _DEFAULT_KNOWLEDGE = Path(__file__).resolve().parents[2] / "data/avatar/rei_toei_domain_knowledge.json"
+_BIS_LINE = re.compile(r"^(?:bis|[(（]\s*bis\s*[)）]|\[\s*bis\s*\])[.!]?$", re.IGNORECASE)
+_INLINE_BIS = re.compile(r"^(?P<lyric>.+?)\s+[(（]\s*bis\s*[)）]\s*$", re.IGNORECASE)
+_DELIVERY_LABEL = re.compile(r"^(?P<label>chant|pulse)\s*:\s*(?P<words>\S.*)$", re.IGNORECASE)
+
+
+def normalize_lyric_cues(text: str) -> str:
+    """Translate unambiguous repeat and delivery labels into stage cues."""
+    lines: list[str] = []
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if _BIS_LINE.fullmatch(stripped):
+            lines.append("[Repeat]")
+            continue
+        repeat = _INLINE_BIS.fullmatch(stripped)
+        if repeat:
+            stripped = repeat["lyric"]
+        if match := _DELIVERY_LABEL.fullmatch(stripped):
+            words = match["words"].strip()
+            lines.extend((f"[Chant] {words}",) if match["label"].casefold() == "chant"
+                         else ("[Pulsing]", words))
+        else:
+            lines.append(stripped if repeat else line)
+        if repeat:
+            lines.append("[Repeat]")
+    return "\n".join(lines)
 
 
 @dataclass(frozen=True)

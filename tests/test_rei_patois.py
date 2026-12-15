@@ -95,6 +95,20 @@ def _model() -> MagicMock:
     return model
 
 
+@pytest.mark.parametrize("profile", ["jungle_dnb", "jungle_ragga"])
+def test_direct_assembly_preserves_repaired_stage_cues(domain: ReiDomainKnowledge, profile: str) -> None:
+    domain.lyrical_structure["stage_cues"]["active_profile"] = profile
+    draft = _draft()
+    draft["verse_1"] = "Chant: We carry sound through the yard\nPulse: The rhythm lifts us\nbis"
+    if profile == "jungle_ragga":
+        draft.update(intro="", drop="The bass rolls through the yard", breakdown="[Reggae Dub Chords]")
+
+    prompt = assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **draft), domain)
+
+    assert "We carry sound through the yard" in prompt.lyrics
+    assert "[Pulsing]\nThe rhythm lifts us\n[Repeat]" in prompt.lyrics
+
+
 @pytest.mark.parametrize("probability,count", [("0", 0), (None, 3), ("1", 12)])
 def test_allocates_sung_lines_without_japanese_paths(
     probability: str | None, count: int, domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,

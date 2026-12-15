@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from services.rei_toei._stage_policy import StagePolicy
+from services.rei_toei._stage_policy import StagePolicy, normalize_lyric_cues
 
 _WORD_COUNT = r"3\s*(?:[-–—]|to)\s*7\s+words?"
 _WORD_COUNT_MARKER_RE = re.compile(
@@ -37,7 +37,9 @@ def is_repeated_sung_line(line: str, following: str) -> bool:
 def expand_word_count_markers(
     text: str, *, sung: bool = True, section_headers: re.Pattern[str] | None = None,
 ) -> str:
-    """Replace each word-count marker with the preceding sung phrase."""
+    """Normalize lyric cues and replace word-count markers with sung phrases."""
+    if sung:
+        text = normalize_lyric_cues(text)
     if not _WORD_COUNT_MARKER_RE.search(text):
         return text
     if not sung:

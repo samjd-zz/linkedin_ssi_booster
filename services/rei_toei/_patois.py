@@ -17,7 +17,7 @@ from services.rei_toei._models import Lyrics, LyricCompositionError, ReiDomainKn
 from services.rei_toei._prompt_log import rei_chat
 from services.rei_toei._ragga_adlibs import is_ragga_adlib
 from services.rei_toei._song_structure import _is_repeat, borrowed_lines, sung_line_signatures
-from services.rei_toei._stage_policy import StagePolicy
+from services.rei_toei._stage_policy import StagePolicy, normalize_lyric_cues
 from services.rei_toei._suno_json import _has_prompt_schema_leakage, _parse_llm_json_payload, strip_lyric_metadata
 from services.rei_toei._suno_lyric_cues import _normalize_sung_chants
 
@@ -74,7 +74,7 @@ def _allowed_tags(policy: StagePolicy) -> set[str]:
     allowed.update(label for label, field in policy.aliases().items() if policy.rule(field))
     allowed.update(cue.casefold() for rule in policy.sections for cue in rule.cues)
     allowed.update(cue.casefold() for cue in policy.optional_cues)
-    allowed.add("chant")
+    allowed.update({"chant", "repeat", "pulsing"})
     return allowed
 
 
@@ -214,6 +214,10 @@ def repair_patois_chants(payload: dict[str, Any], policy: StagePolicy) -> None:
 def repair_patois_lyrics(lyrics: Lyrics, policy: StagePolicy) -> Lyrics:
     """Repair final chant layout without mutating the caller's lyrics."""
     payload = {rule.field: getattr(lyrics, rule.field) for rule in policy.sections}
+    for rule in policy.sections:
+        value = payload[rule.field]
+        if rule.content == "sung" and isinstance(value, str):
+            payload[rule.field] = normalize_lyric_cues(value)
     repair_patois_chants(payload, policy)
     return replace(lyrics, **payload)
 

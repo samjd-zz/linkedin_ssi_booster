@@ -33,6 +33,50 @@ def acoustic_domain() -> ReiDomainKnowledge:
 @pytest.mark.parametrize(
     ("source", "expected"),
     [
+        ("Regreso a quedarme\nbis\nEagle fly", "Regreso a quedarme\n[Repeat]\nEagle fly"),
+        ("Regreso a quedarme (bis)", "Regreso a quedarme\n[Repeat]"),
+        ("Regreso a quedarme\n[BIS]", "Regreso a quedarme\n[Repeat]"),
+        ("Chant: Frequencias susurran códigos antiguos",
+         "[Chant] Frequencias susurran códigos antiguos"),
+        ("Pulse: Secuencias viajan en bosques digitales",
+         "[Pulsing]\nSecuencias viajan en bosques digitales"),
+        ("Chant: The circle turns (bis)", "[Chant] The circle turns\n[Repeat]"),
+    ],
+)
+def test_suno_normalizes_repeat_and_delivery_labels(source: str, expected: str) -> None:
+    result = _append_normalized_section([], source, "Pre-Chorus", allow_romaji=False)
+    assert result == f"[Pre-Chorus]\n{expected}"
+    assert _append_normalized_section([], result, "Pre-Chorus", allow_romaji=False) == result
+
+
+def test_repeat_and_delivery_repairs_leave_normal_lyrics_unchanged() -> None:
+    source = "The pulse: a signal in the night\nA bis of music\nChant through the night"
+    assert _append_normalized_section([], source, "Verse 1", allow_romaji=False) == f"[Verse 1]\n{source}"
+
+
+def test_repeat_after_japanese_is_not_mistaken_for_romaji() -> None:
+    result = _append_normalized_section([], "光の海\nbis\nPulse: Keep the current flowing", "Verse 1")
+    assert "光の海\n[hikari no umi]\n[Repeat]\n[Pulsing]\nKeep the current flowing" in result
+
+
+def test_lyric_draft_repairs_labels_before_validation_and_assembly(
+    acoustic_domain: ReiDomainKnowledge,
+) -> None:
+    draft = dict(_draft(), verse_1="Chant: Morning brings the light\nPulse: We rise together\nbis")
+    ollama = MagicMock()
+    ollama._chat.return_value = json.dumps(draft)
+    concept = _concept()
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), acoustic_domain, ollama=ollama)
+    result = assemble_suno_prompt(concept, lyrics, acoustic_domain)
+
+    assert "[Chant] Morning brings the light" in result.lyrics
+    assert "[Pulsing]\nWe rise together\n[Repeat]" in result.lyrics
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
         ("JAVA FLOW (3-7 WORDS)", "JAVA FLOW\nJAVA FLOW"),
         ("Java flow (3-7 words)", "Java flow\nJava flow"),
         ("JAVA FLOW ( 3 - 7 WoRdS )", "JAVA FLOW\nJAVA FLOW"),
