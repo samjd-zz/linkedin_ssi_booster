@@ -75,6 +75,7 @@ async def generate_music_api(
     prompt: str,
     lyrics: Optional[str] = None,
     api_key: Optional[str] = None,
+    negative_tags: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Submit a music generation task via sunoapi.org POST /api/v1/generate.
@@ -89,6 +90,7 @@ async def generate_music_api(
         prompt:  Narrative description — used only when no lyrics are provided.
         lyrics:  Full formatted lyrics sent as the `prompt` field in custom mode.
         api_key: Suno API key (defaults to SUNO_API_KEY env var).
+        negative_tags: Optional styles to exclude in custom mode.
 
     Returns:
         Dict wrapping the task ID for compatibility with submit_to_suno:
@@ -117,6 +119,8 @@ async def generate_music_api(
         # In custom mode, `prompt` is used as the exact lyrics.
         "prompt": lyrics if lyrics else prompt,
     }
+    if negative_tags:
+        payload["negativeTags"] = negative_tags
 
     logger.info(f"Calling sunoapi.org: generate_music title={title!r} model={model}")
     logger.debug(f"Style tags ({len(tags)} chars): {tags[:120]}")

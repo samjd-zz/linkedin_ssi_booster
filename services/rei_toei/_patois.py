@@ -15,6 +15,7 @@ from services._language_detection import detect_spanish
 from services.rei_toei._lyric_checks import chorus_line_deficit
 from services.rei_toei._models import Lyrics, LyricCompositionError, ReiDomainKnowledge, SongConcept
 from services.rei_toei._prompt_log import rei_chat
+from services.rei_toei._ragga_adlibs import is_ragga_adlib
 from services.rei_toei._song_structure import _is_repeat, borrowed_lines, sung_line_signatures
 from services.rei_toei._stage_policy import StagePolicy
 from services.rei_toei._suno_json import _has_prompt_schema_leakage, _parse_llm_json_payload, strip_lyric_metadata
@@ -50,10 +51,12 @@ def validate_patois_text(text: str, policy: StagePolicy) -> None:
         raise ValueError("Patois/English music must not contain Japanese or other non-Latin scripts")
     if _ROMAJI_RE.search(text):
         raise ValueError("Patois/English music must not contain Romaji or pronunciation cues")
-    if any(char in text for char in "()（）"):
-        raise ValueError("Patois/English music must not contain parenthetical echoes or directions")
     allowed = _allowed_tags(policy)
     for line in text.splitlines():
+        if any(char in line for char in "()（）") and not (
+            policy.name == "jungle_ragga" and is_ragga_adlib(line)
+        ):
+            raise ValueError("Patois/English music must not contain parenthetical echoes or directions")
         tags = _TAG_RE.findall(line)
         if any(tag.casefold() not in allowed for tag in tags):
             raise ValueError(f"Patois/English music contains an unapproved stage or pronunciation cue: {tags}")
@@ -87,9 +90,11 @@ def _repair_layout(line: str, policy: StagePolicy) -> list[str]:
     """Fix a rejected line's layout without changing its sung words.
 
     Approved cues move onto their own line, inline section labels and unapproved
-    bracketed cues are dropped (Suno would not sing them), and parentheses are
-    unwrapped because Patois mode sings every phrase as plain text.
+    bracketed cues are dropped (Suno would not sing them). Parentheses are
+    unwrapped except in ragga mode, where they are preserved for validation.
     """
+    if policy.name == "jungle_ragga" and _PAREN_RE.search(line):
+        return [line]
     text = _PAREN_RE.sub(" ", line).strip()
     prefix = "[Chant] " if _CHANT_RE.match(text) else ""
     allowed, labels, cues = _allowed_tags(policy), set(policy.aliases()), []
@@ -312,6 +317,8 @@ def apply_patois_lines(
     for field, lines in sections.items():
         for index, line in enumerate(lines):
             body = _CHANT_RE.sub("", line.strip())
+            if policy.name == "jungle_ragga" and is_ragga_adlib(body):
+                continue
             if _TAG_RE.sub("", body).strip():
                 prefix = "[Chant] " if _CHANT_RE.match(line.strip()) else ""
                 slots.append((field, index, body, prefix))

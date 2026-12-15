@@ -38,6 +38,7 @@ class StylePolicy:
     uppercase_chorus: bool = True
     remove_bridge_echoes: bool = True
     cue_aliases: Mapping[str, str] = field(default_factory=dict)
+    exclude_styles: str = ""
 
     def guidance(self) -> str:
         if not self.genre_tags:
@@ -92,7 +93,7 @@ def parse_style_policy(raw: Any, path: str) -> StylePolicy:
         raise ValueError(f"{path} must be an object")
     allowed = {
         "genre_tags", "template", "bpm", "arrangement", "energy", "dense_delivery",
-        "sparse_delivery", "density", "quality", "cue_aliases",
+        "sparse_delivery", "density", "quality", "cue_aliases", "exclude_styles",
     }
     if set(raw) - allowed:
         raise ValueError(f"{path} contains unknown settings: {sorted(set(raw) - allowed)}")
@@ -144,6 +145,9 @@ def parse_style_policy(raw: Any, path: str) -> StylePolicy:
         _text(alias, f"{path}.cue_aliases"): _text(target, f"{path}.cue_aliases.{alias}")
         for alias, target in aliases.items()
     }
+    exclude_styles = _text(raw["exclude_styles"], f"{path}.exclude_styles") if "exclude_styles" in raw else ""
+    if len(exclude_styles) > 1000:
+        raise ValueError(f"{path}.exclude_styles must not exceed 1000 characters")
     return StylePolicy(
         genre_tags=genres, template=template, bpm_range=(low, high, default),
         arrangement=_text(raw.get("arrangement"), f"{path}.arrangement"),
@@ -153,6 +157,7 @@ def parse_style_policy(raw: Any, path: str) -> StylePolicy:
         sparse_delivery=_text(raw["sparse_delivery"], f"{path}.sparse_delivery")
         if "sparse_delivery" in raw else None,
         density=parsed_density, cue_aliases=parsed_aliases,
+        exclude_styles=exclude_styles,
         min_chorus_lines=_integer(settings["min_chorus_lines"], f"{path}.quality.min_chorus_lines", 1, 32),
         min_bridge_lines=_integer(settings["min_bridge_lines"], f"{path}.quality.min_bridge_lines", 0, 32),
         max_borrowed_lines=_integer(settings["max_borrowed_lines"], f"{path}.quality.max_borrowed_lines", 0, 100),

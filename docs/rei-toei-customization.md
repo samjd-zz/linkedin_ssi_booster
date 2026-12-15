@@ -235,13 +235,13 @@ The app defaults to `V6_MINI`. An explicit `SUNO_MODEL` environment variable ove
 
 Required sections, bracketed cues, the intro primer, musical direction, and quality settings live in `lyrical_structure.stage_cues` in `data/avatar/rei_toei_domain_knowledge.json`. Each shipped profile includes a `style` object controlling genre tags, Suno template, initial BPM range, arrangement, delivery, density settings, quality thresholds and cue aliases.
 
-Select `active_profile` explicitly: `cyberpop` preserves the electronic direction; `cyberpunk`, `acoustic`, `rock`, `psytrance`, `shamanic_psytrance`, `progressive_psytrance`, `jungle_dnb`, `psychedelic_rock`, `progressive_rock`, `hip_hop`, and `ambient` offer other directions. A profile with `style` uses only its configured genre tags; model-generated genre tags are ignored. `REI_TOEI_DEFAULT_GENRE` is used only when the selected profile has no style. Genre tags do not select a profile. CLI runs reload the file; use `/reload` in the console, and restart for environment changes.
+Select `active_profile` explicitly: `cyberpop` preserves the electronic direction; `cyberpunk`, `acoustic`, `rock`, `psytrance`, `shamanic_psytrance`, `progressive_psytrance`, `jungle_dnb`, `jungle_ragga`, `psychedelic_rock`, `progressive_rock`, `hip_hop`, and `ambient` offer other directions. A profile with `style` uses only its configured genre tags; model-generated genre tags are ignored. `REI_TOEI_DEFAULT_GENRE` is used only when the selected profile has no style. Genre tags do not select a profile. CLI runs reload the file; use `/reload` in the console, and restart for environment changes.
 
 See [Stage Cue Configuration and Genre Catalog](rei-toei-stage-cues.md) for the complete schema, required-versus-optional behavior, intro controls, and the exhaustive catalog of potential stage cues by genre. The catalog covers 93 genres across nine families (cyber/synth/industrial electronic, club and bass music, pop/R&B/soul, rock and metal, hip-hop, acoustic/folk/roots, jazz and classical, global/regional, and ambient/experimental), plus a cross-genre palette of section headings, dynamics, rhythm, voice, texture, and ending cues. Profile settings reach the lyric prompt, draft gate, retry feedback, final formatting, and saved metadata. Every language mode allows five lyric attempts; unusable drafts then fail without canned song or section replacements. Existing Suno best-practice rules remain additional guidance; they do not override the structural policy.
 
 ### Example: Adding a New Genre
 
-Optional `psytrance`, `shamanic_psytrance`, `progressive_psytrance`, and `jungle_dnb` profiles provide genre-specific arrangements and Suno tags; their cue layouts require explicitly selecting the matching `active_profile`.
+Optional `psytrance`, `shamanic_psytrance`, `progressive_psytrance`, `jungle_dnb`, and `jungle_ragga` profiles provide genre-specific arrangements and Suno tags; their cue layouts require explicitly selecting the matching `active_profile`. An optional `style.exclude_styles` string is saved as `metadata.negative_tags` and sent to the Suno proxy as `negativeTags`; it is not included in the positive style tags.
 
 `shamanic_psytrance` now favors extended mixes: a required sung Pre-Chorus, a gradual instrumental Build-Up immediately before the Drop, extended instrumental Intro and Solo passages, and a long Outro fade. The existing `breakdown` field renders as `[Build-Up]`. Its arrangement guidance gives bilingual phrases breathing room instead of rushing short fragments; Suno still determines the actual duration.
 
@@ -468,7 +468,7 @@ See [environment settings](rei-toei-customization-workflows.md#configuration-opt
 
 ### Bilingual Lyric Mix
 
-See [Bilingual Lyric Mix](rei-toei-customization-workflows.md#bilingual-lyric-mix) and [music-only Jamaican Patois + English for jungle/DnB](features/rei-toei/patois.md).
+See [Bilingual Lyric Mix](rei-toei-customization-workflows.md#bilingual-lyric-mix) and [music-only Jamaican Patois + English for jungle/DnB and ragga jungle](features/rei-toei/patois.md).
 
 ### Verified Intel WSL2 Laptop Workflow
 

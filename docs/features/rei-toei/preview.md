@@ -223,7 +223,7 @@ The draft prompt assigns languages to sections when available. With Ollama
 structured output enabled, the active profile also supplies the JSON schema.
 
 Bilingual mode also pairs English with Jamaican Patois for the `jungle_dnb`
-profile: select `bilingual`, `patois` and that profile.
+and `jungle_ragga` profiles: select `bilingual`, `patois` and either profile.
 `REI_PATOIS_LYRIC_PROBABILITY` (default `0.25`) selects sung lines and chants
 to revoice after an English draft; no Japanese/Argos translation or Romaji
 inference is used. See [Patois activation and validation](patois.md).

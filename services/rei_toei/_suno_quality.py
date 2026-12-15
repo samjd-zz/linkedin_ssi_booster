@@ -7,6 +7,7 @@ import re
 
 from services.rei_toei._lyric_repetition import expand_word_count_markers
 from services.rei_toei._lyric_romaji import _is_stage_cue_phrase
+from services.rei_toei._ragga_adlibs import is_ragga_adlib
 from services.rei_toei._suno_lyric_cues import is_production_direction
 from services.rei_toei._suno_cleanup import (
     _is_vocalization,
@@ -134,11 +135,14 @@ def normalize_profile_cues(text: str, field: str, policy: StagePolicy) -> str:
     return "\n".join(lines)
 
 
-def _without_opening_vocalizations(body: str, primer: str | None) -> str:
+def _without_opening_vocalizations(body: str, primer: str | None, *, ragga: bool = False) -> str:
     lines = []
     opening = True
     for line in body.splitlines():
         value = line.strip()
+        if ragga and is_ragga_adlib(value):
+            lines.append(line)
+            continue
         if opening and (
             (primer and value.casefold() == primer.casefold())
             or (value.startswith("(") and _is_vocalization(value.strip("()")))
@@ -204,7 +208,7 @@ def ensure_suno_quality(text: str, policy: StagePolicy | None = None) -> str:
                 logger.warning("Suno quality repair: added [%s] in %s", cue, rule.label)
         body = remove_required_cues(body, rule.cues)
         if rule.field == "intro":
-            body = _without_opening_vocalizations(body, policy.intro_primer)
+            body = _without_opening_vocalizations(body, policy.intro_primer, ragga=policy.name == "jungle_ragga")
         body = "\n".join([*(f"[{cue}]" for cue in rule.cues), body]).strip()
         if rule.content == "instrumental":
             block = bracket_solo_directions(body, label=rule.label)

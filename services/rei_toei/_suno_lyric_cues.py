@@ -6,6 +6,7 @@ import re
 from typing import List, Optional
 
 from services.rei_toei._lyric_romaji import _is_stage_cue_phrase
+from services.rei_toei._ragga_adlibs import is_ragga_adlib
 from services.rei_toei._suno_cleanup import (
     _INSTRUMENT_CUE_TAGS,
     _LAYOUT_PLACEHOLDERS,
@@ -234,11 +235,14 @@ def strip_word_echoes(line: str) -> str:
     return line
 
 
-def tidy_vocalization_cues(text: str, *, intro: bool = False) -> str:
+def tidy_vocalization_cues(text: str, *, intro: bool = False, preserve_ragga_adlibs: bool = False) -> str:
     """Normalize sung vocalizations and remove repeated-word echoes."""
     kept: List[str] = []
     seen: set[str] = set()
     for line in _normalize_sung_chants(text).splitlines():
+        if preserve_ragga_adlibs and is_ragga_adlib(line):
+            kept.append(line.strip())
+            continue
         if line.strip():
             line = strip_word_echoes(line)
             if not line.strip():

@@ -403,7 +403,7 @@ def strip_word_echoes(line: str) -> str:
     return implementation(line)
 
 
-def tidy_vocalization_cues(text: str, *, intro: bool = False) -> str:
+def tidy_vocalization_cues(text: str, *, intro: bool = False, preserve_ragga_adlibs: bool = False) -> str:
     """Put sung vocalizations in parentheses; in intros, drop echoed section labels.
 
     ``[Ahh ahh ahh]`` becomes ``(Ahh ahh ahh)`` in any section. In an intro,
@@ -414,7 +414,7 @@ def tidy_vocalization_cues(text: str, *, intro: bool = False) -> str:
     """
     from services.rei_toei._suno_lyric_cues import tidy_vocalization_cues as implementation
 
-    return implementation(text, intro=intro)
+    return implementation(text, intro=intro, preserve_ragga_adlibs=preserve_ragga_adlibs)
 
 
 def unbracket_romaji_glosses(text: str) -> str:

@@ -128,10 +128,10 @@ class ReiToeiConfig:
         """Validate the opt-in music mode, including manually supplied concepts."""
         if bilingual_language != "patois":
             return None
-        if language != "bilingual" or profile != "jungle_dnb":
+        if language != "bilingual" or profile not in {"jungle_dnb", "jungle_ragga"}:
             raise ValueError(
                 "REI_BILINGUAL_LANGUAGE=patois requires REI_LYRIC_LANGUAGE=bilingual "
-                "and the jungle_dnb stage-cue profile"
+                "and the jungle_dnb or jungle_ragga stage-cue profile"
             )
         return (
             self.patois_lyric_probability if self.bilingual_language == "patois"

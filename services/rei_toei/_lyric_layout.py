@@ -3,6 +3,7 @@
 import re
 
 from services.rei_toei._lyric_romaji import _JAPANESE_CHAR_RE
+from services.rei_toei._ragga_adlibs import is_ragga_adlib
 from services.rei_toei._lyric_repetition import is_repeated_sung_line
 from services.rei_toei._suno_cleanup import _INSTRUMENT_CUE_TAGS, _is_vocalization
 from services.rei_toei._suno_lyric_cues import _SUNG_INTERJECTIONS, is_production_direction
@@ -53,10 +54,13 @@ def _unwrap(match: re.Match[str]) -> str:
     return f"\n{words}{match['punctuation']}\n"
 
 
-def normalize_sung_layout(text: str) -> str:
+def normalize_sung_layout(text: str, *, preserve_ragga_adlibs: bool = False) -> str:
     """Unwrap sung asides and split packed phrases, not tags or learner cues."""
     lines: list[str] = []
     for raw in text.splitlines():
+        if preserve_ragga_adlibs and is_ragga_adlib(raw):
+            lines.append(raw.strip())
+            continue
         if not raw.strip():
             lines.append("")
             continue

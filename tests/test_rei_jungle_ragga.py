@@ -1,0 +1,190 @@
+"""Oldskool ragga profile, Patois ad-libs, and Suno exclusions."""
+
+import asyncio
+import copy
+import json
+from unittest.mock import MagicMock
+
+import pytest
+
+from services.rei_toei._config import ReiToeiConfig
+from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
+from services.rei_toei._models import SongConcept, Theme
+from services.rei_toei._patois import repair_patois_draft, validate_patois_text
+from services.rei_toei._stage_policy import load_stage_policy
+from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
+from services.rei_toei._suno_submission import submit_to_suno
+
+
+@pytest.fixture
+def ragga(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
+    monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "patois")
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0.25")
+    domain = copy.deepcopy(load_rei_domain_knowledge())
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "jungle_ragga"
+    concept = SongConcept(
+        song_id="ragga", title="Yard Signal", theme="a community sound system",
+        mood="hopeful", bpm=165, genre_tags=[], narrative_arc="Neighbours repair a sound system",
+        evidence_ids=[], generated_at="2026-12-14",
+        lyric_language="bilingual", bilingual_language="patois",
+    )
+    return domain, concept
+
+
+def _draft() -> dict[str, str]:
+    return {
+        "intro": "[Dub Siren]\n[Vinyl Crackle]\n(Booyaka! Booyaka! Selector!)\nThe yard wakes to a distant sound",
+        "verse_1": "We carry speakers through the yard\nThe rain is falling on the roof",
+        "chorus": "Let the whole block shine tonight\nWe bring the broken sound to life",
+        "verse_2": "The neighbours open every door\nThe cables stretch across the floor",
+        "bridge": "One broken wire cannot divide us\nWe mend the circuit with our hands",
+        "drop": "[Chopped Amen Break]\n[808 Sub Bass]\nThe speakers shake the crowded yard\n(Brrrrap!)\n(Pull up! Pull up!)",
+        "outro": "The last bass note fades away\nMorning finds us standing together",
+    }
+
+
+def test_ragga_patois_draft_revoice_and_format_preserve_adlibs(
+    ragga, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    domain, concept = ragga
+    def select_lines(population: range, count: int) -> list[int]:
+        assert count == 3
+        return [0, 1, 9]
+
+    monkeypatch.setattr("services.rei_toei._patois.random.sample", select_lines)
+    model = MagicMock()
+
+    def respond(system: str, user: str, **kwargs: object) -> str:
+        if "Rewrite these lines:" not in user:
+            assert "sound-system ad-libs may appear in parentheses" in system
+            return json.dumps(_draft())
+        schema = kwargs["format"]
+        assert isinstance(schema, dict)
+        assert schema["required"] == ["line_0", "line_1", "line_9"]
+        assert "Booyaka!" not in user.split("Rewrite these lines:", 1)[1]
+        return json.dumps({key: f"Wi carry di sound through di yard {index}"
+                           for index, key in enumerate(schema["required"])})
+
+    model._chat.side_effect = respond
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+
+    assert "(Booyaka! Booyaka! Selector!)" in prompt.lyrics
+    assert "(Brrrrap!)" in prompt.lyrics
+    assert "(Pull up! Pull up!)" in prompt.lyrics
+    assert "[Intro]" in prompt.lyrics and "[Drop]" in prompt.lyrics
+    assert "Wi carry di sound through di yard 0" in prompt.lyrics.split("[Verse 1]")[0]
+    assert "Wi carry di sound through di yard 2" in prompt.lyrics.split("[Drop]")[1]
+    assert "ragga jungle" in prompt.suno_prompt.lower()
+    assert "chopped amen break" in prompt.suno_prompt.lower()
+    assert "165 bpm" in prompt.suno_prompt.lower()
+    assert prompt.metadata["negative_tags"] == "modern EDM, clean pop vocals, neurofunk, liquid dnb, future bass"
+    assert prompt.metadata["stage_cue_profile"] == "jungle_ragga"
+    assert ReiToeiConfig().patois_probability_for("bilingual", "patois", "jungle_ragga") == 0.25
+
+
+def test_ragga_concept_uses_165_and_stays_within_168(ragga, monkeypatch: pytest.MonkeyPatch) -> None:
+    from services.rei_toei._suno_concept import generate_song_concept
+
+    domain, _ = ragga
+    model = MagicMock()
+    model._chat.return_value = "{}"
+    concept = generate_song_concept(Theme("yard", "sound system", [], [], 1, 1), load_rei_persona(), domain, ollama=model)
+    assert concept.bpm == 165
+    assert concept.genre_tags == ["ragga jungle"]
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    model._chat.return_value = json.dumps(_draft())
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+    concept.bpm = 200
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+    assert prompt.metadata["bpm"] == 168
+
+
+def test_ragga_intro_can_contain_only_short_adlibs(ragga, monkeypatch: pytest.MonkeyPatch) -> None:
+    domain, concept = ragga
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    draft = _draft()
+    draft["intro"] = "[Dub Siren]\n[Vinyl Crackle]\n(Booyaka!)\n(Pull up! Pull up!)"
+    model = MagicMock()
+    model._chat.return_value = json.dumps(draft)
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+
+    intro = prompt.lyrics.split("[Verse 1]", 1)[0]
+    assert "(Booyaka!)" in intro and "(Pull up! Pull up!)" in intro
+
+
+@pytest.mark.parametrize("line", [
+    "(Booyaka!)", "(Pull up, pull up, rewind!)", "(Brrrrap!)",
+])
+def test_short_sound_system_adlibs_are_allowed_only_in_ragga(ragga, line: str) -> None:
+    domain, _ = ragga
+    policy = load_stage_policy(domain.lyrical_structure)
+    validate_patois_text(line, policy)
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "jungle_dnb"
+    with pytest.raises(ValueError, match="parenthetical"):
+        validate_patois_text(line, load_stage_policy(domain.lyrical_structure))
+
+
+@pytest.mark.parametrize("line", [
+    "(Booyaka! Booyaka! Booyaka! Booyaka! Booyaka! Booyaka!)",
+    "(slowly increase the reverb)", "Lyrics (Booyaka!)", "(Booyaka!) (Rewind!)",
+])
+def test_long_or_invalid_parentheticals_are_rejected(ragga, line: str) -> None:
+    domain, _ = ragga
+    with pytest.raises(ValueError, match="parenthetical"):
+        validate_patois_text(line, load_stage_policy(domain.lyrical_structure))
+
+
+def test_invalid_parenthetical_is_repaired_without_unwrapping_it(ragga) -> None:
+    domain, concept = ragga
+    policy = load_stage_policy(domain.lyrical_structure)
+    draft = _draft()
+    draft["intro"] += "\n(slowly increase the reverb)"
+    model = MagicMock()
+    model._chat.return_value = json.dumps({"line_0": "The echo travels through the yard"})
+
+    repair_patois_draft(draft, policy, model, concept)
+
+    assert "(Booyaka! Booyaka! Selector!)" in draft["intro"]
+    assert "(slowly increase the reverb)" not in draft["intro"]
+    assert "The echo travels through the yard" in draft["intro"]
+    assert "slowly increase the reverb" in model._chat.call_args.args[1]
+
+
+def test_ragga_exclusions_reach_suno_http_payload(ragga, monkeypatch: pytest.MonkeyPatch) -> None:
+    from services.rei_toei import _suno_client
+
+    domain, concept = ragga
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    model = MagicMock()
+    model._chat.return_value = json.dumps(_draft())
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+    request = MagicMock(return_value=(200, {"code": 200, "data": {"taskId": "task"}}))
+    monkeypatch.setattr(_suno_client, "_request_json", request)
+
+    task = asyncio.run(submit_to_suno(prompt, api_key="test-key"))
+
+    assert task.id == "task"
+    payload = request.call_args.args[3]
+    assert payload["negativeTags"] == prompt.metadata["negative_tags"]
+    assert payload["prompt"] == prompt.lyrics
+
+
+def test_suno_omits_exclusions_when_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    from services.rei_toei import _suno_client
+
+    request = MagicMock(return_value=(200, {"code": 200, "data": {"taskId": "task"}}))
+    monkeypatch.setattr(_suno_client, "_request_json", request)
+    asyncio.run(_suno_client.generate_music_api("Title", "style", "description", api_key="test-key"))
+    assert "negativeTags" not in request.call_args.args[3]
+
+
+def test_style_exclusions_reject_excessive_length(ragga) -> None:
+    domain, _ = ragga
+    domain.lyrical_structure["stage_cues"]["profiles"]["jungle_ragga"]["style"]["exclude_styles"] = "x" * 1001
+    with pytest.raises(ValueError, match="exclude_styles.*1000"):
+        load_stage_policy(domain.lyrical_structure)

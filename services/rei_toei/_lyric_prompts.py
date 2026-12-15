@@ -10,6 +10,7 @@ if TYPE_CHECKING:
 from services.rei_toei._lyric_mix import MIN_MIX_LINES
 from services.rei_toei._models import ReiDomainKnowledge, ReiPersonaGraph, SongConcept
 from services.rei_toei._solo_options import build_solo_style_guidance
+from services.rei_toei._ragga_adlibs import RAGGA_ADLIB_GUIDANCE
 from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
 from services.rei_toei._style_policy import apply_song_style
 from services.rei_toei._suno_lyric_cues import SUNG_CHANT_GUIDANCE
@@ -84,6 +85,7 @@ def build_lyric_prompts(
     lyrical_approach = persona.production_knowledge.get('lyrical_approach', {})
     communication_vocab = persona.communication_style.get('vocabulary', [])
     patois_mode = concept.lyric_language == "bilingual" and concept.bilingual_language == "patois"
+    ragga_adlibs = patois_mode and policy.name == "jungle_ragga"
     japanese_guidance = (
         domain_knowledge.japanese_lyric_production
         if lyric_language in {"japanese", "bilingual"} and not patois_mode
@@ -209,6 +211,7 @@ Communication style: {persona.communication_style['tone']}
 Language policy: {language_instruction}"""
 
     vocalization_rule = (
+        RAGGA_ADLIB_GUIDANCE if ragga_adlibs else
         "Write every sung phrase in plain text, including vocalizations; no parentheses."
         if patois_mode else
         "Put sung vocalizations like '(Ahh ahh ahh)' and '(Oh oh oh)' in parentheses, keeping their spelling in Latin characters."
@@ -229,7 +232,7 @@ Suno Formatting Rules:
 {chorus_case_rule}
 5. Keep section labels and stage directions short and on their own lines. Never put stage directions in parentheses.
    Ordinary sung words are plain text. Put each phrase and each language on its own line.
-   Write repeated lyric phrases on plain lines, not in parentheses. Write the cue [Chant], never bare Chant.
+   Write repeated lyric phrases on plain lines, not in parentheses. {"The short sound-system ad-libs described above are an exception." if ragga_adlibs else ""} Write the cue [Chant], never bare Chant.
    {SUNG_CHANT_GUIDANCE}
    The chant may repeat its words; never put the words inside the square brackets.
 6. Use only the intro primer specified by the profile; do not force a primer when it is disabled.

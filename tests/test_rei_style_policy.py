@@ -25,7 +25,7 @@ from services.rei_toei._suno_tags import _build_rich_suno_tags
 
 PROFILES = [
     "cyberpop", "cyberpunk", "acoustic", "rock", "psytrance", "shamanic_psytrance", "progressive_psytrance",
-    "jungle_dnb", "psychedelic_rock", "progressive_rock", "hip_hop", "ambient",
+    "jungle_dnb", "jungle_ragga", "psychedelic_rock", "progressive_rock", "hip_hop", "ambient",
 ]
 
 

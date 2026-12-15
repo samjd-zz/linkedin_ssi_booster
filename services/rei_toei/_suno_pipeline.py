@@ -155,7 +155,8 @@ def compose_lyrics(
     )
     if patois_probability is not None:
         system_prompt += "\n" + patois_music_guidance(domain_knowledge)
-        user_prompt += "\nWrite the English music draft only; Patois revoicing happens separately. No parenthetical echoes."
+        user_prompt += ("\nWrite the English music draft only; Patois revoicing happens separately. "
+                        + ("Use only short, standalone sound-system ad-libs in parentheses." if stage_policy.name == "jungle_ragga" else "No parenthetical echoes."))
     try:
         max_attempts = MAX_LYRIC_ATTEMPTS
         response_data: Dict[str, Any] = {}
@@ -465,6 +466,7 @@ def assemble_suno_prompt(
         "median_line_syllables": tempo.median_syllables,
         "vocal_delivery": tempo.delivery,
         "genre_tags": concept.genre_tags,
+        **({"negative_tags": stage_policy.style.exclude_styles} if stage_policy.style.exclude_styles else {}),
         "narrative_arc": concept.narrative_arc,
         "suno_description_prompt": _build_suno_description_prompt(concept, stage_policy.style),
         "template_used": template_key,
@@ -484,8 +486,6 @@ def assemble_suno_prompt(
         metadata["bilingual_language"] = concept.bilingual_language
     if patois_probability is not None:
         metadata["patois_lyric_probability"] = patois_probability
-    
-    # Create SunoPrompt object
     suno_prompt = SunoPrompt(
         song_id=concept.song_id,
         title=concept.title,

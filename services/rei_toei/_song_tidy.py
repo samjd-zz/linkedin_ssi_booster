@@ -122,6 +122,7 @@ def _is_sung(line: str) -> bool:
 def tidy_song_sections(payload: Dict[str, Any], policy: StagePolicy | None = None) -> None:
     """Tidy lyric cues, emoji, echoes, bridge repetition, and dangling punctuation."""
     policy = policy or load_stage_policy()
+    ragga = policy.name == "jungle_ragga"
     expand_payload_word_count_markers(payload, policy)
     for field, value in payload.items():
         if not isinstance(value, str):
@@ -151,9 +152,9 @@ def tidy_song_sections(payload: Dict[str, Any], policy: StagePolicy | None = Non
             text = tag_instrument_cues(
                 text, production_directions=field in {"intro", "drop", "outro"},
             )
-            text = tidy_vocalization_cues(text, intro=field == "intro")
+            text = tidy_vocalization_cues(text, intro=field == "intro", preserve_ragga_adlibs=ragga)
             if rule and rule.content == "sung":
-                text = normalize_sung_layout(text)
+                text = normalize_sung_layout(text, preserve_ragga_adlibs=ragga)
         payload[field] = (
             bracket_solo_directions(
                 re.sub(rf"^\s*\[{re.escape(FIELD_LABELS[field])}\]\s*", "", text, count=1, flags=re.IGNORECASE),

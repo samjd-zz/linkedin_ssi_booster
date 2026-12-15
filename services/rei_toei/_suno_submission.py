@@ -31,7 +31,8 @@ async def submit_to_suno(
         tags=suno_prompt.suno_prompt,
         prompt=suno_prompt.metadata.get("suno_description_prompt", suno_prompt.metadata.get("narrative_arc", "")),
         lyrics=suno_prompt.lyrics,
-        api_key=api_key
+        api_key=api_key,
+        **({"negative_tags": suno_prompt.metadata["negative_tags"]} if suno_prompt.metadata.get("negative_tags") else {}),
     )
 
     task_ids = [task["id"] for task in response.get("data", [])]

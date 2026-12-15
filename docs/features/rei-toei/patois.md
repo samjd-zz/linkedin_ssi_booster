@@ -15,7 +15,8 @@ REI_BILINGUAL_LANGUAGE=patois
 REI_PATOIS_LYRIC_PROBABILITY=0.25
 ```
 
-Also set `lyrical_structure.stage_cues.active_profile` to `jungle_dnb` in
+Also set `lyrical_structure.stage_cues.active_profile` to `jungle_dnb` or
+`jungle_ragga` in
 [Rei's music domain knowledge](../../../data/avatar/rei_toei_domain_knowledge.json).
 The mode is rejected before generation with any other profile or language mode.
 Restart a running process after changing environment settings.
@@ -26,8 +27,16 @@ share. Other language modes, including trilingual, keep their existing rules.
 All existing stage profiles are unchanged, including shamanic's 138 BPM default
 and cyberpop.
 
-Jungle/DnB starts at **170 BPM**, with a **160-176 BPM** range. In this Patois
-mode only, lyric-density fitting also respects the 176 BPM ceiling.
+Jungle/DnB starts at **170 BPM**, with a **160-176 BPM** range. Ragga jungle
+starts at **165 BPM**, with a **160-168 BPM** range. In Patois mode,
+lyric-density fitting respects the selected profile's ceiling.
+
+The separate ragga profile uses oldskool Amen breaks, dub bass, sirens and
+sound-system toasting. Its Intro and Drop can contain sung lyrics. For direct
+Suno API submission, it sends `modern EDM, clean pop vocals, neurofunk, liquid
+dnb, future bass` as `negativeTags`; the same string is saved as
+`metadata.negative_tags` for manual entry into Suno's Exclude Styles box.
+These are model directions, not guarantees about the rendered sound.
 
 ## Probability and composition
 
@@ -38,14 +47,15 @@ they are not silently clamped or replaced. Unselected modes ignore this setting.
 1. Compose an English music draft using the existing section gates. The draft
    prompt is English-only; Japanese bilingual instructions are not included.
 2. Count sung lines across enabled sung sections, including same-line chants.
-   Instrumental directions and section labels do not count.
+   Instrumental directions, section labels and approved ragga parenthetical
+   sound-system ad-libs do not count.
 3. Select `floor(line_count * probability + 0.5)` positions uniformly without
    replacement and ask the local LLM to revoice those lines in Jamaican Patois.
 4. Replace selected lines in place. Keep the other English lines, original section
    order and chant tags; do not add translated echoes, glosses or pronunciation.
 
 For 12 sung lines, `0.25` requests three Patois replacements. `0.0` leaves all
-lines English without a revoicing call; `1.0` requests Patois for every sung line.
+lines English without a revoicing call; `1.0` requests Patois for every eligible sung line.
 Very small nonzero targets may round to zero in short songs. This is a line-share
 target, not a coin flip selecting an entire song, nor a word-level mix.
 
@@ -56,7 +66,7 @@ target, not a coin flip selecting an entire song, nor a word-level mix.
 Every draft line is checked individually. Valid lines are never changed, and a
 rejected line is repaired in place instead of discarding the draft:
 
-1. **Layout, no model call.** Parentheses are unwrapped into sung words, approved
+1. **Layout, no model call.** In `jungle_dnb`, parentheses are unwrapped into sung words; in `jungle_ragga`, only approved short ad-libs are retained and other parentheticals are repaired by line ID. Approved
    cues inside a sung line move to their own line, inline section labels such
    as `[Chorus] REBUILD!` keep only the words. Recognizable malformed chants such
    as `[Chant Fourteen years]` become `[Chant] Fourteen years`, preserving the
@@ -106,11 +116,16 @@ Model/transport errors propagate rather than becoming canned lyrics.
   Draw di people closer
   ```
 
+- In `jungle_ragga` only, a standalone parenthesized sound-system ad-lib may
+  contain up to five approved words, such as `(Booyaka!)`, `(Brrrrap!)`, or
+  `(Pull up, pull up, rewind!)`. Ad-libs stay unchanged and do not consume
+  Patois revoicing slots. Multiple parentheses on one line, long phrases and
+  unrecognized directions are rejected and repaired rather than sung as-is.
 - Verse and Bridge lines develop grounded thoughts; hooks and MC chants stay punchy.
 - No Japanese translation, Romaji inference/backfill or learning annotations.
 - Final lyrics reject non-Latin scripts (including Kanji, Hiragana,
   Katakana and halfwidth Kana), recognized Romaji signals, unknown bracket cues,
-  parenthetical echoes and confidently identified Spanish lines. In drafts these
+  non-approved parenthetical echoes and confidently identified Spanish lines. In drafts these
   lines are repaired first (see [Line repair](#line-repair-before-any-redraft)).
 - These text checks are **not a complete language or dialect verifier**. Arbitrary
   Latin-script Romaji and mislabeled English can evade lexical checks. The ratio
