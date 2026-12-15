@@ -106,7 +106,25 @@ def test_direct_assembly_preserves_repaired_stage_cues(domain: ReiDomainKnowledg
     prompt = assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **draft), domain)
 
     assert "We carry sound through the yard" in prompt.lyrics
-    assert "[Pulsing]\nThe rhythm lifts us\n[Repeat]" in prompt.lyrics
+    assert "[Verse 1]\n[Repeat x2]" in prompt.lyrics
+    assert "[Pulsing]\nThe rhythm lifts us" in prompt.lyrics
+
+
+@pytest.mark.parametrize(
+    ("field", "header", "cue"),
+    [("intro", "Intro", "Dub Siren"), ("drop", "Drop", "Chopped Amen Break")],
+)
+def test_whole_section_repeat_precedes_required_sung_cues(
+    domain: ReiDomainKnowledge, field: str, header: str, cue: str,
+) -> None:
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "jungle_ragga"
+    draft = _draft()
+    draft.update(intro="", drop="The bass rolls through the yard", breakdown="[Reggae Dub Chords]")
+    draft[field] = "The rhythm brings us together\nRepeat"
+
+    prompt = assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **draft), domain)
+
+    assert f"[{header}]\n[Repeat x2]\n[{cue}]" in prompt.lyrics
 
 
 @pytest.mark.parametrize("probability,count", [("0", 0), (None, 3), ("1", 12)])

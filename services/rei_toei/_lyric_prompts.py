@@ -233,6 +233,7 @@ Suno Formatting Rules:
 5. Keep section labels and stage directions short and on their own lines. Never put stage directions in parentheses.
    Ordinary sung words are plain text. Put each phrase and each language on its own line.
    Write repeated lyric phrases on plain lines, not in parentheses. {"The short sound-system ad-libs described above are an exception." if ragga_adlibs else ""} Write the cue [Chant], never bare Chant.
+   To repeat a whole section twice, put [Repeat x2] before its lyrics.
    {SUNG_CHANT_GUIDANCE}
    The chant may repeat its words; never put the words inside the square brackets.
 6. Use only the intro primer specified by the profile; do not force a primer when it is disabled.

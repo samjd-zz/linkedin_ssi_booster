@@ -18,18 +18,26 @@ FIELD_LABELS = {
     "breakdown": "Breakdown", "outro": "Outro",
 }
 _DEFAULT_KNOWLEDGE = Path(__file__).resolve().parents[2] / "data/avatar/rei_toei_domain_knowledge.json"
-_BIS_LINE = re.compile(r"^(?:bis|[(（]\s*bis\s*[)）]|\[\s*bis\s*\])[.!]?$", re.IGNORECASE)
+_REPEAT_WORD = r"(?:bis|repeat(?:\s+x2)?)"
+_REPEAT_LINE = re.compile(
+    rf"^(?:{_REPEAT_WORD}|[(（]\s*{_REPEAT_WORD}\s*[)）]|\[\s*{_REPEAT_WORD}\s*\])[.!]?$",
+    re.IGNORECASE,
+)
 _INLINE_BIS = re.compile(r"^(?P<lyric>.+?)\s+[(（]\s*bis\s*[)）]\s*$", re.IGNORECASE)
 _DELIVERY_LABEL = re.compile(r"^(?P<label>chant|pulse)\s*:\s*(?P<words>\S.*)$", re.IGNORECASE)
+_DEFAULT_SECTION_HEADER = re.compile(
+    r"^\s*\[(?:" + "|".join(re.escape(label) for label in (*FIELD_LABELS.values(), "Intro", "Intro Verse", "Verse1", "Verse2")) + r")\]",
+    re.IGNORECASE,
+)
 
 
-def normalize_lyric_cues(text: str) -> str:
-    """Translate unambiguous repeat and delivery labels into stage cues."""
+def normalize_lyric_cues(text: str, *, section_headers: re.Pattern[str] | None = None) -> str:
+    """Normalize delivery cues and place trailing repeats at section starts."""
     lines: list[str] = []
     for line in text.split("\n"):
         stripped = line.strip()
-        if _BIS_LINE.fullmatch(stripped):
-            lines.append("[Repeat]")
+        if _REPEAT_LINE.fullmatch(stripped):
+            lines.append("[Repeat x2]" if re.search(r"\bx2\b", stripped, re.IGNORECASE) else "[Repeat]")
             continue
         repeat = _INLINE_BIS.fullmatch(stripped)
         if repeat:
@@ -42,7 +50,29 @@ def normalize_lyric_cues(text: str) -> str:
             lines.append(stripped if repeat else line)
         if repeat:
             lines.append("[Repeat]")
-    return "\n".join(lines)
+    result: list[str] = []
+    section: list[str] = []
+
+    def finish_section() -> None:
+        nonblank = [index for index, value in enumerate(section) if value.strip()]
+        if nonblank:
+            last = nonblank[-1]
+            is_repeat = section[last] in {"[Repeat]", "[Repeat x2]"}
+            has_lyrics = any(re.sub(r"\[[^\[\]]+\]", "", line).strip() for line in section[:last])
+            if is_repeat and has_lyrics:
+                section.pop(last)
+                section.insert(0, "[Repeat x2]")
+        result.extend(section)
+        section.clear()
+
+    for line in lines:
+        if _DEFAULT_SECTION_HEADER.match(line) or (section_headers and section_headers.match(line)):
+            finish_section()
+            result.append(line)
+        else:
+            section.append(line)
+    finish_section()
+    return "\n".join(result)
 
 
 @dataclass(frozen=True)

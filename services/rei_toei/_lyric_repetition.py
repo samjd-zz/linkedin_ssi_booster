@@ -39,7 +39,7 @@ def expand_word_count_markers(
 ) -> str:
     """Normalize lyric cues and replace word-count markers with sung phrases."""
     if sung:
-        text = normalize_lyric_cues(text)
+        text = normalize_lyric_cues(text, section_headers=section_headers)
     if not _WORD_COUNT_MARKER_RE.search(text):
         return text
     if not sung:

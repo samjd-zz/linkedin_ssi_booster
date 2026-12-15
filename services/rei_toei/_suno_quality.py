@@ -209,7 +209,10 @@ def ensure_suno_quality(text: str, policy: StagePolicy | None = None) -> str:
         body = remove_required_cues(body, rule.cues)
         if rule.field == "intro":
             body = _without_opening_vocalizations(body, policy.intro_primer, ragga=policy.name == "jungle_ragga")
-        body = "\n".join([*(f"[{cue}]" for cue in rule.cues), body]).strip()
+        repeat = ""
+        if rule.content == "sung" and (body == "[Repeat x2]" or body.startswith("[Repeat x2]\n")):
+            repeat, _, body = body.partition("\n")
+        body = "\n".join(filter(None, (repeat, *(f"[{cue}]" for cue in rule.cues), body))).strip()
         if rule.content == "instrumental":
             block = bracket_solo_directions(body, label=rule.label)
         else:

@@ -161,10 +161,12 @@ Sung chants use a bracketed cue followed by plain lyrics, such as
 `[Chant] Sana, sana`. Both `[Chant: Sana, sana]` and `[Chant] (Sana, sana)` convert to this
 layout, and its repeated words are preserved. Other repeated-word parenthetical
 echoes are still removed.
-In sung sections, standalone `bis` and trailing `(bis)` become `[Repeat]`;
-`Chant: words` becomes `[Chant] words`, and `Pulse: words` becomes a
-`[Pulsing]` cue followed by the unchanged words. `[Repeat]` does not specify
-which lines repeat; write them out explicitly when the scope matters.
+In sung sections, a trailing `bis`, `(bis)` or `Repeat` applies to the whole
+section and becomes `[Repeat x2]` immediately after its header. A mid-section
+marker becomes `[Repeat]` in place because its scope is unclear. `Chant: words`
+becomes `[Chant] words`, and `Pulse: words` becomes `[Pulsing]` followed by the
+unchanged words. Suno may interpret repeat cues differently; write the lyrics
+out twice when exact repetition is essential.
 Recognized bare arrangement descriptions such as `Screaming acid synths, laser SFX`
 and `Amen breaks clash with psytrance sub bass` are also bracketed in Intro,
 Drop, and Outro; comma-separated directions become individual cues. This

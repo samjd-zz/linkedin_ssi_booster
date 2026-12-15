@@ -74,7 +74,7 @@ def _allowed_tags(policy: StagePolicy) -> set[str]:
     allowed.update(label for label, field in policy.aliases().items() if policy.rule(field))
     allowed.update(cue.casefold() for rule in policy.sections for cue in rule.cues)
     allowed.update(cue.casefold() for cue in policy.optional_cues)
-    allowed.update({"chant", "repeat", "pulsing"})
+    allowed.update({"chant", "repeat", "repeat x2", "pulsing"})
     return allowed
 
 
@@ -217,7 +217,7 @@ def repair_patois_lyrics(lyrics: Lyrics, policy: StagePolicy) -> Lyrics:
     for rule in policy.sections:
         value = payload[rule.field]
         if rule.content == "sung" and isinstance(value, str):
-            payload[rule.field] = normalize_lyric_cues(value)
+            payload[rule.field] = normalize_lyric_cues(value, section_headers=policy.header_pattern())
     repair_patois_chants(payload, policy)
     return replace(lyrics, **payload)
 

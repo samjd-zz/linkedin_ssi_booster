@@ -34,13 +34,15 @@ def acoustic_domain() -> ReiDomainKnowledge:
     ("source", "expected"),
     [
         ("Regreso a quedarme\nbis\nEagle fly", "Regreso a quedarme\n[Repeat]\nEagle fly"),
-        ("Regreso a quedarme (bis)", "Regreso a quedarme\n[Repeat]"),
-        ("Regreso a quedarme\n[BIS]", "Regreso a quedarme\n[Repeat]"),
+        ("Regreso a quedarme (bis)", "[Repeat x2]\nRegreso a quedarme"),
+        ("Regreso a quedarme\n[BIS]", "[Repeat x2]\nRegreso a quedarme"),
+        ("Regreso a quedarme\nRepeat", "[Repeat x2]\nRegreso a quedarme"),
+        ("Regreso a quedarme\n[Repeat]", "[Repeat x2]\nRegreso a quedarme"),
         ("Chant: Frequencias susurran códigos antiguos",
          "[Chant] Frequencias susurran códigos antiguos"),
         ("Pulse: Secuencias viajan en bosques digitales",
          "[Pulsing]\nSecuencias viajan en bosques digitales"),
-        ("Chant: The circle turns (bis)", "[Chant] The circle turns\n[Repeat]"),
+        ("Chant: The circle turns (bis)", "[Repeat x2]\n[Chant] The circle turns"),
     ],
 )
 def test_suno_normalizes_repeat_and_delivery_labels(source: str, expected: str) -> None:
@@ -59,6 +61,11 @@ def test_repeat_after_japanese_is_not_mistaken_for_romaji() -> None:
     assert "光の海\n[hikari no umi]\n[Repeat]\n[Pulsing]\nKeep the current flowing" in result
 
 
+def test_trailing_repeat_before_japanese_lyrics_preserves_romaji() -> None:
+    result = _append_normalized_section([], "光の海\nbis", "Verse 1")
+    assert result == "[Verse 1]\n[Repeat x2]\n光の海\n[hikari no umi]"
+
+
 def test_lyric_draft_repairs_labels_before_validation_and_assembly(
     acoustic_domain: ReiDomainKnowledge,
 ) -> None:
@@ -71,7 +78,43 @@ def test_lyric_draft_repairs_labels_before_validation_and_assembly(
     result = assemble_suno_prompt(concept, lyrics, acoustic_domain)
 
     assert "[Chant] Morning brings the light" in result.lyrics
-    assert "[Pulsing]\nWe rise together\n[Repeat]" in result.lyrics
+    assert "[Verse 1]\n[Repeat x2]\n[Chant] Morning brings the light" in result.lyrics
+    assert "[Pulsing]\nWe rise together" in result.lyrics
+
+
+def test_trailing_repeat_moves_after_section_header_without_crossing_sections() -> None:
+    from services.rei_toei._stage_policy import normalize_lyric_cues
+
+    text = "[Verse 1]\nThe first verse\n[Chorus]\nFirst chorus line\nSecond chorus line\nRepeat"
+    expected = "[Verse 1]\nThe first verse\n[Chorus]\n[Repeat x2]\nFirst chorus line\nSecond chorus line"
+    assert normalize_lyric_cues(text) == expected
+    assert normalize_lyric_cues(expected) == expected
+
+
+def test_repeat_after_custom_section_header_stays_inside_that_section() -> None:
+    from services.rei_toei._lyric_repetition import expand_payload_word_count_markers
+
+    policy = StagePolicy(
+        "custom", (SectionRule("chorus", "Hook Section", True, "sung", ()),),
+        None, None, (),
+    )
+    payload = {"chorus": "[Hook Section]\nFirst line\nSecond line\nRepeat"}
+    expand_payload_word_count_markers(payload, policy)
+    assert payload["chorus"] == "[Hook Section]\n[Repeat x2]\nFirst line\nSecond line"
+
+
+def test_freeform_four_line_chorus_repeat_stays_with_its_section(
+    acoustic_domain: ReiDomainKnowledge,
+) -> None:
+    policy = load_stage_policy(acoustic_domain.lyrical_structure)
+    source = ("[Verse 1]\nA different verse\n[Chorus]\nFirst line\nSecond line\n"
+              "Third line\nFourth line\nRepeat\n[Verse 2]\nAnother verse")
+
+    result = _normalize_freeform_suno_reply(source, policy)
+
+    assert "[Chorus]\n[Repeat x2]\nFirst line\nSecond line\nThird line\nFourth line" in result
+    assert "[Verse 2]\nAnother verse" in result
+    assert _normalize_freeform_suno_reply(result, policy) == result
 
 
 @pytest.mark.parametrize(

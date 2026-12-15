@@ -56,7 +56,9 @@ def _append_normalized_section(
     if instrumental is None:
         instrumental = label.casefold() == "solo"
     if not instrumental:
-        text = normalize_lyric_cues(text)
+        text = normalize_lyric_cues(
+            text, section_headers=re.compile(rf"^\s*\[{re.escape(label)}\]", re.IGNORECASE),
+        )
     # Emoji go first so Romaji cues generated below never copy them.
     text = split_inline_stage_cues(
         bracket_parenthetical_direction_cues(
