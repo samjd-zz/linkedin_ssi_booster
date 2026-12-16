@@ -36,7 +36,9 @@ sound-system toasting. Its Intro and Drop can contain sung lyrics. The optional
 Intro can start with just a vocal pickup or a theme-appropriate sound cue; Dub
 Siren and Vinyl Crackle are available but not automatically inserted. A
 standalone `Chopped Amen Break Fill` is formatted as `[Chopped Amen Break Fill]`,
-not sung. Optional `[Reverb-heavy Jamaican MC Toasting]` and `[Gunshot Rimshot]`
+not sung. Both Jungle profiles also bracket standalone `Amen break crash` as
+`[Amen Break Crash]`, leaving sung lines that mention it unchanged. Optional
+`[Reverb-heavy Jamaican MC Toasting]` and `[Gunshot Rimshot]`
 cues are available. Ragga ad-libs include `(Pull it up, selector... rewind!)`.
 Patois guidance favors natural, meaningful phrasing and warns against malformed
 hybrids such as `fii thrilling` or `gwan na tight`; it steers rather than

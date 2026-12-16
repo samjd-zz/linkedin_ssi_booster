@@ -60,12 +60,14 @@ also confirms that `app` requires successful Argos initialization.
 
 The latest offline full-suite run deselected the two live Buffer tests and set
 `REI_LYRIC_LANGUAGE=bilingual` and `REI_BILINGUAL_LANGUAGE=japanese` to isolate
-the suite from the local configuration. The current collection is 2,347 tests
-(2,345 selected).
+the suite from the local configuration. It collected 2,347 tests (2,345
+selected). The current suite has one additional `Amen Break Crash` regression,
+verified in the focused run below.
 
 | Collected | Passed | Skipped | Failed | Deselected | Source Coverage | Status |
 | --------- | ------ | ------- | ------ | ---------- | --------------- | ------ |
 | **2347** | **2345** | **0** | **0** | **2** | Not measured | Latest offline full-suite run; one terminal capability warning |
+| **152** | **152** | **0** | **0** | **0** | Not measured | Jungle profiles and standalone `Amen Break Crash` cue normalization |
 | **233** | **233** | **0** | **0** | **0** | Not measured | Jungle vocal cues, Patois orthography, repeated endings, and contextual typo review |
 | **206** | **206** | **0** | **0** | **0** | Not measured | Ragga ad-libs and cues, Patois validation, stage policy and Suno formatting |
 | **274** | **274** | **0** | **0** | **0** | Not measured | Ragga intros and outro cue repair, Patois, and Suno style and formatting regressions |

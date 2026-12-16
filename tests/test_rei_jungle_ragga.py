@@ -131,23 +131,27 @@ def test_amen_breaks_cue_alias_passes_validation_and_is_canonicalized(ragga) -> 
     assert "[Amen Breaks]" not in prompt.lyrics
 
 
-def test_bare_amen_break_fill_is_an_outro_cue_not_a_sung_line(
-    ragga, monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(("bare_cue", "canonical"), [
+    ("Chopped Amen Break Fill", "Chopped Amen Break Fill"),
+    ("Amen break crash", "Amen Break Crash"),
+])
+def test_bare_amen_break_is_an_outro_cue_not_a_sung_line(
+    ragga, monkeypatch: pytest.MonkeyPatch, bare_cue: str, canonical: str,
 ) -> None:
     domain, concept = ragga
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
     draft = _draft()
-    sung_line = "We dance as the chopped Amen break fill rolls on"
-    draft["outro"] = f"Chopped Amen Break Fill\n{sung_line}"
+    sung_line = f"We dance as the {bare_cue.lower()} rolls on"
+    draft["outro"] = f"{bare_cue}\n{sung_line}"
     model = MagicMock()
     model._chat.return_value = json.dumps(draft)
 
     lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
-    assert lyrics.outro == f"[Chopped Amen Break Fill]\n{sung_line}"
+    assert lyrics.outro == f"[{canonical}]\n{sung_line}"
 
     for source in (lyrics, Lyrics(evidence_ids=[], **draft)):
         prompt = assemble_suno_prompt(concept, source, domain)
-        assert f"[Outro]\n[Chopped Amen Break Fill]\n{sung_line}" in prompt.lyrics
+        assert f"[Outro]\n[{canonical}]\n{sung_line}" in prompt.lyrics
 
 
 def test_ragga_intro_can_contain_only_short_adlibs(ragga, monkeypatch: pytest.MonkeyPatch) -> None:

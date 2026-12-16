@@ -715,7 +715,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Dub Siren", "Vinyl Crackle", "Tape Echo", "808 Sub Bass", "Amen Break Fill", "Chopped Amen Break Fill", "Timestretched Snare Roll", "Reggae Dub Chords", "Pitched-Up Vocal Chop", "MC Toasting", "Dub Delay Vocal", "Reverb-heavy Jamaican MC Toasting", "Gunshot Rimshot", "Airhorn", "Rewind"],
+          "optional_cues": ["Dub Siren", "Vinyl Crackle", "Tape Echo", "808 Sub Bass", "Amen Break Fill", "Chopped Amen Break Fill", "Amen Break Crash", "Timestretched Snare Roll", "Reggae Dub Chords", "Pitched-Up Vocal Chop", "MC Toasting", "Dub Delay Vocal", "Reverb-heavy Jamaican MC Toasting", "Gunshot Rimshot", "Airhorn", "Rewind"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "sung", "cues": []},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -739,7 +739,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Amen Break Fill", "Reese Bass Stab", "Half-Time Switch", "Riser", "MC Toasting", "Dub Delay Vocal"],
+          "optional_cues": ["Amen Break Fill", "Amen Break Crash", "Reese Bass Stab", "Half-Time Switch", "Riser", "MC Toasting", "Dub Delay Vocal"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Jungle Breakbeat Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},

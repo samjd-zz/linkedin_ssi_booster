@@ -257,7 +257,8 @@ Add `style` inside a profile to make that profile the musical authority:
 - `cue_aliases` normalizes bracketed aliases to configured cues. Exact
   standalone aliases and configured cues are also wrapped in brackets. Ragga
   Jungle maps `Amen Breaks` to `[Amen Break Fill]`; `[Chopped Amen Break Fill]`
-  is an optional cue in its own right.
+  is an optional cue in its own right. Both Jungle profiles accept
+  `[Amen Break Crash]` as an optional drum cue.
 - Cue aliases map to configured required or optional cues. Known bracketed cues
   with trailing semicolons are canonicalized; required cues appear exactly once.
   Unrelated directions, sung lyrics and pronunciation brackets are preserved.
