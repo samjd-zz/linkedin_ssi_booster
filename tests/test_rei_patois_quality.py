@@ -285,3 +285,173 @@ def test_preview_warns_when_review_cannot_be_parsed(context) -> None:
     model._chat.side_effect = ConnectionError("model unavailable")
     with pytest.raises(ConnectionError, match="model unavailable"):
         apply_patois_lines(payload, 0.0, model, concept, domain, policy, quality_warnings=[])
+
+
+@pytest.mark.parametrize("word", ["Konkreet", "Rahmble", "Sillence", "shifft", "patarn-patterns", "Eh-cho"])
+def test_spelling_gate_detects_reported_respellings(word: str) -> None:
+    from services.rei_toei._patois_spelling import suspicious_spelling
+
+    assert suspicious_spelling(word)
+
+
+@pytest.mark.parametrize("line", [
+    "Wi deh yah pon di riddim", "Soundbwoy bring di bass", "NetEmerge and Spring AI",
+    "Rumble, rumble", "sound-system", "Massive pull up", "Wi nah stop",
+])
+def test_spelling_gate_keeps_dialect_names_and_repetition(line: str) -> None:
+    from services.rei_toei._patois_spelling import suspicious_spelling
+
+    assert suspicious_spelling(line) is None
+
+
+def test_spelling_gate_does_not_change_words_in_theme(context) -> None:
+    from services.rei_toei._patois_spelling import suspicious_spelling
+
+    assert suspicious_spelling("Sillence sings tonight", "A singer named Sillence") is None
+
+
+def test_spelling_gate_detects_generalized_stutters_and_doubled_letters(monkeypatch) -> None:
+    from services.rei_toei._patois_spelling import suspicious_spelling
+
+    vocab = MagicMock()
+    vocab.vectors = [1]
+    vocab.has_vector.side_effect = lambda word: word in {"moonlight", "riddim"}
+    monkeypatch.setattr("services.spacy_nlp._load_model", lambda _: MagicMock(vocab=vocab))
+
+    assert suspicious_spelling("Digtal-digital skies") == "Digtal-digital"
+    assert suspicious_spelling("moonllight rising") == "moonllight"
+    assert suspicious_spelling("riddim sound-system rumble-rumble tick-tock") is None
+    assert suspicious_spelling("Moonllight sings", protected_names=lambda _: {"Moonllight"}) is None
+
+
+def test_spelling_gate_restores_revoiced_line_before_review(context, monkeypatch, caplog) -> None:
+    domain, policy, concept = context
+    payload = {"verse_1": "[Chant] Spring AI shakes the sound"}
+    monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [0])
+    model = MagicMock()
+    model._chat.side_effect = ['{"line_0": "Spring AI Konkreet pon di sound"}', '{}']
+
+    with caplog.at_level(logging.INFO):
+        apply_patois_lines(payload, 1.0, model, concept, domain, policy)
+
+    assert payload["verse_1"] == "[Chant] Spring AI shakes the sound"
+    assert model._chat.call_count == 2
+    assert "Spring AI shakes the sound" in model._chat.call_args_list[1].args[1]
+    assert "Revoiced 0/1" in caplog.text
+
+
+def test_restored_line_still_requires_a_usable_review(context, monkeypatch) -> None:
+    domain, policy, concept = context
+    monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [0])
+    model = MagicMock()
+    model._chat.side_effect = [
+        '{"line_0": "Wi hear di sillence"}',
+        '{"line_999": "garbled"}', '{"line_999": "garbled"}',
+    ]
+    payload = {"verse_1": "We hear the silence"}
+    warnings: list[str] = []
+
+    apply_patois_lines(payload, 1.0, model, concept, domain, policy, quality_warnings=warnings)
+
+    assert payload["verse_1"] == "We hear the silence"
+    assert any("review could not be completed" in warning for warning in warnings)
+
+
+def test_spelling_fallback_preserves_other_revoiced_lines_and_count(context, monkeypatch, caplog) -> None:
+    domain, policy, concept = context
+    monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [0, 1])
+    model = MagicMock()
+    model._chat.side_effect = [
+        '{"line_0": "NetEmerge pon di Konkreet", "line_1": "Wi dance pon di riddim"}',
+        '{}',
+    ]
+    payload = {"verse_1": "NetEmerge shakes the concrete\nWe dance to the rhythm"}
+
+    with caplog.at_level(logging.INFO):
+        apply_patois_lines(payload, 1.0, model, concept, domain, policy)
+
+    assert payload["verse_1"] == "NetEmerge shakes the concrete\nWi dance pon di riddim"
+    assert "Revoiced 1/2" in caplog.text
+
+
+def test_normal_fallback_fails_if_restored_line_cannot_be_reviewed(context, monkeypatch) -> None:
+    domain, policy, concept = context
+    monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [0])
+    model = MagicMock()
+    model._chat.side_effect = [
+        '{"line_0": "Wi hear di sillence"}',
+        '{"line_999": "garbled"}', '{"line_999": "garbled"}',
+    ]
+    payload = {"verse_1": "We hear the silence"}
+
+    with pytest.raises(LyricCompositionError, match="quality review"):
+        apply_patois_lines(payload, 1.0, model, concept, domain, policy)
+    assert payload["verse_1"] == "We hear the silence"
+
+
+def test_spelling_gate_repairs_draft_lines_before_model_review(context) -> None:
+    domain, policy, concept = context
+    payload = {"verse_1": "Sillence breaks\nPatarn-patterns shifft\nNetEmerge holds the riddim"}
+    model = MagicMock()
+    model._chat.side_effect = [
+        '{"line_0": "Silence breaks", "line_1": "Patterns shift"}',
+        '{}',
+    ]
+
+    apply_patois_lines(payload, 0.0, model, concept, domain, policy)
+
+    assert payload["verse_1"] == "Silence breaks\nPatterns shift\nNetEmerge holds the riddim"
+    assert "Sillence breaks" in model._chat.call_args_list[0].args[1]
+    assert "Silence breaks" in model._chat.call_args_list[1].args[1]
+
+
+def test_spelling_repair_still_enforces_chorus_uniqueness(context) -> None:
+    domain, policy, concept = context
+    payload = {"chorus": "Silence breaks\nSillence breaks"}
+    model = MagicMock()
+    model._chat.side_effect = ['{"line_0": "Silence breaks"}', '{}']
+
+    with pytest.raises(LyricCompositionError, match="distinct chorus"):
+        apply_patois_lines(payload, 0.0, model, concept, domain, policy)
+
+    assert payload["chorus"] == "Silence breaks\nSillence breaks"
+
+
+def test_spelling_gate_warns_preview_and_fails_normal_when_repair_exhausted(context) -> None:
+    domain, policy, concept = context
+    original = {"verse_1": "Sillence breaks"}
+    model = MagicMock()
+    model._chat.return_value = '{"line_0": "Sillence breaks"}'
+    preview = copy.deepcopy(original)
+    warnings: list[str] = []
+
+    apply_patois_lines(preview, 0.0, model, concept, domain, policy, quality_warnings=warnings)
+
+    assert preview == original
+    assert any("Sillence breaks" in warning for warning in warnings)
+    with pytest.raises(LyricCompositionError, match="spelling"):
+        apply_patois_lines(original, 0.0, model, concept, domain, policy)
+    assert original == {"verse_1": "Sillence breaks"}
+
+
+def test_patois_prompts_guide_spelling_and_theme_hook(context, monkeypatch) -> None:
+    from services.rei_toei._loaders import load_rei_persona
+    from services.rei_toei._lyric_prompts import build_lyric_prompts
+
+    domain, policy, concept = context
+    concept.theme = "Night drive. Hook: Midnight run pon di Highway One"
+    system, user = build_lyric_prompts(
+        concept, load_rei_persona(), domain, None, lyric_language="bilingual",
+        generation_language="english", translate_mode=False, japanese_target_percent=25,
+    )
+    assert "phonetic misspellings" in system
+    assert "build the chorus around its central imagery and meaning" in user
+    assert "adapt the wording naturally" in user
+    assert "Midnight run pon di Highway One" in user
+
+    monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [0])
+    model = MagicMock()
+    model._chat.side_effect = ['{"line_0": "Wi ride pon di riddim"}', '{}']
+    apply_patois_lines({"verse_1": "We ride with the rhythm"}, 1.0, model, concept, domain, policy)
+    assert "authentic Jamaican Patois vocabulary" in model._chat.call_args_list[0].args[0]
+    assert "konkreet" in model._chat.call_args_list[0].args[0]

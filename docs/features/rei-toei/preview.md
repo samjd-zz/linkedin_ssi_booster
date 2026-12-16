@@ -71,6 +71,11 @@ Usable Japanese, Spanish, and trilingual drafts retain their existing sections
 while missing sections or language problems are repaired. Patois draft and
 revoicing retries request only the rejected lines; exhausted language repairs
 fail explicitly rather than regenerating the song.
+For Patois songs, a limited spelling check can restore an affected revoiced
+line's original English before review, or request a targeted repair when no
+usable original is available. Unresolved spelling repairs or an unavailable
+quality review fail both preview and normal generation. See
+[Patois lyrics](patois.md#lyric-quality-review).
 
 Intro placement instructions such as `immediately after the intro header`
 are rejected before bilingual hook translation, within the same five-attempt
@@ -235,8 +240,8 @@ to revoice after an English draft; no Japanese/Argos translation or Romaji
 inference is used. A local model also reviews eligible untagged lines and
 repairs flagged wording in place; this adds latency and does not guarantee
 dialect fluency or preserved meaning. If review or repair cannot be completed,
-preview retains the unresolved lines and shows a manual-review warning; normal
-generation still fails. See [Patois activation and validation](patois.md).
+both preview and normal generation fail. See
+[Patois activation and validation](patois.md).
 
 For Japanese, bilingual, and trilingual songs, Rei checks inline, bracketed, parenthesized,
 and recognizable bare Romaji against their Japanese lyric lines. Every uncued

@@ -46,6 +46,8 @@ they are not silently clamped or replaced. Unselected modes ignore this setting.
 
 1. Compose an English music draft using the existing section gates. The draft
    prompt is English-only; Japanese bilingual instructions are not included.
+   When the theme suggests a hook, the prompt asks the chorus to develop its
+   imagery and meaning, but does not require the exact wording.
 2. Count sung lines across enabled sung sections, including same-line chants.
    Instrumental directions, section labels and approved ragga parenthetical
    sound-system ad-libs do not count.
@@ -53,16 +55,26 @@ they are not silently clamped or replaced. Unselected modes ignore this setting.
    replacement and ask the local LLM to revoice those lines in Jamaican Patois.
 4. Replace selected lines in place. Keep the other English lines, original section
    order and chant tags; do not add translated echoes, glosses or pronunciation.
-5. Review eligible plain English and Patois lines with the local LLM for obvious
+5. Before model review, check sung lines for known spelling artifacts, suspicious
+   near-duplicate hyphenated words, and some doubled-letter errors using the local
+   English vocabulary. If a revoiced line is flagged and its original English
+   line has no detected artifact, restore the original and remove it from the
+   revoiced count. The restored line still needs model review. Otherwise, request
+   a targeted line repair. Chants retain their cue; other tags and ad-libs are
+   not rewritten. If repair is exhausted, both preview and normal generation
+   fail. A missing vocabulary limits doubled-letter checks and is logged.
+6. Review eligible plain English and Patois lines with the local LLM for obvious
    garbling or stray standalone names. Repair flagged lines individually and
    review again; bracketed chants, cues and parenthesized ad-libs are not sent
-   to this quality review.
+   to this quality review, except restored chants, whose sung words are reviewed.
 
 For 12 sung lines, `0.25` requests three Patois replacements. `0.0` leaves the
 draft English without a revoicing call, but still runs quality review; `1.0`
 requests Patois for every eligible sung line.
 Very small nonzero targets may round to zero in short songs. This is a line-share
-target, not a coin flip selecting an entire song, nor a word-level mix.
+target, not a coin flip selecting an entire song, nor a word-level mix. Restoring
+lines after spelling checks can bring the actual share below the target, including
+zero. The log reports the number of replacements retained.
 
 `REI_BILINGUAL_STRATEGY`, Japanese hook limits and Argos do not control this mode.
 
@@ -117,18 +129,19 @@ The review adds at least one local model call, and targeted repairs and
 rechecks can add more latency. It requests corrections only for flagged lines.
 For selected Patois lines, the reviewer must identify a specific suspect word;
 other words are retained. The repair also attempts to preserve proper names,
-and does not edit tagged lines or ad-libs. In normal generation, invalid or
-unresolved reviews and exhausted repairs fail explicitly. In `--rei-preview`,
-unrepairable lines remain unchanged and a prominent warning identifies them;
-if the reviewer response is unusable, the warning asks for a full lyric review.
-Other successfully repaired lines are retained. Preview output is not saved or
-submitted, and its unresolved quality warnings also block Suno submission.
-Repairs that violate chorus or length limits still fail in both modes.
+and does not edit tagged lines or ad-libs. In both normal generation and
+`--rei-preview`, invalid or unresolved reviews and exhausted repairs fail
+explicitly without returning a song. Preview output is never saved or submitted.
+Repairs that violate chorus or length limits fail in both modes. Existing prompt
+metadata carrying unresolved quality warnings remains blocked from submission.
 
 The model's judgment and name recognition are heuristic: valid Patois may be
 misidentified, some names may be missed, and a plausible correction can change
-the intended meaning. Review lyrics before submission; vocabulary hints are not
-a dialect dictionary or grammar checker.
+the intended meaning. The spelling check is also limited and may miss errors or
+flag intentional spellings; it is not a Patois dictionary or grammar checker.
+Known theme wording is protected, but name recognition is not guaranteed. Review
+lyrics before submission; a restored English line is not automatically certified
+as meaningful or correct.
 
 ## Formatting and safeguards
 

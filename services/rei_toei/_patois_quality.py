@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from services.rei_toei._lyric_checks import chorus_line_deficit
 from services.rei_toei._models import LyricCompositionError, SongConcept
+from services.rei_toei._patois_spelling import suspicious_spelling
 from services.rei_toei._prompt_log import rei_chat
 from services.rei_toei._stage_policy import StagePolicy
 from services.rei_toei._suno_json import _parse_llm_json_payload
@@ -23,6 +24,10 @@ _MAX_REVIEW_ATTEMPTS = 2
 _MAX_LINE_REPAIR_ATTEMPTS = 3
 _MAX_REPAIR_ROUNDS = 2
 _ISSUE_TYPES = {"garbled", "isolated_name"}
+
+
+def _spelling_issue(text: str, concept: SongConcept) -> str | None:
+    return suspicious_spelling(text, concept.theme, _proper_names)
 
 
 class PatoisQualityReviewError(LyricCompositionError):
@@ -126,26 +131,125 @@ def _proper_names(text: str) -> set[str]:
     return names
 
 
+def _precheck_spelling(
+    sections: dict[str, list[str]], revoiced: set[tuple[str, int]],
+    originals: dict[str, list[str]], ollama: OllamaService, concept: SongConcept,
+    policy: StagePolicy, quality_warnings: list[str] | None,
+) -> tuple[set[tuple[str, int]], set[tuple[str, int]]]:
+    from services.rei_toei._patois import _bare_line, _rewrite_lines, validate_patois_text
+
+    slots: dict[str, tuple[str, int, str, str]] = {}
+    requested: dict[str, dict[str, str]] = {}
+    restored: set[tuple[str, int]] = set()
+    unresolved: set[tuple[str, int]] = set()
+    for field, section_lines in sections.items():
+        for index, line in enumerate(section_lines):
+            chant = re.match(r"^(\s*\[Chant\]\s*)(.*)$", line, re.IGNORECASE)
+            prefix, body = (chant.group(1), chant.group(2)) if chant else ("", line)
+            if any(char in body for char in "[]()（）"):
+                continue
+            suspect = _spelling_issue(body, concept)
+            if not suspect:
+                continue
+            position = (field, index)
+            original = originals.get(field, [])
+            if position in revoiced and index < len(original) and not _spelling_issue(original[index], concept):
+                section_lines[index] = original[index]
+                revoiced.remove(position)
+                restored.add(position)
+                logger.info("Restored English %s line %d after a spelling artifact.", field, index + 1)
+                continue
+            key = f"line_{len(slots)}"
+            slots[key] = (field, index, body, prefix)
+            requested[key] = {"section": field, "text": body, "problem": f"suspicious spelling: {suspect}"}
+
+    if not requested:
+        return restored, unresolved
+
+    def accept(key: str, value: Any) -> None:
+        field, index, original, prefix = slots[key]
+        replacement = _bare_line(value, original, "Correct the suspicious spelling instead of copying it")
+        validate_patois_text(replacement, policy)
+        if suspect := _spelling_issue(replacement, concept):
+            raise ValueError(f"Correct the suspicious spelling {suspect}")
+        suspect = _spelling_issue(original, concept)
+        if (field, index) in revoiced:
+            bad_words = {word.casefold() for word in _WORD_RE.findall(suspect or "")}
+            before = Counter(word.casefold() for word in _WORD_RE.findall(original) if word.casefold() not in bad_words)
+            after = Counter(word.casefold() for word in _WORD_RE.findall(replacement))
+            if before - after:
+                raise ValueError("Preserve the other Patois words exactly")
+        for name in _proper_names(original):
+            if name.casefold() == (suspect or "").casefold():
+                continue
+            if not re.search(rf"(?<!\w){re.escape(name)}(?!\w)", replacement):
+                raise ValueError(f"Preserve the proper name {name} exactly")
+        sections[field][index] = prefix + replacement
+
+    errors = _rewrite_lines(
+        ollama,
+        "Repair only the requested lyric lines. Correct the indicated spelling without inventing "
+        "facts; preserve meaning, proper names, Patois vocabulary, and musical role. Return one "
+        "JSON object mapping each line ID to one bare lyric line.",
+        f"Theme: {concept.theme}\nRepair these lines:", requested, accept,
+        _MAX_LINE_REPAIR_ATTEMPTS, "Patois spelling repair",
+    )
+    if errors and quality_warnings is None:
+        raise LyricCompositionError(f"Patois spelling repair failed: {next(iter(errors.values()))}. No song was generated.")
+    for key, error in errors.items():
+        field, index, _, _ = slots[key]
+        unresolved.add((field, index))
+        message = f"{field} line {index + 1}: {sections[field][index]} (suspicious spelling; {error})"
+        assert quality_warnings is not None
+        quality_warnings.append(message)
+        logger.warning("Patois preview requires manual review: %s", message)
+    return restored, unresolved
+
+
+def _commit_reviewed_sections(
+    payload: dict[str, Any], sections: dict[str, list[str]], policy: StagePolicy,
+) -> None:
+    from services.rei_toei._patois import MAX_LYRICS_CHARS
+
+    revised = {**payload, **{field: "\n".join(value) for field, value in sections.items()}}
+    if revised != payload:
+        if chorus_line_deficit(payload.get("chorus"), policy) is None:
+            if chorus_line_deficit(revised.get("chorus"), policy) is not None:
+                raise LyricCompositionError("Patois quality repair left too few distinct chorus lines.")
+        if sum(len(value) for value in revised.values() if isinstance(value, str)) > MAX_LYRICS_CHARS:
+            raise LyricCompositionError("Patois quality repair exceeded the 5000-character Suno limit.")
+    payload.update(revised)
+
+
 def review_patois_quality(
     payload: dict[str, Any], ollama: OllamaService, concept: SongConcept, policy: StagePolicy,
-    revoiced: set[tuple[str, int]], *, quality_warnings: list[str] | None = None,
+    revoiced: set[tuple[str, int]], originals: dict[str, list[str]] | None = None,
+    *, quality_warnings: list[str] | None = None,
 ) -> None:
     """Review eligible lyrics, retaining untouched lines and protected cue text."""
-    from services.rei_toei._patois import MAX_LYRICS_CHARS, _bare_line, _rewrite_lines, validate_patois_text
+    from services.rei_toei._patois import _bare_line, _rewrite_lines, validate_patois_text
 
     sections = {
         rule.field: text.splitlines()
         for rule in policy.sections if rule.content == "sung"
         and isinstance(text := payload.get(rule.field), str)
     }
+    restored, unresolved = _precheck_spelling(
+        sections, revoiced, originals or {}, ollama, concept, policy, quality_warnings,
+    )
     slots: dict[str, tuple[str, int]] = {}
-    for field, lines in sections.items():
-        for index, line in enumerate(lines):
+    for field, section_lines in sections.items():
+        for index, line in enumerate(section_lines):
             stripped = line.strip()
+            if (field, index) in unresolved:
+                continue
+            if (field, index) in restored:
+                stripped = re.sub(r"^\[Chant\]\s*", "", stripped, flags=re.IGNORECASE)
             if not stripped or any(char in stripped for char in "[]()（）"):
                 continue
             slots[f"line_{len(slots)}"] = (field, index)
     if not slots:
+        _commit_reviewed_sections(payload, sections, policy)
         return
 
     ignored: set[tuple[str, str, str]] = set()
@@ -158,7 +262,9 @@ def review_patois_quality(
     for round_number in range(_MAX_REPAIR_ROUNDS + 1):
         lines = {
             key: {
-                "section": field, "text": sections[field][index],
+                "section": field, "text": re.sub(
+                    r"^\s*\[Chant\]\s*", "", sections[field][index], flags=re.IGNORECASE,
+                ) if (field, index) in restored else sections[field][index],
                 "register": "Patois" if (field, index) in revoiced else "English",
             }
             for key, (field, index) in slots.items()
@@ -187,9 +293,11 @@ def review_patois_quality(
 
         def accept(key: str, value: Any) -> None:
             field, index = slots[key]
-            original = sections[field][index]
+            original = lines[key]["text"]
             replacement = _bare_line(value, original, "Rewrite the defective line instead of copying it")
             validate_patois_text(replacement, policy)
+            if suspect := _spelling_issue(replacement, concept):
+                raise ValueError(f"Correct the suspicious spelling {suspect}")
             if issues[key].startswith("garbled: "):
                 bad_word = issues[key].removeprefix("garbled: ").casefold()
                 if bad_word in {word.casefold() for word in _WORD_RE.findall(replacement)}:
@@ -202,7 +310,8 @@ def review_patois_quality(
             for name in _proper_names(original):
                 if not re.search(rf"(?<!\w){re.escape(name)}(?!\w)", replacement):
                     raise ValueError(f"Preserve the proper name {name} exactly")
-            sections[field][index] = replacement
+            prefix = re.match(r"^\s*\[Chant\]\s*", sections[field][index], re.IGNORECASE)
+            sections[field][index] = (prefix.group() if prefix else "") + replacement
 
         errors = _rewrite_lines(
             ollama,
@@ -227,10 +336,4 @@ def review_patois_quality(
         if repaired:
             logger.info("Repaired %d Patois quality issue(s) in place.", repaired)
 
-    revised = {**payload, **{field: "\n".join(value) for field, value in sections.items()}}
-    if round_number and chorus_line_deficit(payload.get("chorus"), policy) is None:
-        if chorus_line_deficit(revised.get("chorus"), policy) is not None:
-            raise LyricCompositionError("Patois quality repair left too few distinct chorus lines.")
-    if round_number and sum(len(value) for value in revised.values() if isinstance(value, str)) > MAX_LYRICS_CHARS:
-        raise LyricCompositionError("Patois quality repair exceeded the 5000-character Suno limit.")
-    payload.update(revised)
+    _commit_reviewed_sections(payload, sections, policy)

@@ -11,6 +11,7 @@ from services.rei_toei._config import ReiToeiConfig
 from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
 from services.rei_toei._models import LyricCompositionError, SongConcept, Theme
 from services.rei_toei._patois import repair_patois_draft, validate_patois_text
+from services.rei_toei._patois_quality import review_patois_quality
 from services.rei_toei._stage_policy import load_stage_policy
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
 from services.rei_toei._suno_submission import submit_to_suno
@@ -175,7 +176,56 @@ def test_ragga_exclusions_reach_suno_http_payload(ragga, monkeypatch: pytest.Mon
     assert payload["prompt"] == prompt.lyrics
 
 
-def test_preview_quality_warning_survives_assembly_and_blocks_submission(
+@pytest.mark.parametrize("preview_mode", [False, True])
+@pytest.mark.parametrize("failure", ["invalid_review", "quality_repair", "spelling_repair"])
+def test_patois_quality_gate_is_identical_in_preview_and_normal_generation(
+    ragga, monkeypatch: pytest.MonkeyPatch, preview_mode: bool, failure: str,
+) -> None:
+    domain, concept = ragga
+    monkeypatch.setattr("services.rei_toei._patois_quality.review_patois_quality", review_patois_quality)
+    draft = _draft()
+    model = MagicMock()
+    if failure == "invalid_review":
+        monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0.25")
+        monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [0, 1, 9])
+        responses = [
+            '{"line_0": "Di yard wake to di sound", "line_1": "Wi carry di speakers", '
+            '"line_9": "Di speakers shake di yard"}',
+            '{"line_0": "garbled"}', '{"line_0": "garbled"}',
+        ]
+        message = "quality review"
+    elif failure == "quality_repair":
+        monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+        responses = ['{"line_1": "yard"}'] + ['{"line_1": "We carry speakers through the yard"}'] * 3
+        message = "quality repair"
+    else:
+        monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+        draft["verse_1"] = "Sillence breaks in the yard\nThe rain is falling on the roof"
+        responses = ['{"line_0": "Sillence breaks in the yard"}'] * 3
+        message = "spelling repair"
+    model._chat.side_effect = [json.dumps(draft), *responses]
+
+    with pytest.raises(LyricCompositionError, match=message):
+        compose_lyrics(concept, load_rei_persona(), domain, ollama=model, preview=preview_mode)
+
+
+@pytest.mark.parametrize("preview_mode", [False, True])
+def test_patois_quality_gate_accepts_a_successful_review(
+    ragga, monkeypatch: pytest.MonkeyPatch, preview_mode: bool,
+) -> None:
+    domain, concept = ragga
+    monkeypatch.setattr("services.rei_toei._patois_quality.review_patois_quality", review_patois_quality)
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    model = MagicMock()
+    model._chat.side_effect = [json.dumps(_draft()), "{}"]
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model, preview=preview_mode)
+
+    assert "We carry speakers through the yard" in lyrics.verse_1
+    assert not lyrics.quality_warnings
+
+
+def test_existing_quality_warning_survives_assembly_and_blocks_submission(
     ragga, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from services.rei_toei import _suno_submission
@@ -183,13 +233,10 @@ def test_preview_quality_warning_survives_assembly_and_blocks_submission(
     domain, concept = ragga
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
 
-    def review(*args: object, quality_warnings: list[str]) -> None:
-        quality_warnings.append("verse_1: Check the original line")
-
-    monkeypatch.setattr("services.rei_toei._patois_quality.review_patois_quality", review)
     model = MagicMock()
     model._chat.return_value = json.dumps(_draft())
     lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model, preview=True)
+    lyrics.quality_warnings.append("verse_1: Check the original line")
     prompt = assemble_suno_prompt(concept, lyrics, domain)
     submit = MagicMock()
     monkeypatch.setattr(_suno_submission, "generate_music_api", submit)

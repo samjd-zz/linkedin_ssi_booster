@@ -217,7 +217,8 @@ Language policy: {language_instruction}"""
         "Put sung vocalizations like '(Ahh ahh ahh)' and '(Oh oh oh)' in parentheses, keeping their spelling in Latin characters."
     )
     script_rule = (
-        "Use English only for this draft; no Japanese, Romaji, Spanish, glosses or pronunciation cues."
+        "Use English only for this draft; no Japanese, Romaji, Spanish, glosses or pronunciation cues. "
+        "Use normal spelling, not invented phonetic misspellings such as konkreet, rahmble or sillence."
         if patois_mode else
         "Never gloss an English line with Japanese, Romaji, or pinyin in parentheses, e.g. 'Signal pulse (信号 shingou)'. If a line should be Japanese, write it on its own line."
     )
@@ -353,6 +354,7 @@ Never copy these instructions into the output.
 Adhere to strict character caps per section to ensure compliance with Suno API parsing boundaries.
 
 CREATIVE BRIEF: Treat the Theme as a story to dramatize, not a keyword list. For the sections enabled by the profile, use verses for scenes and consequences, a chorus for the emotional hook, a bridge for a climax, and an outro for resolution. Most Verse and Bridge lines should be full, image-rich thoughts, not clipped two-to-four-word fragments. In English narrative sections, usually write about 5-10 words per line; in Japanese, write natural complete phrases without forcing a word count. Vary line lengths and reserve very short fragments for hooks, chants, pickups, breakdowns, or deliberate rhythmic stops. Use fresh imagery rather than tech buzzword chains. Do not add sections disabled by the profile.
+{"If the theme suggests a hook, build the chorus around its central imagery and meaning; adapt the wording naturally rather than copying it verbatim." if patois_mode else ""}
 {"Include at least one original theme-related sung chant in a sung section." if policy.name == "shamanic_psytrance" else ""}
 
 Title: {concept.title}

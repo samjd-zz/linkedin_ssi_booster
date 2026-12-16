@@ -334,8 +334,10 @@ def apply_patois_lines(
     count = int(len(slots) * probability + 0.5)
     if not count:
         from services.rei_toei._patois_quality import review_patois_quality
-        review_patois_quality(payload, ollama, concept, policy, set(),
-                              **({"quality_warnings": quality_warnings} if quality_warnings is not None else {}))
+        if quality_warnings is None:
+            review_patois_quality(payload, ollama, concept, policy, set())
+        else:
+            review_patois_quality(payload, ollama, concept, policy, set(), quality_warnings=quality_warnings)
         return
     selected = sorted(random.sample(range(len(slots)), count))
     requested = {
@@ -349,6 +351,9 @@ def apply_patois_lines(
         "Use complete grounded thoughts for verses/bridge and punchy hooks/MC chants. "
         "This is music composition, not language teaching. No lessons, glosses, "
         "vocabulary lists, grammar explanations, pronunciation cues, or caricature. "
+        "Use authentic Jamaican Patois vocabulary and grammar such as pon, di, fi, yaad, "
+        "riddim, massive, soundbwoy, and ina. Do not invent phonetic misspellings of "
+        "English words such as konkreet, rahmble, or sillence; preserve proper names. "
         "Use only Jamaican Patois: no Japanese, Romaji, Spanish, or added English echoes. "
         "Return one JSON object mapping each requested ID to ONE bare sung line as a plain "
         "string, not an object (no tags, parentheses, explanations, or extra lines). "
@@ -386,10 +391,11 @@ def apply_patois_lines(
     if sum(len(value) for value in revised.values() if isinstance(value, str)) > MAX_LYRICS_CHARS:
         raise LyricCompositionError("Patois lyrics exceed the 5000-character Suno limit; shorten the song")
     from services.rei_toei._patois_quality import review_patois_quality
-    review_patois_quality(revised, ollama, concept, policy, {(slots[index][0], slots[index][1]) for index in selected},
+    revoiced = {(slots[index][0], slots[index][1]) for index in selected}
+    review_patois_quality(revised, ollama, concept, policy, revoiced, sections,
                           **({"quality_warnings": quality_warnings} if quality_warnings is not None else {}))
     payload.update(revised)
-    logger.info("Revoiced %d/%d sung lines in Patois (target %.2f).", count, len(slots), probability)
+    logger.info("Revoiced %d/%d sung lines in Patois (target %.2f).", len(revoiced), len(slots), probability)
 
 
 def format_patois_song(text: str, policy: StagePolicy) -> str:

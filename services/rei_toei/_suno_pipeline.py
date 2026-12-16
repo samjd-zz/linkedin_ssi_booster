@@ -355,10 +355,8 @@ def compose_lyrics(
             break
 
         tidy_song_sections(response_data, stage_policy)
-        quality_warnings: list[str] = []
         if patois_probability is not None:
-            apply_patois_lines(response_data, patois_probability, ollama, concept, domain_knowledge, stage_policy,
-                               **({"quality_warnings": quality_warnings} if preview else {}))
+            apply_patois_lines(response_data, patois_probability, ollama, concept, domain_knowledge, stage_policy)
         if translate_mode:
             hook_summary = apply_bilingual_hooks(
                 response_data,
@@ -397,7 +395,6 @@ def compose_lyrics(
             solo=response_data.get("solo"),
             outro=response_data.get("outro"),
             breakdown=response_data.get("breakdown"),
-            quality_warnings=quality_warnings,
         )
         logger.info(f"Composed and formatted lyrics for '{concept.title}' successfully.")
         return lyrics
