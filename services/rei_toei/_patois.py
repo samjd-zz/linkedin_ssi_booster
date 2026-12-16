@@ -233,6 +233,7 @@ def repair_patois_lyrics(lyrics: Lyrics, policy: StagePolicy) -> Lyrics:
 
 def repair_patois_draft(
     payload: dict[str, Any], policy: StagePolicy, ollama: OllamaService, concept: SongConcept,
+    *, check_borrowed: bool = True,
 ) -> None:
     """Repair rejected English-draft lines in place, keeping every valid line.
 
@@ -262,7 +263,7 @@ def repair_patois_draft(
         if rule and rule.content == "instrumental" and rule.cues and not any(line.strip() for line in lines):
             lines = [f"[{rule.cues[0]}]"]
         payload[field] = "\n".join(lines)
-    copied = borrowed_lines(payload)
+    copied = borrowed_lines(payload) if check_borrowed else []
     borrowed = (
         {(field, signature): source for field, source, signature in copied}
         if len(copied) > policy.style.max_borrowed_lines else {}

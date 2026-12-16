@@ -355,8 +355,9 @@ def compose_lyrics(
             logger.info(f"Lyric composition succeeded on attempt {attempt}")
             break
 
-        tidy_song_sections(response_data, stage_policy)
+        tidy_song_sections(response_data, stage_policy, patois_mode=patois_probability is not None)
         if patois_probability is not None:
+            repair_patois_draft(response_data, stage_policy, ollama, concept, check_borrowed=False)
             apply_patois_lines(response_data, patois_probability, ollama, concept, domain_knowledge, stage_policy)
         if translate_mode:
             hook_summary = apply_bilingual_hooks(

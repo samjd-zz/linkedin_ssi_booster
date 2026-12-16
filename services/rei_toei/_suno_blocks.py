@@ -50,6 +50,7 @@ def _append_normalized_section(
     infer_extra_romaji: bool = True,
     allow_romaji: bool = True,
     preserve_ragga_adlibs: bool = False,
+    parenthesize_vocalizations: bool = True,
 ) -> str:
     """Normalize and append a Suno lyric section when it has content."""
     text = _strip_intro_header_instructions(strip_lyric_metadata(_normalize_serialized_lyric_text(text or "")))
@@ -74,7 +75,11 @@ def _append_normalized_section(
         if block:
             lyric_blocks.append(block)
         return block
-    text = tidy_vocalization_cues(text, intro=label.casefold() == "instrumental build", preserve_ragga_adlibs=preserve_ragga_adlibs)
+    text = tidy_vocalization_cues(
+        text, intro=label.casefold() == "instrumental build",
+        preserve_ragga_adlibs=preserve_ragga_adlibs,
+        parenthesize_vocalizations=parenthesize_vocalizations,
+    )
     block = _normalize_suno_section(text, label, uppercase_body=uppercase_body, allow_romaji=allow_romaji)
     block = remove_required_cues(block, required_cues)
     if not block and required_cues and had_content:
@@ -91,14 +96,20 @@ def _append_normalized_section(
             block = unbracket_romaji_glosses(split_inline_glosses(payload["section"]))
         is_instrumental_build = label.casefold() == "instrumental build"
         if is_instrumental_build:
-            block = tidy_vocalization_cues(block, intro=True, preserve_ragga_adlibs=preserve_ragga_adlibs)
+            block = tidy_vocalization_cues(
+                block, intro=True, preserve_ragga_adlibs=preserve_ragga_adlibs,
+                parenthesize_vocalizations=parenthesize_vocalizations,
+            )
         block = tag_instrument_cues(
             block,
             production_directions=label.casefold()
             in {"drop", "outro", "instrumental build"},
         )
         if not is_instrumental_build:
-            block = tidy_vocalization_cues(block, preserve_ragga_adlibs=preserve_ragga_adlibs)
+            block = tidy_vocalization_cues(
+                block, preserve_ragga_adlibs=preserve_ragga_adlibs,
+                parenthesize_vocalizations=parenthesize_vocalizations,
+            )
         block = normalize_sung_layout(block, preserve_ragga_adlibs=preserve_ragga_adlibs)
         if is_instrumental_build:
             build, intro_verse = split_intro_block(block)
@@ -166,5 +177,6 @@ def _build_suno_lyric_blocks(
             infer_extra_romaji=language != "trilingual",
             allow_romaji=not (language == "bilingual" and concept.bilingual_language == "patois"),
             preserve_ragga_adlibs=policy.name == "jungle_ragga",
+            parenthesize_vocalizations=not (language == "bilingual" and concept.bilingual_language == "patois"),
         )
     return lyric_blocks

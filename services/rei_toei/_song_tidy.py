@@ -119,7 +119,9 @@ def _is_sung(line: str) -> bool:
     return bool(stripped) and stripped[0] not in "[(（"
 
 
-def tidy_song_sections(payload: Dict[str, Any], policy: StagePolicy | None = None) -> None:
+def tidy_song_sections(
+    payload: Dict[str, Any], policy: StagePolicy | None = None, *, patois_mode: bool = False,
+) -> None:
     """Tidy lyric cues, emoji, echoes, bridge repetition, and dangling punctuation."""
     policy = policy or load_stage_policy()
     ragga = policy.name == "jungle_ragga"
@@ -152,7 +154,10 @@ def tidy_song_sections(payload: Dict[str, Any], policy: StagePolicy | None = Non
             text = tag_instrument_cues(
                 text, production_directions=field in {"intro", "drop", "outro"},
             )
-            text = tidy_vocalization_cues(text, intro=field == "intro", preserve_ragga_adlibs=ragga)
+            text = tidy_vocalization_cues(
+                text, intro=field == "intro", preserve_ragga_adlibs=ragga,
+                parenthesize_vocalizations=not patois_mode,
+            )
             if rule and rule.content == "sung":
                 text = normalize_sung_layout(text, preserve_ragga_adlibs=ragga)
         payload[field] = (

@@ -235,7 +235,10 @@ def strip_word_echoes(line: str) -> str:
     return line
 
 
-def tidy_vocalization_cues(text: str, *, intro: bool = False, preserve_ragga_adlibs: bool = False) -> str:
+def tidy_vocalization_cues(
+    text: str, *, intro: bool = False, preserve_ragga_adlibs: bool = False,
+    parenthesize_vocalizations: bool = True,
+) -> str:
     """Normalize sung vocalizations and remove repeated-word echoes."""
     kept: List[str] = []
     seen: set[str] = set()
@@ -260,7 +263,7 @@ def tidy_vocalization_cues(text: str, *, intro: bool = False, preserve_ragga_adl
             if vocal:
                 key = re.sub(r"[\s,.-]+", " ", vocal).casefold()
                 if not intro or key not in seen:
-                    kept.append(f"({vocal})")
+                    kept.append(f"({vocal})" if parenthesize_vocalizations else vocal)
                     if intro:
                         seen.add(key)
                 tail = strip_leading_semicolons(leading_vocalization.group("tail").strip())
@@ -278,7 +281,7 @@ def tidy_vocalization_cues(text: str, *, intro: bool = False, preserve_ragga_adl
                 if key in seen:
                     continue
                 seen.add(key)
-            kept.append(f"({vocal})")
+            kept.append(f"({vocal})" if parenthesize_vocalizations else vocal)
             continue
         kept.append(stripped if intro else line)
     return "\n".join(kept)

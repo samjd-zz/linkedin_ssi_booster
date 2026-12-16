@@ -169,6 +169,59 @@ def test_ragga_intro_can_contain_only_short_adlibs(ragga, monkeypatch: pytest.Mo
     assert intro.strip() == "[Intro]\n(Booyaka!)\n(Pull up! Pull up!)"
 
 
+def test_patois_bare_vocalization_survives_composition_and_assembly(
+    ragga, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    domain, concept = ragga
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    draft = _draft()
+    draft["intro"] = "Oh\n(Booyaka!)\nThe yard wakes to a distant sound"
+    model = MagicMock()
+    model._chat.return_value = json.dumps(draft)
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+
+    assert lyrics.intro == draft["intro"]
+    assert "[Intro]\nOh\n(Booyaka!)\nThe yard wakes to a distant sound" in prompt.lyrics
+    assert model._chat.call_count == 1
+
+
+@pytest.mark.parametrize("repair_succeeds", [True, False])
+def test_post_cleanup_invalid_parenthetical_is_repaired_in_place(
+    ragga, monkeypatch: pytest.MonkeyPatch, repair_succeeds: bool,
+) -> None:
+    from services.rei_toei import _suno_pipeline
+
+    domain, concept = ragga
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    tidy = _suno_pipeline.tidy_song_sections
+
+    def introduce_invalid_line(payload, policy, *, patois_mode=False):
+        tidy(payload, policy, patois_mode=patois_mode)
+        payload["verse_1"] += "\n(slowly increase the reverb)"
+
+    monkeypatch.setattr(_suno_pipeline, "tidy_song_sections", introduce_invalid_line)
+    model = MagicMock()
+    model._chat.side_effect = [
+        json.dumps(_draft()),
+        *[json.dumps({"line_0": "A distant echo fills the yard" if repair_succeeds else "(slowly increase the reverb)"})] * 2,
+    ]
+
+    if not repair_succeeds:
+        with pytest.raises(LyricCompositionError, match="Could not repair"):
+            compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+        assert model._chat.call_count == 3
+        return
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+    assert lyrics.verse_1 == _draft()["verse_1"] + "\nA distant echo fills the yard"
+    assert "A distant echo fills the yard" in prompt.lyrics
+    assert "(slowly increase the reverb)" not in prompt.lyrics
+    assert model._chat.call_count == 2
+
+
 @pytest.mark.parametrize("line", [
     "(Booyaka!)", "(Pull up, pull up, rewind!)", "(Brrrrap!)",
     "(Pull it up, selector... rewind!)",

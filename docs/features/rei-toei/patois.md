@@ -108,6 +108,10 @@ rejected line is repaired in place instead of discarding the draft:
    Standalone copied `Mood:`, numeric `BPM:`, and `Genre tags:` lines are removed
    before sung lines are counted or selected for revoicing; these remain in the
    separate Suno style information rather than the lyrics.
+   Cleanup keeps bare sung vocalizations such as `Oh` unparenthesized in Patois
+   mode, while preserving approved ragga ad-libs. Draft lines are checked again
+   after cleanup; any newly invalid line receives the same bounded in-place
+   repair before revoicing. Unrepairable lines still stop generation.
 2. **Language and copied lines, targeted rewrite.** Lines that still fail
    (non-Latin script, Romaji or detected Spanish) are sent to the local LLM as
    individual line IDs for an English rewrite. When a draft copies more lines
