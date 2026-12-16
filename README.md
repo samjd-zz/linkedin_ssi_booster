@@ -74,7 +74,6 @@ Samは日本語の知識パックを統合し、**ローマ字 → ひらがな 
   <a href="docs/amd-linux-quickstart.md"><img src="media/amd-radeon-vulkan.svg" alt="AMD Radeon Vulkan support on Linux"></a>
   <a href="docs/docker-deployment.md#auto-detection-recommended-runsh"><img src="https://img.shields.io/badge/Intel-iGPU%20%2F%20WSL2-0071C5.svg?logo=intel&logoColor=white" alt="Intel iGPU and WSL2 support"></a>
   <a href="https://spacy.io/"><img src="https://img.shields.io/badge/spaCy-NLP-09A3D5.svg?logo=spacy&logoColor=white" alt="spaCy"></a>
-  <a href="https://github.com/black-forest-labs/flux"><img src="https://img.shields.io/badge/FLUX.1-Image%20Gen-E85D75.svg" alt="FLUX.1"></a>
 </p>
 
 <p align="center">
@@ -82,6 +81,7 @@ Samは日本語の知識パックを統合し、**ローマ字 → ひらがな 
   <a href="https://buffer.com/"><img src="https://img.shields.io/badge/Buffer-MCP-14B8A6.svg?logo=buffer&logoColor=white" alt="Buffer MCP"></a>
   <a href="https://github.com/williamzujkowski/live-coding-music-mcp"><img src="https://img.shields.io/badge/Strudel-MCP-7C3AED.svg" alt="Strudel MCP"></a>
   <a href="https://suno.com/"><img src="https://img.shields.io/badge/Suno-AI%20Music-0F172A.svg" alt="Suno"></a>
+  <a href="https://github.com/black-forest-labs/flux"><img src="https://img.shields.io/badge/FLUX.1-Image%20Gen-E85D75.svg" alt="FLUX.1"></a>
   <a href="https://katzilla.dev/"><img src="https://img.shields.io/badge/Katzilla.dev-USGov%20Data-0057B8.svg" alt="Katzilla.dev"></a>
 </p>
 
