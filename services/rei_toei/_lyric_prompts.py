@@ -11,7 +11,7 @@ from services.rei_toei._lyric_mix import MIN_MIX_LINES
 from services.rei_toei._models import ReiDomainKnowledge, ReiPersonaGraph, SongConcept
 from services.rei_toei._solo_options import build_solo_style_guidance
 from services.rei_toei._ragga_adlibs import RAGGA_ADLIB_GUIDANCE
-from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
+from services.rei_toei._stage_policy import JUNGLE_VOCAL_GUIDANCE, StagePolicy, load_stage_policy
 from services.rei_toei._style_policy import apply_song_style
 from services.rei_toei._suno_lyric_cues import SUNG_CHANT_GUIDANCE
 
@@ -81,6 +81,10 @@ def build_lyric_prompts(
 ) -> tuple[str, str]:
     """Return ``(system_prompt, user_prompt)`` for one lyric-composition request."""
     policy = load_stage_policy(domain_knowledge.lyrical_structure)
+    vocal_cue_guidance = JUNGLE_VOCAL_GUIDANCE if policy.uses_jungle_vocal_cues else (
+        f"Write the cue [Chant], never bare Chant. {SUNG_CHANT_GUIDANCE} "
+        "The chant may repeat its words; never put the words inside the square brackets."
+    )
     apply_song_style(concept, policy.style)
     lyrical_approach = persona.production_knowledge.get('lyrical_approach', {})
     communication_vocab = persona.communication_style.get('vocabulary', [])
@@ -233,10 +237,9 @@ Suno Formatting Rules:
 {chorus_case_rule}
 5. Keep section labels and stage directions short and on their own lines. Never put stage directions in parentheses.
    Ordinary sung words are plain text. Put each phrase and each language on its own line.
-   Write repeated lyric phrases on plain lines, not in parentheses. {"The short sound-system ad-libs described above are an exception." if ragga_adlibs else ""} Write the cue [Chant], never bare Chant.
+   Write repeated lyric phrases on plain lines, not in parentheses. {"The short sound-system ad-libs described above are an exception." if ragga_adlibs else ""}
    To repeat a whole section twice, put [Repeat x2] before its lyrics.
-   {SUNG_CHANT_GUIDANCE}
-   The chant may repeat its words; never put the words inside the square brackets.
+   {vocal_cue_guidance}
 6. Use only the intro primer specified by the profile; do not force a primer when it is disabled.
 7. Never sing, translate, or annotate instrumental directions as lyric lines.
 8. Follow character caps per section for API parsing compliance
@@ -302,13 +305,12 @@ Write real sung lines only in sections marked sung. Instrumental sections take d
 
 Return only one JSON object. Each field is a string; put a newline (\\n) between lyric lines.
 Use valid JSON escapes only; never put a backslash before punctuation.
-Keep standalone cues on separate lines, except for the sung chant format below.
+Keep standalone cues on separate lines, following the vocal cue guidance below.
 Write ordinary sung words as plain text, one phrase in one language per line. Never wrap a translation.
-Write repeated lyric phrases on plain lines, not in parentheses. Write the cue [Chant], never bare Chant.
+Write repeated lyric phrases on plain lines, not in parentheses.
 Use the theme for imagery, not as a layout to copy.
 Put delivery cues like [Whispered] on their own line. Reserve parentheses for non-word vocals.
-{SUNG_CHANT_GUIDANCE}
-The chant may repeat its words; never put the words inside the square brackets.
+{vocal_cue_guidance}
 {"Include at least one original theme-related sung chant in a sung section." if policy.name == "shamanic_psytrance" else ""}
 Never copy these instructions into the output.
 {policy.prompt_guidance()}
@@ -368,7 +370,7 @@ Output a JSON object with these fields (output ONLY valid JSON, no markdown outs
 {policy.prompt_guidance()}
 Each field should contain the complete lyrics for that section, including any section markers.
 LINE FORMAT: inside each JSON string, separate lyric lines and bracketed cues with a newline (\\n),
-except for sung chants. {SUNG_CHANT_GUIDANCE}
+following this vocal cue guidance: {vocal_cue_guidance}
 Use valid JSON escapes only; never put a backslash before punctuation.
 Never join lines with ';' or '/'. The values below describe what to write; never copy these
 descriptions, character limits, or casing notes into the lyrics.

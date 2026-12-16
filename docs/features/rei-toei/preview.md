@@ -237,7 +237,9 @@ Bilingual mode also pairs English with Jamaican Patois for the `jungle_dnb`
 and `jungle_ragga` profiles: select `bilingual`, `patois` and either profile.
 `REI_PATOIS_LYRIC_PROBABILITY` (default `0.25`) selects sung lines and chants
 to revoice after an English draft; no Japanese/Argos translation or Romaji
-inference is used. The quality gate checks local spelling candidates and asks
+inference is used. Both Jungle profiles use `[MC Toasting]` and `[Dub Delay Vocal]`
+instead of `[Chant]`. The Patois quality gate also checks consecutive sung-line
+endings. It checks local spelling candidates and asks
 the local model to confirm them by ID before targeted repairs. It does not
 guarantee dialect fluency or preserved meaning. If review or repair cannot be completed,
 both preview and normal generation fail. See

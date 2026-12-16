@@ -143,6 +143,37 @@ def test_repair_retries_if_reported_bad_word_remains(context) -> None:
     assert "correct the garbled word" in model._chat.call_args_list[2].args[1].lower()
 
 
+def test_review_repairs_repeated_end_word_without_rewriting_previous_line(context) -> None:
+    domain, policy, concept = context
+    payload = {"verse_1": "Bass rises through the Air!\nWe lift our hands into the air."}
+    model = MagicMock()
+    model._chat.return_value = '{"line_1":"We lift our hands toward the sky"}'
+
+    apply_patois_lines(payload, 0.0, model, concept, domain, policy)
+
+    assert payload["verse_1"] == "Bass rises through the Air!\nWe lift our hands toward the sky"
+    assert model._chat.call_args.kwargs["format"]["required"] == ["line_1"]
+    assert "repeated end-word: air" in model._chat.call_args.args[1]
+
+
+def test_contextual_spelling_candidate_does_not_replace_valid_word_everywhere(context) -> None:
+    domain, policy, concept = context
+    payload = {"verse_1": "The river flues past the mountan\nSmoke leaves through the chimney flues"}
+    model = MagicMock()
+    model._chat.side_effect = [
+        '{"line_0":"The river flues past the mountain"}',
+        '{"typos":["c1"]}',
+        '{"line_0":"The river flows past the mountain"}',
+        '{"typos":[]}',
+    ]
+
+    apply_patois_lines(payload, 0.0, model, concept, domain, policy)
+
+    assert payload["verse_1"] == "The river flows past the mountain\nSmoke leaves through the chimney flues"
+    candidates = json.loads(model._chat.call_args_list[1].args[1])
+    assert [candidate["word"] for candidate in candidates.values()] == ["flues", "flues"]
+
+
 def test_review_does_not_treat_patois_as_an_isolated_name(context) -> None:
     domain, policy, concept = context
     payload = {"verse_1": "Wi deh yah"}

@@ -161,7 +161,7 @@ def tidy_song_sections(payload: Dict[str, Any], policy: StagePolicy | None = Non
                 label=FIELD_LABELS[field],
             ) if rule and rule.content == "instrumental" else text
         )
-        payload[field] = normalize_profile_cues(payload[field], field, policy)
+        payload[field] = policy.normalize_vocal_cues(normalize_profile_cues(payload[field], field, policy))
 
     chorus = payload.get("chorus")
     bridge = payload.get("bridge")

@@ -12,10 +12,11 @@ grammar, so a cue can be ignored, interpreted differently, or sung. Always
 audition the result.
 
 Rei's quality gates can guarantee the text layout, not the generated audio.
-The opt-in [Patois/English jungle mode](features/rei-toei/patois.md) keeps all
-tags on their own lines, including `[Chant]`, with plain sung words immediately
-below it and no parenthetical echoes; `jungle_ragga` permits short approved standalone ad-libs. Other modes retain the chant
-format described below.
+The `jungle_dnb` and `jungle_ragga` profiles use `[MC Toasting]` or
+`[Dub Delay Vocal]` on their own lines, with plain sung words below them.
+Legacy `[Chant]` tags become `[MC Toasting]`. In
+[Patois/English mode](features/rei-toei/patois.md), `jungle_ragga` also permits
+short approved standalone ad-libs. Other profiles retain the chant format below.
 
 Put directions in `[square brackets]`, each on its own line. Reserve parentheses
 for sung vocalizations such as `(Oh oh oh)`. For a sung chant, put the cue and

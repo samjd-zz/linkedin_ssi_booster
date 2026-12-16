@@ -156,8 +156,8 @@ def test_allocates_sung_lines_without_japanese_paths(
     assert len(rewrite_calls) == (1 if count else 0)
     assert sum(len(call.kwargs["format"]["required"]) for call in rewrite_calls) == count
     assert sum(line in prompt.lyrics for line in PATOIS_LINES) == count
-    assert "[Chant]\n" + (PATOIS_LINES[5] if count else "Bring the people closer") in prompt.lyrics
-    assert "[Chant] (" not in prompt.lyrics
+    assert "[MC Toasting]\n" + (PATOIS_LINES[5] if count else "Bring the people closer") in prompt.lyrics
+    assert "[Chant]" not in prompt.lyrics
     assert prompt.metadata["bilingual_language"] == "patois"
     assert prompt.metadata["patois_lyric_probability"] == (float(probability) if probability else 0.25)
     assert prompt.metadata["stage_cue_profile"] == "jungle_dnb"
@@ -226,7 +226,7 @@ def test_draft_layout_is_repaired_in_place(
     lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
     assert model._chat.call_count == 1
     assert lyrics.verse_1 == (f"{verse}\n{repaired}" if repaired else verse)
-    assert lyrics.chorus == _draft()["chorus"]
+    assert lyrics.chorus == _draft()["chorus"].replace("[Chant] ", "[MC Toasting]\n")
     with pytest.raises(ValueError):
         assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **invalid), domain)
 
@@ -249,7 +249,7 @@ def test_draft_language_lines_are_rewritten_one_by_one(
     assert "Repair these English lines:" in repair_call.args[1]
     assert repair_call.kwargs["format"]["required"] == ["line_0"]
     assert lyrics.verse_1 == f"{verse}\nWe run until the morning"
-    assert lyrics.chorus == _draft()["chorus"]
+    assert lyrics.chorus == _draft()["chorus"].replace("[Chant] ", "[MC Toasting]\n")
     with pytest.raises(ValueError):
         assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **invalid), domain)
 
@@ -495,6 +495,7 @@ def test_console_uses_same_patois_pipeline(
     reply, history = asyncio.run(rei.handle_rei_console("write a song about a sound system", model, []))
     assert "Song generation failed" not in reply
     assert sum(line in reply for line in PATOIS_LINES) == 3
-    assert "[Chant]\n" in reply
+    assert "[MC Toasting]\n" in reply
+    assert "[Chant]" not in reply
     assert "jungle, drum and bass" in reply
     assert history[-1]["content"] == reply

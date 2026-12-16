@@ -9,6 +9,7 @@ Author: Shawn Jackson Dyck
 
 import json
 import logging
+import re
 from datetime import datetime
 from typing import Any, cast, Dict, Literal, Optional, TYPE_CHECKING
 
@@ -449,6 +450,11 @@ def assemble_suno_prompt(
     suno_tags = _build_rich_suno_tags(
         concept, domain_knowledge, template_key, delivery=tempo.delivery, style=stage_policy.style
     )
+    if stage_policy.uses_jungle_vocal_cues:
+        suno_tags = ", ".join(
+            tag for tag in _split_csv_descriptors(suno_tags)
+            if not re.search(r"\bchant(?:s|ing)?\b", tag, re.IGNORECASE)
+        )
     # Check style tag character boundaries (Suno style tags can truncate if overlong)
     if len(suno_tags) > 220:
         logger.warning(f"Suno style tags string length ({len(suno_tags)}) is high. Potential truncation risk.")

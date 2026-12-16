@@ -10,7 +10,9 @@ from typing import TYPE_CHECKING, Any
 
 from services.rei_toei._lyric_checks import chorus_line_deficit
 from services.rei_toei._models import LyricCompositionError, SongConcept
-from services.rei_toei._patois_spelling import suspicious_spelling
+from services.rei_toei._patois_spelling import (
+    PATOIS_ORTHOGRAPHY_GUIDANCE, normalize_patois_orthography, suspicious_spelling,
+)
 from services.rei_toei._prompt_log import rei_chat
 from services.rei_toei._stage_policy import StagePolicy
 from services.rei_toei._suno_json import _parse_llm_json_payload
@@ -24,6 +26,7 @@ _WORD_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)?")
 _MAX_REVIEW_ATTEMPTS = 2
 _MAX_LINE_REPAIR_ATTEMPTS = 3
 _MAX_REPAIR_ROUNDS = 2
+_CONTEXTUAL_WORDS = {"flues", "swashes"}
 
 
 def _spelling_issue(text: str, concept: SongConcept) -> str | None:
@@ -58,7 +61,9 @@ def _review(
         for word in dict.fromkeys(_WORD_RE.findall(text)):
             folded = word.casefold().replace("’", "'")
             stem = folded.removesuffix("'s")
-            if len(word) < 4 or stem in protected or vocab.has_vector(folded) or vocab.has_vector(stem):
+            if len(word) < 4 or stem in protected or (
+                folded not in _CONTEXTUAL_WORDS and (vocab.has_vector(folded) or vocab.has_vector(stem))
+            ):
                 continue
             candidate_id = f"c{len(candidates) + 1}"
             candidates[candidate_id] = {"word": word, "line": f"{key} ({line['register']}): {text}"}
@@ -75,7 +80,8 @@ def _review(
         "Proofread only the supplied candidate words for clear spelling errors in these English/Jamaican "
         "Patois lyrics. The candidates are machine hints, not confirmed errors. Do not flag intentional "
         "dialect (e.g. soundbwoy, riddim, yaad, inna), sound effects or proper names. Judge each candidate "
-        'in its line. Return a JSON object with one key "typos" whose value is an array of the candidate '
+        'in its line, including real words used by mistake (e.g. flues for flows in a river lyric, '
+        'but not chimney flues). Return a JSON object with one key "typos" whose value is an array of the candidate '
         'IDs for clear errors only, e.g. {"typos":["c2"]}. Use {"typos":[]} if none. Do not return words, '
         "corrections or explanations."
     )
@@ -158,6 +164,8 @@ def _precheck_spelling(
     def accept(key: str, value: Any) -> None:
         field, index, original, prefix = slots[key]
         replacement = _bare_line(value, original, "Correct the suspicious spelling instead of copying it")
+        if (field, index) in revoiced:
+            replacement = normalize_patois_orthography(replacement)
         validate_patois_text(replacement, policy)
         if suspect := _spelling_issue(replacement, concept):
             raise ValueError(f"Correct the suspicious spelling {suspect}")
@@ -195,9 +203,9 @@ def _precheck_spelling(
     return restored, unresolved
 
 
-def _commit_reviewed_sections(
+def _validated_sections(
     payload: dict[str, Any], sections: dict[str, list[str]], policy: StagePolicy,
-) -> None:
+) -> dict[str, Any]:
     from services.rei_toei._patois import MAX_LYRICS_CHARS
 
     revised = {**payload, **{field: "\n".join(value) for field, value in sections.items()}}
@@ -207,7 +215,7 @@ def _commit_reviewed_sections(
                 raise LyricCompositionError("Patois quality repair left too few distinct chorus lines.")
         if sum(len(value) for value in revised.values() if isinstance(value, str)) > MAX_LYRICS_CHARS:
             raise LyricCompositionError("Patois quality repair exceeded the 5000-character Suno limit.")
-    payload.update(revised)
+    return revised
 
 
 def review_patois_quality(
@@ -238,7 +246,7 @@ def review_patois_quality(
                 continue
             slots[f"line_{len(slots)}"] = (field, index)
     if not slots:
-        _commit_reviewed_sections(payload, sections, policy)
+        payload.update(_validated_sections(payload, sections, policy))
         return
 
     ignored: set[tuple[str, str, str]] = set()
@@ -249,6 +257,7 @@ def review_patois_quality(
         logger.warning("Patois preview requires manual review: %s", message)
 
     for round_number in range(_MAX_REPAIR_ROUNDS + 1):
+        _validated_sections(payload, sections, policy)
         lines = {
             key: {
                 "section": field, "text": re.sub(
@@ -265,6 +274,17 @@ def review_patois_quality(
                 raise
             warn("Quality review could not be completed; inspect all lyrics.")
             break
+        previous: tuple[str, str] | None = None
+        for key, line in lines.items():
+            words = _WORD_RE.findall(line["text"])
+            if not words:
+                previous = None
+                continue
+            ending = words[-1].casefold()
+            position = (line["section"], ending)
+            if position == previous:
+                issues.setdefault(key, f"repeated end-word: {ending}; choose a different last word")
+            previous = position
         issues = {
             key: reason for key, reason in issues.items()
             if (key, reason, lines[key]["text"]) not in ignored
@@ -284,6 +304,8 @@ def review_patois_quality(
             field, index = slots[key]
             original = lines[key]["text"]
             replacement = _bare_line(value, original, "Rewrite the defective line instead of copying it")
+            if (field, index) in revoiced:
+                replacement = normalize_patois_orthography(replacement)
             validate_patois_text(replacement, policy)
             if suspect := _spelling_issue(replacement, concept):
                 raise ValueError(f"Correct the suspicious spelling {suspect}")
@@ -306,6 +328,7 @@ def review_patois_quality(
             ollama,
             "Repair only the requested English/Patois lyric lines. Preserve each line's meaning, "
             "language or dialect, valid Patois slang, musical role, and every proper name exactly. "
+            "Never return [Chant] or other tags. In Patois lines only: " + PATOIS_ORTHOGRAPHY_GUIDANCE +
             "Put an isolated name into a natural sung phrase without removing the name. "
             "Correct clearly garbled wording without inventing facts. Return one JSON object "
             "mapping each requested ID to one bare lyric line, without tags or explanations. "
@@ -325,4 +348,4 @@ def review_patois_quality(
         if repaired:
             logger.info("Repaired %d Patois quality issue(s) in place.", repaired)
 
-    _commit_reviewed_sections(payload, sections, policy)
+    payload.update(_validated_sections(payload, sections, policy))

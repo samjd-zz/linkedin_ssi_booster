@@ -71,7 +71,8 @@ def test_composition_repairs_chants_without_redrafting(
     formatted = assemble_suno_prompt(_concept(), lyrics, domain).lyrics
 
     assert model._chat.call_count == (1 if probability == "0" else 2)
-    assert "[Chant]\nFourteen years" in formatted
+    assert "[MC Toasting]\nFourteen years" in formatted
+    assert "[Chant]" not in formatted
     assert "[Chant Fourteen years]" not in formatted
     assert formatted.count("Fourteen years") == 1
     assert "[Jungle Breakbeat Drop]" in formatted
@@ -88,7 +89,8 @@ def test_direct_assembly_repairs_chant_but_keeps_unknown_cues_invalid(
 
     formatted = assemble_suno_prompt(_concept(), lyrics, domain).lyrics
 
-    assert "[Chant]\nFourteen years" in formatted
+    assert "[MC Toasting]\nFourteen years" in formatted
+    assert "[Chant]" not in formatted
     assert getattr(lyrics, field) == draft[field]
     lyrics.chorus += "\n[Unapproved mystery direction]"
     with pytest.raises(ValueError, match="unapproved"):

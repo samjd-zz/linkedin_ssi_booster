@@ -25,6 +25,12 @@ _REPEAT_LINE = re.compile(
 )
 _INLINE_BIS = re.compile(r"^(?P<lyric>.+?)\s+[(（]\s*bis\s*[)）]\s*$", re.IGNORECASE)
 _DELIVERY_LABEL = re.compile(r"^(?P<label>chant|pulse)\s*:\s*(?P<words>\S.*)$", re.IGNORECASE)
+_CHANT_TAG = re.compile(r"\[[ \t]*chant[ \t]*\](?:[ \t]*(?=\S))?", re.IGNORECASE)
+JUNGLE_VOCAL_GUIDANCE = (
+    "Do not use [Chant] or chant style descriptors. Use [MC Toasting] or "
+    "[Dub Delay Vocal] on its own line, then put the sung words on plain lines. "
+    "Give consecutive sung lines different final words."
+)
 _DEFAULT_SECTION_HEADER = re.compile(
     r"^\s*\[(?:" + "|".join(re.escape(label) for label in (*FIELD_LABELS.values(), "Intro", "Intro Verse", "Verse1", "Verse2")) + r")\]",
     re.IGNORECASE,
@@ -98,6 +104,18 @@ class StagePolicy:
     intro_primer: str | None
     optional_cues: tuple[str, ...]
     style: StylePolicy = StylePolicy()
+
+    @property
+    def uses_jungle_vocal_cues(self) -> bool:
+        return self.name in {"jungle_dnb", "jungle_ragga"}
+
+    def normalize_vocal_cues(self, text: str) -> str:
+        if self.uses_jungle_vocal_cues:
+            return _CHANT_TAG.sub(
+                lambda match: "[MC Toasting]" + ("\n" if text[match.end():match.end() + 1].strip() else ""),
+                text,
+            )
+        return text
 
     @property
     def required_fields(self) -> tuple[str, ...]:

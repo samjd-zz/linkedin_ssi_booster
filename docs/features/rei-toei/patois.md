@@ -96,7 +96,7 @@ rejected line is repaired in place instead of discarding the draft:
 1. **Layout, no model call.** In `jungle_dnb`, parentheses are unwrapped into sung words; in `jungle_ragga`, only approved short ad-libs are retained and other parentheticals are repaired by line ID. Approved
    cues inside a sung line move to their own line, inline section labels such
    as `[Chorus] REBUILD!` keep only the words. Recognizable malformed chants such
-   as `[Chant Fourteen years]` become `[Chant] Fourteen years`, preserving the
+   as `[Chant Fourteen years]` become `[MC Toasting]` followed by `Fourteen years`, preserving the
    sung words. Chants misplaced in instrumental sections move to the next sung
    section (or the nearest preceding one), retaining configured instrumental cues.
    This chant repair also runs before final assembly, without mutating its input
@@ -148,6 +148,13 @@ explicitly without returning a song. Preview output is never saved or submitted.
 Repairs that violate chorus or length limits fail in both modes. Existing prompt
 metadata carrying unresolved quality warnings remains blocked from submission.
 
+The review flags adjacent sung lines in the same section that end with the
+same word, ignoring case and punctuation. It also checks likely typos such as
+`mountan` and asks the model to judge context-sensitive candidates such as
+`flues` and `swashes` rather than treating every use as an error. Revoicing and
+Patois-line repairs standardize standalone `da`/`de`, `wit` and `an` to `di`,
+`wid` and `an'`; untouched English draft lines are not normalized.
+
 The model's judgment and name recognition are heuristic: valid Patois may be
 misidentified, some names may be missed, and a plausible correction can change
 the intended meaning. The spelling check is also limited and may miss errors or
@@ -160,12 +167,13 @@ as meaningful or correct.
 ## Formatting and safeguards
 
 - Section and direction tags are on their own lines.
-- Chants are plain sung text, not parentheses:
+- Both Jungle profiles use `[MC Toasting]` or `[Dub Delay Vocal]`, not
+  `[Chant]` or chant style descriptors. Put the sung words on a plain line:
 
   ```text
   [Chorus]
   LIFT THE ROOF TONIGHT
-  [Chant]
+  [MC Toasting]
   Draw di people closer
   ```
 

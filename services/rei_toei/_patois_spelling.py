@@ -6,13 +6,27 @@ from collections.abc import Callable
 from difflib import SequenceMatcher
 
 _ARTIFACT_RE = re.compile(
-    r"(?<![\w])(?:konkreet|rahmble|sillence|shifft|patarn|eh-cho|(?<=\bfi )fii)(?![\w])",
+    r"(?<![\w])(?:konkreet|rahmble|sillence|shifft|patarn|eh-cho|mountan|(?<=\bfi )fii)(?![\w])",
     re.IGNORECASE,
 )
 _HYPHEN_RE = re.compile(r"(?<![\w])([A-Za-z]{5,})-([A-Za-z]{5,})(?![\w])")
 _WORD_RE = re.compile(r"(?<![\w])[A-Za-z]{4,}(?![\w])")
 _DOUBLE_RE = re.compile(r"([a-z])\1")
 logger = logging.getLogger(__name__)
+
+PATOIS_ORTHOGRAPHY_GUIDANCE = "Use di, wid and an' instead of da/de, wit and an in Patois lines. "
+_PATOIS_FORMS = {"da": "di", "de": "di", "wit": "wid", "an": "an'"}
+_PATOIS_VARIANTS = re.compile(r"(?<![\w'’])(?:da|de|wit|an)(?![\w'’])", re.IGNORECASE)
+
+
+def normalize_patois_orthography(text: str) -> str:
+    """Standardize standalone words in a Patois revoice, not in English lyrics."""
+    def replace(match: re.Match[str]) -> str:
+        word = match[0]
+        normalized = _PATOIS_FORMS[word.casefold()]
+        return normalized.upper() if word.isupper() else normalized.capitalize() if word.istitle() else normalized
+
+    return _PATOIS_VARIANTS.sub(replace, text)
 
 
 def suspicious_spelling(

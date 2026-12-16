@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 from services._language_detection import detect_spanish
 from services.rei_toei._lyric_checks import chorus_line_deficit
 from services.rei_toei._models import Lyrics, LyricCompositionError, ReiDomainKnowledge, SongConcept
+from services.rei_toei._patois_spelling import PATOIS_ORTHOGRAPHY_GUIDANCE, normalize_patois_orthography
 from services.rei_toei._prompt_log import rei_chat
 from services.rei_toei._ragga_adlibs import is_ragga_adlib
 from services.rei_toei._song_structure import _is_repeat, borrowed_lines, sung_line_signatures
@@ -224,7 +225,10 @@ def repair_patois_lyrics(lyrics: Lyrics, policy: StagePolicy) -> Lyrics:
         if rule.content == "sung" and isinstance(value, str):
             payload[rule.field] = normalize_lyric_cues(value, section_headers=policy.header_pattern())
     repair_patois_chants(payload, policy)
-    return replace(lyrics, **payload)
+    return replace(lyrics, **{
+        field: policy.normalize_vocal_cues(text) if isinstance(text, str) else text
+        for field, text in payload.items()
+    })
 
 
 def repair_patois_draft(
@@ -358,7 +362,7 @@ def apply_patois_lines(
         "Use only Jamaican Patois: no Japanese, Romaji, Spanish, or added English echoes. "
         "Return one JSON object mapping each requested ID to ONE bare sung line as a plain "
         "string, not an object (no tags, parentheses, explanations, or extra lines). "
-        + patois_music_guidance(domain)
+        + PATOIS_ORTHOGRAPHY_GUIDANCE + patois_music_guidance(domain)
     )
     prompt = (
         f"Theme: {concept.theme}\nNarrative: {concept.narrative_arc}\n"
@@ -370,6 +374,7 @@ def apply_patois_lines(
     def accept(key: str, value: Any) -> None:
         field, line_index, original, prefix = slots[int(key.removeprefix("line_"))]
         replacement = _bare_line(value, original, "Rewrite the selected line in Patois instead of copying English")
+        replacement = normalize_patois_orthography(replacement)
         validate_patois_text(replacement, policy)
         if _has_prompt_schema_leakage({field: replacement}):
             raise ValueError("Return finished lyrics, not schema instructions")

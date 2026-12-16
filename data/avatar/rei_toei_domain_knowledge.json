@@ -707,7 +707,7 @@
             "bpm": {"min": 160, "max": 168, "default": 165},
             "arrangement": "1994 oldskool UK ragga jungle with chopped Amen breaks, timestretched breakbeats, lo-fi Akai sampler grit, heavy 808 sub-bass and reggae dub bassline. Feature Jamaican ragga MC toasting and sound-system chants. If writing an Intro, let the theme set the opening: start with an unaccompanied MC pickup or choose one optional sound cue, like Tape Echo for a distant scene, Reggae Dub Chords for a warm entrance, or Amen Break Fill for a sudden start. Dub Siren and Vinyl Crackle are alternatives, not a default pair. Allow short sound-system ad-libs in parentheses on their own lines; use original English or Patois sung lines in the Intro and Drop. Keep instrumental directions bracketed and avoid modern polished DnB",
             "energy": "raw oldskool sound-system energy",
-            "dense_delivery": "rhythmic ragga MC toasting", "sparse_delivery": "spacious sound-system chants",
+            "dense_delivery": "rhythmic ragga MC toasting",             "sparse_delivery": "spacious dub-delay vocals",
             "density": {"base_bpm": 165, "max_bpm": 168},
             "quality": {"min_chorus_lines": 2, "min_bridge_lines": 2, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": false, "remove_bridge_echoes": true},
             "cue_aliases": {"Amen Breaks": "Amen Break Fill"},
@@ -715,7 +715,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Dub Siren", "Vinyl Crackle", "Tape Echo", "808 Sub Bass", "Amen Break Fill", "Chopped Amen Break Fill", "Timestretched Snare Roll", "Reggae Dub Chords", "Pitched-Up Vocal Chop", "Reverb-heavy Jamaican MC Toasting", "Gunshot Rimshot", "Airhorn", "Rewind"],
+          "optional_cues": ["Dub Siren", "Vinyl Crackle", "Tape Echo", "808 Sub Bass", "Amen Break Fill", "Chopped Amen Break Fill", "Timestretched Snare Roll", "Reggae Dub Chords", "Pitched-Up Vocal Chop", "MC Toasting", "Dub Delay Vocal", "Reverb-heavy Jamaican MC Toasting", "Gunshot Rimshot", "Airhorn", "Rewind"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "sung", "cues": []},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -739,7 +739,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Amen Break Fill", "Reese Bass Stab", "Half-Time Switch", "Riser"],
+          "optional_cues": ["Amen Break Fill", "Reese Bass Stab", "Half-Time Switch", "Riser", "MC Toasting", "Dub Delay Vocal"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Jungle Breakbeat Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},

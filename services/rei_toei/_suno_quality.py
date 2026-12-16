@@ -234,4 +234,4 @@ def ensure_suno_quality(text: str, policy: StagePolicy | None = None) -> str:
                 block = f"{header}\n{policy.intro_primer}\n{tail}".rstrip()
         if block:
             blocks.append(block)
-    return "\n\n".join(blocks)
+    return policy.normalize_vocal_cues("\n\n".join(blocks))

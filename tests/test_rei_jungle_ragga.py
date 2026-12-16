@@ -58,6 +58,7 @@ def test_ragga_patois_draft_revoice_and_format_preserve_adlibs(
     model = MagicMock()
     draft = _draft()
     draft["intro"] = "[Tape Echo]\n[Reverb-heavy Jamaican MC Toasting]\n" + draft["intro"].split("\n", 2)[2]
+    draft["intro"] = draft["intro"].replace("The yard wakes", "[Chant] The yard wakes")
     draft["drop"] += "\n[Gunshot Rimshot]"
 
     def respond(system: str, user: str, **kwargs: object) -> str:
@@ -67,12 +68,13 @@ def test_ragga_patois_draft_revoice_and_format_preserve_adlibs(
             assert "avoid malformed phrases such as 'fii thrilling'" in system.lower()
             assert "[reverb-heavy jamaican mc toasting]" in system.lower()
             assert "[gunshot rimshot]" in system.lower()
+            assert "do not use [chant]" in system.lower()
             return json.dumps(draft)
         schema = kwargs["format"]
         assert isinstance(schema, dict)
         assert schema["required"] == ["line_0", "line_1", "line_9"]
         assert "Booyaka!" not in user.split("Rewrite these lines:", 1)[1]
-        return json.dumps({key: f"Wi carry di sound through di yard {index}"
+        return json.dumps({key: f"Wi carry de sound wit bass an move through da yard {index}"
                            for index, key in enumerate(schema["required"])})
 
     model._chat.side_effect = respond
@@ -85,11 +87,14 @@ def test_ragga_patois_draft_revoice_and_format_preserve_adlibs(
     assert "[Intro]" in prompt.lyrics and "[Drop]" in prompt.lyrics
     intro = prompt.lyrics.split("[Verse 1]", 1)[0]
     assert "[Tape Echo]" in intro
+    assert "[MC Toasting]" in intro
+    assert "[Chant]" not in prompt.lyrics
     assert "[Reverb-heavy Jamaican MC Toasting]" in intro
     assert "[Gunshot Rimshot]" in prompt.lyrics
     assert "[Dub Siren]" not in intro and "[Vinyl Crackle]" not in intro
-    assert "Wi carry di sound through di yard 0" in intro
-    assert "Wi carry di sound through di yard 2" in prompt.lyrics.split("[Drop]")[1]
+    assert "Wi carry di sound wid bass an' move through di yard 0" in intro
+    assert "Wi carry di sound wid bass an' move through di yard 2" in prompt.lyrics.split("[Drop]")[1]
+    assert "chant" not in prompt.suno_prompt.casefold()
     assert "ragga jungle" in prompt.suno_prompt.lower()
     assert "chopped amen break" in prompt.suno_prompt.lower()
     assert "165 bpm" in prompt.suno_prompt.lower()
