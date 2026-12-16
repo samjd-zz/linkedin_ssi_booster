@@ -25,6 +25,10 @@ _MAX_REPAIR_ROUNDS = 2
 _ISSUE_TYPES = {"garbled", "isolated_name"}
 
 
+class PatoisQualityReviewError(LyricCompositionError):
+    """The quality reviewer could not provide a usable assessment."""
+
+
 def _review(
     ollama: OllamaService, concept: SongConcept, lines: dict[str, dict[str, str]],
 ) -> dict[str, str]:
@@ -36,7 +40,9 @@ def _review(
         "names and poetic phrasing. Vocabulary warnings are only hints: never flag a word just "
         "because it is unknown. Return only JSON mapping each defective line ID to garbled or "
         "isolated_name. For a garbled Patois line return the exact misspelled word instead of "
-        "garbled, so all other dialect words can be preserved. Return {} if none."
+        "garbled, so all other dialect words can be preserved. English words like data, bass, "
+        "and sound are valid in mixed lyrics; do not flag them merely for being English. "
+        "Return {} if none."
     )
     from services.spacy_nlp import _load_model
 
@@ -101,7 +107,7 @@ def _review(
             if line["section"] == "intro" and _NAME_RE.fullmatch(line["text"].strip()):
                 checked[key] = "isolated_name"
         return checked
-    raise LyricCompositionError("Patois quality review failed: invalid review response. No song was generated.")
+    raise PatoisQualityReviewError("Patois quality review failed: invalid review response. No song was generated.")
 
 
 def _proper_names(text: str) -> set[str]:
@@ -122,7 +128,7 @@ def _proper_names(text: str) -> set[str]:
 
 def review_patois_quality(
     payload: dict[str, Any], ollama: OllamaService, concept: SongConcept, policy: StagePolicy,
-    revoiced: set[tuple[str, int]],
+    revoiced: set[tuple[str, int]], *, quality_warnings: list[str] | None = None,
 ) -> None:
     """Review eligible lyrics, retaining untouched lines and protected cue text."""
     from services.rei_toei._patois import MAX_LYRICS_CHARS, _bare_line, _rewrite_lines, validate_patois_text
@@ -142,6 +148,13 @@ def review_patois_quality(
     if not slots:
         return
 
+    ignored: set[tuple[str, str, str]] = set()
+
+    def warn(message: str) -> None:
+        assert quality_warnings is not None
+        quality_warnings.append(message)
+        logger.warning("Patois preview requires manual review: %s", message)
+
     for round_number in range(_MAX_REPAIR_ROUNDS + 1):
         lines = {
             key: {
@@ -150,18 +163,25 @@ def review_patois_quality(
             }
             for key, (field, index) in slots.items()
         }
-        issues = _review(ollama, concept, lines)
+        try:
+            issues = _review(ollama, concept, lines)
+        except PatoisQualityReviewError:
+            if quality_warnings is None:
+                raise
+            warn("Quality review could not be completed; inspect all lyrics.")
+            break
+        issues = {
+            key: reason for key, reason in issues.items()
+            if (key, reason, lines[key]["text"]) not in ignored
+        }
         if not issues:
-            revised = {**payload, **{field: "\n".join(value) for field, value in sections.items()}}
-            if round_number and chorus_line_deficit(payload.get("chorus"), policy) is None:
-                if chorus_line_deficit(revised.get("chorus"), policy) is not None:
-                    raise LyricCompositionError("Patois quality repair left too few distinct chorus lines.")
-            if round_number and sum(len(value) for value in revised.values() if isinstance(value, str)) > MAX_LYRICS_CHARS:
-                raise LyricCompositionError("Patois quality repair exceeded the 5000-character Suno limit.")
-            payload.update(revised)
-            return
+            break
         if round_number == _MAX_REPAIR_ROUNDS:
-            raise LyricCompositionError("Patois quality review found unresolved lyric defects. No song was generated.")
+            if quality_warnings is None:
+                raise LyricCompositionError("Patois quality review found unresolved lyric defects. No song was generated.")
+            for key, reason in issues.items():
+                warn(f"{lines[key]['section']} line {slots[key][1] + 1}: {lines[key]['text']} ({reason}; unresolved)")
+            break
 
         requested = {key: {**lines[key], "problem": reason} for key, reason in issues.items()}
 
@@ -197,5 +217,20 @@ def review_patois_quality(
             requested, accept, _MAX_LINE_REPAIR_ATTEMPTS, "Patois quality repair",
         )
         if errors:
-            raise LyricCompositionError(f"Patois quality repair failed: {next(iter(errors.values()))}. No song was generated.")
-        logger.info("Repaired %d Patois quality issue(s) in place.", len(requested))
+            if quality_warnings is None:
+                raise LyricCompositionError(f"Patois quality repair failed: {next(iter(errors.values()))}. No song was generated.")
+            for key, error in errors.items():
+                reason, line = issues[key], lines[key]["text"]
+                warn(f"{lines[key]['section']} line {slots[key][1] + 1}: {line} ({reason}; {error})")
+                ignored.add((key, reason, line))
+        repaired = len(requested) - len(errors)
+        if repaired:
+            logger.info("Repaired %d Patois quality issue(s) in place.", repaired)
+
+    revised = {**payload, **{field: "\n".join(value) for field, value in sections.items()}}
+    if round_number and chorus_line_deficit(payload.get("chorus"), policy) is None:
+        if chorus_line_deficit(revised.get("chorus"), policy) is not None:
+            raise LyricCompositionError("Patois quality repair left too few distinct chorus lines.")
+    if round_number and sum(len(value) for value in revised.values() if isinstance(value, str)) > MAX_LYRICS_CHARS:
+        raise LyricCompositionError("Patois quality repair exceeded the 5000-character Suno limit.")
+    payload.update(revised)

@@ -142,6 +142,7 @@ class Lyrics:
     solo: Optional[str] = None
     outro: Optional[str] = None
     breakdown: Optional[str] = None
+    quality_warnings: List[str] = field(default_factory=list)
 
 
 @dataclass

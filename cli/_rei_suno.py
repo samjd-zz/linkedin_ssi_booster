@@ -110,6 +110,7 @@ async def handle_rei_generate(args, ai, rei_config: ReiToeiConfig) -> None:
     with timed_stage(logger, "rei.lyrics"):
         lyrics = await asyncio.to_thread(
             compose_lyrics, concept, rei_persona, rei_domain, None, ai,
+            **({"preview": True} if args.rei_preview else {}),
         )
 
     with timed_stage(logger, "rei.suno_formatting"):
@@ -137,6 +138,10 @@ async def handle_rei_generate(args, ai, rei_config: ReiToeiConfig) -> None:
     print(str(Fore.MAGENTA) + str(Style.BRIGHT) + "\n\U0001f3b5 REI TOEI \u2014 SUNO SONG" + str(Style.RESET_ALL))
     print(str(Fore.WHITE) + str(Style.BRIGHT) + f"Title: {suno_prompt.title}" + str(Style.RESET_ALL))
     print(str(Fore.CYAN) + f"Tags:  {suno_prompt.suno_prompt}" + str(Style.RESET_ALL))
+    if warnings := getattr(lyrics, "quality_warnings", []):
+        print(str(Fore.YELLOW) + "WARNING: Patois quality review incomplete; inspect these lyrics:" + str(Style.RESET_ALL))
+        for warning in warnings:
+            print(str(Fore.YELLOW) + f"  - {warning}" + str(Style.RESET_ALL))
     print()
     print(str(Fore.WHITE) + "Lyrics:" + str(Style.RESET_ALL))
     print(suno_prompt.lyrics)

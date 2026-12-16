@@ -2,6 +2,7 @@
 
 import copy
 import json
+import logging
 from unittest.mock import MagicMock
 
 import pytest
@@ -219,3 +220,68 @@ def test_unresolved_quality_repairs_fail_without_mutating_payload(context) -> No
         apply_patois_lines(payload, 0.0, model, concept, domain, policy)
 
     assert payload == original
+
+
+def test_preview_keeps_unrepairable_original_and_warns(context, caplog) -> None:
+    domain, policy, concept = context
+    payload = {"verse_1": "Signals carry data tonight\nBright fahities in the night\n[Chant] Pull up"}
+    original = copy.deepcopy(payload)
+    model = MagicMock()
+    model._chat.side_effect = [
+        '{"line_0": "data", "line_1": "fahities"}',
+        '{"line_0": "Signals carry data tonight", "line_1": "Bright lights in the night"}',
+        '{"line_0": "Signals carry data tonight"}',
+        '{"line_0": "Signals carry data tonight"}',
+        '{"line_0": "data"}',
+    ]
+    warnings: list[str] = []
+
+    with caplog.at_level(logging.WARNING):
+        apply_patois_lines(payload, 0.0, model, concept, domain, policy, quality_warnings=warnings)
+
+    assert payload["verse_1"] == "Signals carry data tonight\nBright lights in the night\n[Chant] Pull up"
+    assert len(warnings) == 1
+    assert "Signals carry data tonight" in warnings[0]
+    assert "data" in warnings[0]
+    assert "preview" in caplog.text.lower()
+
+    model._chat.side_effect = [
+        '{"line_0": "data", "line_1": "fahities"}',
+        '{"line_0": "Signals carry data tonight", "line_1": "Bright lights in the night"}',
+        '{"line_0": "Signals carry data tonight"}',
+        '{"line_0": "Signals carry data tonight"}',
+    ]
+    with pytest.raises(LyricCompositionError, match="quality repair failed"):
+        apply_patois_lines(original, 0.0, model, concept, domain, policy)
+    assert original["verse_1"] == "Signals carry data tonight\nBright fahities in the night\n[Chant] Pull up"
+
+    revoiced = {"verse_1": "We bring data tonight"}
+    model._chat.side_effect = [
+        '{"line_0": "Wi bring data tonight"}',
+        '{"line_0": "data"}',
+        '{"line_0": "Wi bring data tonight"}',
+        '{"line_0": "Wi bring data tonight"}',
+        '{"line_0": "Wi bring data tonight"}',
+        '{"line_0": "data"}',
+    ]
+    warnings = []
+    apply_patois_lines(revoiced, 1.0, model, concept, domain, policy, quality_warnings=warnings)
+    assert revoiced["verse_1"] == "Wi bring data tonight"
+    assert "Wi bring data tonight" in warnings[0]
+
+
+def test_preview_warns_when_review_cannot_be_parsed(context) -> None:
+    domain, policy, concept = context
+    payload = {"verse_1": "Wi deh yah"}
+    model = MagicMock()
+    model._chat.return_value = '{"issues": {"line_999": "unrecognized line"}}'
+    warnings: list[str] = []
+
+    apply_patois_lines(payload, 0.0, model, concept, domain, policy, quality_warnings=warnings)
+
+    assert payload == {"verse_1": "Wi deh yah"}
+    assert len(warnings) == 1
+    assert "review" in warnings[0].lower()
+    model._chat.side_effect = ConnectionError("model unavailable")
+    with pytest.raises(ConnectionError, match="model unavailable"):
+        apply_patois_lines(payload, 0.0, model, concept, domain, policy, quality_warnings=[])

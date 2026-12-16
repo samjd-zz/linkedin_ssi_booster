@@ -234,7 +234,9 @@ and `jungle_ragga` profiles: select `bilingual`, `patois` and either profile.
 to revoice after an English draft; no Japanese/Argos translation or Romaji
 inference is used. A local model also reviews eligible untagged lines and
 repairs flagged wording in place; this adds latency and does not guarantee
-dialect fluency or preserved meaning. See [Patois activation and validation](patois.md).
+dialect fluency or preserved meaning. If review or repair cannot be completed,
+preview retains the unresolved lines and shows a manual-review warning; normal
+generation still fails. See [Patois activation and validation](patois.md).
 
 For Japanese, bilingual, and trilingual songs, Rei checks inline, bracketed, parenthesized,
 and recognizable bare Romaji against their Japanese lyric lines. Every uncued

@@ -115,9 +115,13 @@ The review adds at least one local model call, and targeted repairs and
 rechecks can add more latency. It requests corrections only for flagged lines.
 For selected Patois lines, the reviewer must identify a specific suspect word;
 other words are retained. The repair also attempts to preserve proper names,
-and does not edit tagged lines or ad-libs. Invalid or unresolved reviews,
-exhausted repairs, and repairs that violate the chorus or length limits fail
-explicitly rather than silently returning a rejected song.
+and does not edit tagged lines or ad-libs. In normal generation, invalid or
+unresolved reviews and exhausted repairs fail explicitly. In `--rei-preview`,
+unrepairable lines remain unchanged and a prominent warning identifies them;
+if the reviewer response is unusable, the warning asks for a full lyric review.
+Other successfully repaired lines are retained. Preview output is not saved or
+submitted, and its unresolved quality warnings also block Suno submission.
+Repairs that violate chorus or length limits still fail in both modes.
 
 The model's judgment and name recognition are heuristic: valid Patois may be
 misidentified, some names may be missed, and a plausible correction can change

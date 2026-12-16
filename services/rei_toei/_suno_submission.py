@@ -5,7 +5,7 @@ import logging
 from datetime import datetime
 from typing import Optional
 
-from ._models import SunoPrompt, SunoTask
+from ._models import LyricCompositionError, SunoPrompt, SunoTask
 from ._suno_client import generate_music_api, query_status_api
 
 logger = logging.getLogger(__name__)
@@ -24,6 +24,8 @@ async def submit_to_suno(
     This orchestration function calls generate_music_api() to submit the song,
     then optionally polls query_status_api() until completion or timeout.
     """
+    if suno_prompt.metadata.get("patois_quality_warnings"):
+        raise LyricCompositionError("Cannot submit preview lyrics with unresolved Patois quality warnings.")
     logger.info(f"Submitting song to Suno: '{suno_prompt.title}'")
 
     response = await generate_music_api(

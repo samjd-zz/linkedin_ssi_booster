@@ -310,6 +310,7 @@ def repair_patois_draft(
 def apply_patois_lines(
     payload: dict[str, Any], probability: float, ollama: OllamaService,
     concept: SongConcept, domain: ReiDomainKnowledge, policy: StagePolicy,
+    *, quality_warnings: list[str] | None = None,
 ) -> None:
     """Replace a randomly selected, rounded share of sung lines; never add echoes."""
     sections = {
@@ -329,7 +330,8 @@ def apply_patois_lines(
     count = int(len(slots) * probability + 0.5)
     if not count:
         from services.rei_toei._patois_quality import review_patois_quality
-        review_patois_quality(payload, ollama, concept, policy, set())
+        review_patois_quality(payload, ollama, concept, policy, set(),
+                              **({"quality_warnings": quality_warnings} if quality_warnings is not None else {}))
         return
     selected = sorted(random.sample(range(len(slots)), count))
     requested = {
@@ -380,7 +382,8 @@ def apply_patois_lines(
     if sum(len(value) for value in revised.values() if isinstance(value, str)) > MAX_LYRICS_CHARS:
         raise LyricCompositionError("Patois lyrics exceed the 5000-character Suno limit; shorten the song")
     from services.rei_toei._patois_quality import review_patois_quality
-    review_patois_quality(revised, ollama, concept, policy, {(slots[index][0], slots[index][1]) for index in selected})
+    review_patois_quality(revised, ollama, concept, policy, {(slots[index][0], slots[index][1]) for index in selected},
+                          **({"quality_warnings": quality_warnings} if quality_warnings is not None else {}))
     payload.update(revised)
     logger.info("Revoiced %d/%d sung lines in Patois (target %.2f).", count, len(slots), probability)
 

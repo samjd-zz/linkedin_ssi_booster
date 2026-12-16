@@ -114,7 +114,7 @@ def test_preview_logs_prompts_only_to_file_when_enabled(
     monkeypatch.setattr(_prompt_log, "get_rei_toei_dir", lambda: preview.output_dir)
     original_compose = preview.compose.return_value
 
-    def compose(*args: object) -> object:
+    def compose(*args: object, **kwargs: object) -> object:
         _prompt_log.rei_chat(
             preview.ai, "private system instructions", "private lyric instructions",
             stage="Lyric draft", max_tokens=50,
@@ -135,6 +135,24 @@ def test_preview_logs_prompts_only_to_file_when_enabled(
     assert "private lyric instructions" not in output
     assert not list(preview.output_dir.glob("*_suno.json"))
     preview.submit.assert_not_called()
+
+
+def test_preview_displays_quality_warnings_and_cannot_submit(
+    preview: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    preview.compose.return_value = SimpleNamespace(quality_warnings=["verse_1: Signals carry data tonight"])
+    monkeypatch.setattr(
+        sys, "argv", ["main.py", "--rei-generate", "--rei-preview", "--rei-theme", "async"],
+    )
+
+    main.main()
+
+    output = capsys.readouterr().out
+    assert "Signals carry data tonight" in output
+    assert "review" in output.lower()
+    assert preview.compose.call_args.kwargs["preview"] is True
+    preview.submit.assert_not_called()
+    assert not list(preview.output_dir.glob("*_suno.json"))
 
 
 def test_automatic_preview_loads_knowledge_and_history_once(

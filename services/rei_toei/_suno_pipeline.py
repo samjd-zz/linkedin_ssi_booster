@@ -109,7 +109,8 @@ def compose_lyrics(
     persona: ReiPersonaGraph,
     domain_knowledge: ReiDomainKnowledge,
     sam_persona: Optional["PersonaGraph"] = None,
-    ollama: Optional["OllamaService"] = None
+    ollama: Optional["OllamaService"] = None,
+    *, preview: bool = False,
 ) -> Lyrics:
     """Compose profile-grounded lyrics; raise LyricCompositionError on exhausted retries."""
     logger.info(f"Composing formatted long-form lyrics for: '{concept.title}'")
@@ -354,8 +355,10 @@ def compose_lyrics(
             break
 
         tidy_song_sections(response_data, stage_policy)
+        quality_warnings: list[str] = []
         if patois_probability is not None:
-            apply_patois_lines(response_data, patois_probability, ollama, concept, domain_knowledge, stage_policy)
+            apply_patois_lines(response_data, patois_probability, ollama, concept, domain_knowledge, stage_policy,
+                               **({"quality_warnings": quality_warnings} if preview else {}))
         if translate_mode:
             hook_summary = apply_bilingual_hooks(
                 response_data,
@@ -366,7 +369,6 @@ def compose_lyrics(
                 context=f"{concept.title}: {concept.theme}",
             )
             require_japanese_hooks(hook_summary["inserted"], japanese_mix_ratio)
-
         if uses_japanese:
             for field, value in response_data.items():
                 if isinstance(value, str):
@@ -378,13 +380,11 @@ def compose_lyrics(
                     "Model left Romaji cues below target (%s); assembly will backfill.",
                     cue_summary,
                 )
-        
         processed_chorus = (
             response_data.get("chorus") or ""
             if patois_probability is not None or generation_language in JAPANESE_LYRIC_MODES or not stage_policy.style.uppercase_chorus
             else (response_data.get("chorus") or "").upper()
         )
-        
         lyrics = Lyrics(
             verse_1=response_data.get("verse_1") or "",
             chorus=processed_chorus,
@@ -397,11 +397,10 @@ def compose_lyrics(
             solo=response_data.get("solo"),
             outro=response_data.get("outro"),
             breakdown=response_data.get("breakdown"),
+            quality_warnings=quality_warnings,
         )
-        
         logger.info(f"Composed and formatted lyrics for '{concept.title}' successfully.")
         return lyrics
-        
     except (ValueError, KeyError) as exc:
         message = (
             f"Lyric composition failed after {attempt} attempts: {_describe_lyric_error(exc)}. "
@@ -453,7 +452,6 @@ def assemble_suno_prompt(
     suno_tags = _build_rich_suno_tags(
         concept, domain_knowledge, template_key, delivery=tempo.delivery, style=stage_policy.style
     )
-
     # Check style tag character boundaries (Suno style tags can truncate if overlong)
     if len(suno_tags) > 220:
         logger.warning(f"Suno style tags string length ({len(suno_tags)}) is high. Potential truncation risk.")
@@ -486,6 +484,8 @@ def assemble_suno_prompt(
         metadata["bilingual_language"] = concept.bilingual_language
     if patois_probability is not None:
         metadata["patois_lyric_probability"] = patois_probability
+    if lyrics.quality_warnings:
+        metadata["patois_quality_warnings"] = list(lyrics.quality_warnings)
     suno_prompt = SunoPrompt(
         song_id=concept.song_id,
         title=concept.title,

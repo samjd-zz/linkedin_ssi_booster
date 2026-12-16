@@ -9,7 +9,7 @@ import pytest
 
 from services.rei_toei._config import ReiToeiConfig
 from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
-from services.rei_toei._models import SongConcept, Theme
+from services.rei_toei._models import LyricCompositionError, SongConcept, Theme
 from services.rei_toei._patois import repair_patois_draft, validate_patois_text
 from services.rei_toei._stage_policy import load_stage_policy
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
@@ -173,6 +173,31 @@ def test_ragga_exclusions_reach_suno_http_payload(ragga, monkeypatch: pytest.Mon
     payload = request.call_args.args[3]
     assert payload["negativeTags"] == prompt.metadata["negative_tags"]
     assert payload["prompt"] == prompt.lyrics
+
+
+def test_preview_quality_warning_survives_assembly_and_blocks_submission(
+    ragga, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from services.rei_toei import _suno_submission
+
+    domain, concept = ragga
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+
+    def review(*args: object, quality_warnings: list[str]) -> None:
+        quality_warnings.append("verse_1: Check the original line")
+
+    monkeypatch.setattr("services.rei_toei._patois_quality.review_patois_quality", review)
+    model = MagicMock()
+    model._chat.return_value = json.dumps(_draft())
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model, preview=True)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+    submit = MagicMock()
+    monkeypatch.setattr(_suno_submission, "generate_music_api", submit)
+
+    assert prompt.metadata["patois_quality_warnings"] == lyrics.quality_warnings
+    with pytest.raises(LyricCompositionError, match="unresolved"):
+        asyncio.run(submit_to_suno(prompt, api_key="test-key"))
+    submit.assert_not_called()
 
 
 def test_suno_omits_exclusions_when_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
