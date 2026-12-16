@@ -100,13 +100,15 @@ limit for other draft-level checks.
 
 ### Revoicing retries
 
-Patois revoicing allows three attempts with the same selected positions and
+Patois revoicing allows five attempts with the same selected positions and
 original draft. Each retry re-requests only the line IDs still rejected; accepted
 Patois lines are kept. A reply that echoes the request object, such as
 `{"section": "chorus", "text": "..."}`, is reduced to its `text`; any other
 braces are rejected. Missing IDs, copied English lines, multiline replacements,
 invalid formatting, duplicate lines within a section or detected language leakage
-keep that ID pending. Exhaustion reports failure, not an English-only success.
+keep that ID pending. Retries explicitly request a JSON object with the pending
+IDs as keys and rewritten lines as string values, including when native JSON
+grammar is disabled. Exhaustion reports failure, not an English-only success.
 Model/transport errors propagate rather than becoming canned lyrics.
 
 ### Lyric quality review

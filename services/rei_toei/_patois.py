@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from services.ollama_service import OllamaService
 
 logger = logging.getLogger(__name__)
-MAX_PATOIS_ATTEMPTS = 3
+MAX_PATOIS_ATTEMPTS = 5
 MAX_DRAFT_LINE_REPAIR_ATTEMPTS = 2
 MAX_LYRICS_CHARS = 5000
 _TAG_RE = re.compile(r"\[([^\[\]]+)\]")
@@ -173,7 +173,11 @@ def _rewrite_lines(
         )
         feedback = "\nREVISION REQUIRED: " + "; ".join(
             f"{key}: {error}" for key, error in errors.items()
-        ) + ". Return only the requested line IDs."
+        ) + (
+            ". Return one JSON object with only the requested line IDs as keys and one "
+            "rewritten lyric line as each string value. Do not return an array, a quoted "
+            "string, markdown, or explanatory prose."
+        )
     return errors
 
 

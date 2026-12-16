@@ -344,14 +344,17 @@ def test_rewrite_retry_keeps_english_draft(domain: ReiDomainKnowledge, monkeypat
     good = {f"line_{index}": PATOIS_LINES[index] for index in (5, 8, 10)}
     model = MagicMock()
     model._chat.side_effect = [
-        json.dumps(_draft()), json.dumps(dict(good, line_5="夢が光る")), json.dumps(good),
+        json.dumps(_draft()), json.dumps(dict(good, line_5="夢が光る")),
+        '"unfinished', json.dumps("Draw di people closer"),
+        json.dumps({"line_5": "Bring the people closer"}), json.dumps(good),
     ]
     lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
-    assert model._chat.call_count == 3
-    retry = model._chat.call_args
-    assert "non-Latin scripts" in retry.args[1]
-    assert retry.kwargs["format"]["required"] == ["line_5"]
-    assert "line_8" not in retry.args[1]
+    assert model._chat.call_count == 6
+    for retry in model._chat.call_args_list[2:]:
+        assert retry.kwargs["format"]["required"] == ["line_5"]
+        assert "line_8" not in retry.args[1]
+        assert "JSON object" in retry.args[1]
+    assert "non-Latin scripts" in model._chat.call_args_list[2].args[1]
     assert lyrics.verse_1 == _draft()["verse_1"]
     assert PATOIS_LINES[5] in lyrics.chorus
     assert PATOIS_LINES[8] in lyrics.bridge
@@ -371,10 +374,10 @@ def test_failed_rewrites_do_not_silently_publish_english(
     if not replacement:
         del invalid["line_8"]
     model = MagicMock()
-    model._chat.side_effect = [json.dumps(_draft())] + [json.dumps(invalid)] * 3
-    with pytest.raises(LyricCompositionError, match="Patois rewrite failed after 3 attempts"):
+    model._chat.side_effect = [json.dumps(_draft())] + [json.dumps(invalid)] * 5
+    with pytest.raises(LyricCompositionError, match="Patois rewrite failed after 5 attempts"):
         compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
-    assert model._chat.call_count == 4
+    assert model._chat.call_count == 6
 
 
 def test_trilingual_ignores_patois_setting(monkeypatch: pytest.MonkeyPatch) -> None:
