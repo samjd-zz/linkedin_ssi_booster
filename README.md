@@ -70,6 +70,7 @@ Samは日本語の知識パックを統合し、**ローマ字 → ひらがな 
 <p align="center">
   <a href="#"><img src="https://img.shields.io/badge/version-beta--v0.0.4.3-F97316.svg" alt="Version beta-v0.0.4.3"></a>
   <a href="https://developer.nvidia.com/cuda-toolkit"><img src="https://img.shields.io/badge/CUDA-13.2.0-76B900.svg?logo=nvidia" alt="CUDA 13.2.0"></a>
+  <a href="QUICKSTART.md#windows-wsl-2-nvidia-first-install"><img src="https://img.shields.io/badge/NVIDIA-WSL2%20%2F%20Docker-76B900.svg?logo=nvidia&logoColor=white" alt="NVIDIA GPU with Windows WSL 2 and Docker setup"></a>
   <a href="docs/amd-linux-quickstart.md"><img src="media/amd-radeon-vulkan.svg" alt="AMD Radeon Vulkan support on Linux"></a>
   <a href="docs/docker-deployment.md#auto-detection-recommended-runsh"><img src="https://img.shields.io/badge/Intel-iGPU%20%2F%20WSL2-0071C5.svg?logo=intel&logoColor=white" alt="Intel iGPU and WSL2 support"></a>
   <a href="https://spacy.io/"><img src="https://img.shields.io/badge/spaCy-NLP-09A3D5.svg?logo=spacy&logoColor=white" alt="spaCy"></a>
@@ -403,6 +404,7 @@ The schema covers 17 tables across avatar intelligence, selection learning, trut
 
 ### 🚦 Quick Start & Setup
 
+- [Quickstart](QUICKSTART.md) — first installation, Windows WSL 2 NVIDIA setup, and safe previews
 - [Setup guide](docs/setup.md) — environment, dependencies, persona graph, and calendar setup
 - [AMD Linux quickstart](docs/amd-linux-quickstart.md) — fresh Docker installation, Vulkan verification, and safe first run
 - [Usage guide](docs/usage-schedule-curate-console.md) — scheduling, curation, console mode, channels, and CLI examples
@@ -458,7 +460,7 @@ automatically — no flags needed. `flux-init`/`flux_capacitor` (full profile) a
 For a first installation on native Ubuntu with AMD Radeon, follow the [AMD Linux quickstart](docs/amd-linux-quickstart.md). Vulkan acceleration must be verified on the actual hardware.
 Normal runs reuse local images; rebuild explicitly with `run --build`, `up --build`, or `build app` after source changes. Cached Ollama models skip pulls; see [cache-first/offline commands](docs/features/docker-cache-first.md).
 
-**Already set up?** For first-time configuration and model initialization, use the [AMD Linux quickstart](docs/amd-linux-quickstart.md) or [Docker deployment guide](docs/docker-deployment.md).
+**First install?** Use the [quickstart](QUICKSTART.md), [AMD Linux quickstart](docs/amd-linux-quickstart.md), or [Docker deployment guide](docs/docker-deployment.md) for configuration and model initialization.
 
 ```bash
 # Standard mode — LLM + app + analytics (daily use)

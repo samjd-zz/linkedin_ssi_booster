@@ -12,9 +12,112 @@ Vulkan, configure your private files and database password, build the images,
 initialize the models, and verify GPU offloading. Use the `core` profile on
 AMD-only hosts; `full` requires NVIDIA for FLUX.
 
-For other hardware, see the [Docker deployment guide](docs/docker-deployment.md)
-and [setup guide](docs/setup.md). Docker users do not need a local Python venv.
+For Windows with an NVIDIA GPU, follow the steps below. For other hardware,
+see the [Docker deployment guide](docs/docker-deployment.md) and
+[setup guide](docs/setup.md). Docker users do not need a local Python venv.
 Do not overwrite existing `.env`, persona, or calendar files when updating.
+
+### Windows WSL 2 NVIDIA first install
+
+These steps suit a laptop with 32 GB RAM and a 6 GB NVIDIA GPU, such as an
+RTX 4050. They are a starting point, not a guarantee of full GPU offload or
+speed. The `core` profile supports text generation and Rei previews; the `full`
+profile adds FLUX image generation, for which the project recommends an NVIDIA
+GPU with at least 12 GB VRAM.
+
+1. Install [WSL 2 and Ubuntu](https://learn.microsoft.com/en-us/windows/wsl/install),
+   [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/),
+   Git, and an up-to-date NVIDIA Windows driver with WSL support. Enable the
+   Docker Desktop WSL 2 engine and integration for the Ubuntu distribution;
+   see [Docker's WSL guide](https://docs.docker.com/desktop/features/wsl/).
+   Start Docker Desktop. Run the remaining commands in the **Ubuntu WSL
+   terminal**, not PowerShell. A restart may be needed after installation.
+2. Verify `docker version`, `docker compose version`, `docker info`, and
+   `nvidia-smi` work in that terminal. NVIDIA GPU access also needs Docker
+   Desktop's [GPU prerequisites](https://docs.docker.com/desktop/features/gpu/).
+   Online, cache the CUDA probe image that `run.sh` requires:
+
+   ```bash
+   docker pull nvidia/cuda:12.4.1-base-ubuntu22.04
+   docker run --pull=never --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
+   ```
+
+   Confirm the container lists the NVIDIA GPU. Fix driver or Docker passthrough
+   failures before proceeding; the launcher can otherwise choose CPU or
+   another backend. The probe and `docker info` must both succeed.
+3. Clone the repository into the WSL filesystem, then create private files
+   **without replacing existing ones**:
+
+   ```bash
+   git clone https://github.com/samjd-zz/linkedin_ssi_booster.git
+   cd linkedin_ssi_booster
+   cp -n .env.example .env
+   cp -n data/avatar/persona_graph.example.json data/avatar/persona_graph.json
+   cp -n data/avatar/domain_knowledge.example.json data/avatar/domain_knowledge.json
+   cp -n data/avatar/narrative_memory.example.json data/avatar/narrative_memory.json
+   cp -n content_calendar.example.py content_calendar.py
+   ```
+
+   If the destination already exists, use the existing checkout rather than
+   cloning over it. In `.env`, privately set a unique, strong **alphanumeric**
+   `POSTGRES_PASSWORD`. PostgreSQL starts even with `DATABASE_ENABLED=false`;
+   its port is published on host interfaces, so review firewall exposure.
+   The password is initialized on first database-volume creation; changing
+   `.env` alone does not update an existing database password.
+
+   For this GPU, start with `OLLAMA_MODEL=qwen2.5:7b`,
+   `OLLAMA_MODEL_FALLBACK=qwen2.5:3b`, and `OLLAMA_NUM_CTX=8192`. The smaller
+   fallback may be less capable. The context window must fit both the prompt
+   and generated text. More context uses more memory; increase it if prompts
+   are truncated and resources permit. Model weights plus context and runtime
+   overhead may exceed 6 GB, resulting in partial CPU offload. NVIDIA shared
+   GPU memory borrows system RAM; it is not extra
+   dedicated VRAM and should not be assumed to provide full-GPU performance.
+   Docker overrides `OLLAMA_BASE_URL` for the app. A Buffer key is needed
+   for live Buffer operations, not the previews below.
+
+   Edit the persona graph and calendar with the new user's own facts and
+   topics; review the shipped `domain_knowledge_*.json` packs, which are
+   automatically loaded. For multiple users sharing an installation, use the
+   [multi-client runbook](docs/multi-client-runbook.md) to isolate their data.
+   Never paste secrets or private persona files into logs, issues, or chat.
+4. Build and initialize from the repository root. The first run downloads
+   images, language models, both configured Ollama models, and an Argos model:
+
+   ```bash
+   bash run.sh --profile core config --quiet
+   bash run.sh --profile core build app argos-init
+   bash run.sh --profile core up -d ollama postgres
+   bash run.sh --profile core run --rm ollama-init
+   bash run.sh --profile core exec ollama ollama list
+   bash run.sh --profile core run --rm app python main.py --help
+   ```
+
+   Confirm `run.sh` reports **NVIDIA GPU detected**, the initializer succeeds,
+   and `ollama list` contains both configured models. The app does not wait
+   for `ollama-init`; do not generate until the models are available. Argos
+   initialization is required by the app and runs on its first start.
+   If the model list is wrong or initialization fails, inspect the error and
+   retry; do not assume a cached-model message alone proves availability.
+5. Test without publishing or submitting:
+
+   ```bash
+   bash run.sh --profile core run --rm app python main.py --schedule --week 1 --dry-run
+   bash run.sh --profile core run --rm app python main.py --rei-generate --rei-preview --rei-theme "a new beginning"
+   ```
+
+   Rei preview does not save or submit the song. While a model is loaded,
+   inspect GPU offload with `bash run.sh --profile core exec ollama ollama ps`
+   and `nvidia-smi`; run these during generation or shortly afterward, before
+   the model unloads. A CPU/GPU split is possible. If NVIDIA detection fails,
+   check the probe above and that `docker info` exposes an NVIDIA runtime;
+   `/dev/dxg` detection alone does not prove NVIDIA CUDA was selected.
+
+**For the installation agent:** preserve existing configurations and data,
+ask before changing system settings or installing prerequisites, and never
+request passwords in chat. Do not schedule posts, call live Buffer operations,
+submit songs, or delete Docker volumes as part of setup. Report which checks
+actually passed on the new machine and any remaining blockers.
 
 ## 2. Generate & Schedule Posts
 
