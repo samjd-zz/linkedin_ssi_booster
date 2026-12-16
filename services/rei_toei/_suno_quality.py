@@ -113,6 +113,11 @@ def normalize_profile_cues(text: str, field: str, policy: StagePolicy) -> str:
         return f"[{canonical}]" if canonical else match[0]
 
     text = re.sub(r"\[(?P<cue>[^\[\]]+)\]", replace, text)
+    if aliases or known:
+        text = "\n".join(
+            f"[{cue}]" if (cue := aliases.get(line.strip().casefold()) or known.get(line.strip().casefold())) else line
+            for line in text.split("\n")
+        )
     if field != "drop" or rule.content != "instrumental":
         return text
 

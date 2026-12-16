@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from collections import Counter
@@ -23,7 +24,6 @@ _WORD_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)?")
 _MAX_REVIEW_ATTEMPTS = 2
 _MAX_LINE_REPAIR_ATTEMPTS = 3
 _MAX_REPAIR_ROUNDS = 2
-_ISSUE_TYPES = {"garbled", "isolated_name"}
 
 
 def _spelling_issue(text: str, concept: SongConcept) -> str | None:
@@ -37,80 +37,69 @@ class PatoisQualityReviewError(LyricCompositionError):
 def _review(
     ollama: OllamaService, concept: SongConcept, lines: dict[str, dict[str, str]],
 ) -> dict[str, str]:
-    properties = {key: {"type": "string"} for key in lines}
-    schema = {"type": "object", "properties": properties, "additionalProperties": False}
-    system = (
-        "You are a careful proofreader for English and Jamaican Patois lyrics. Identify clear "
-        "spelling errors and isolated proper names used as stray labels. Preserve Patois dialect, "
-        "names and poetic phrasing. Vocabulary warnings are only hints: never flag a word just "
-        "because it is unknown. Return only JSON mapping each defective line ID to garbled or "
-        "isolated_name. For a garbled Patois line return the exact misspelled word instead of "
-        "garbled, so all other dialect words can be preserved. English words like data, bass, "
-        "and sound are valid in mixed lyrics; do not flag them merely for being English. "
-        "Return {} if none."
-    )
     from services.spacy_nlp import _load_model
 
     nlp = _load_model("en_core_web_md")
     vocab = getattr(nlp, "vocab", None)
     if vocab is None or not len(vocab.vectors):
-        logger.warning("Patois quality review: English vocabulary unavailable; reviewing without spelling hints.")
-    descriptions = []
-    warnings: dict[str, list[str]] = {}
+        raise PatoisQualityReviewError("Patois quality review requires the local en_core_web_md vocabulary. No song was generated.")
+    theme_words = {word.casefold() for word in _WORD_RE.findall(concept.theme)}
+    checked: dict[str, str] = {}
+    candidates: dict[str, dict[str, str]] = {}
+    locations: dict[str, tuple[str, str]] = {}
     for key, line in lines.items():
-        words = _WORD_RE.findall(line["text"])
-        unknown = [
-            word for word in words if len(word) >= 4 and vocab is not None
-            and len(vocab.vectors) and not _NAME_RE.fullmatch(word)
-            and not vocab.has_vector(word.lower())
-        ]
-        warnings[key] = unknown
-        hint = f" [vocabulary warning: {', '.join(unknown)}]" if unknown else ""
-        descriptions.append(f"{key} ({line['register']}): {line['text']}{hint}")
-    prompt = (
-        f"Theme: {concept.theme}\nNarrative: {concept.narrative_arc}\n"
-        "Review each numbered line:\n" + "\n".join(descriptions) + "\n\nJSON issues:"
+        text = line["text"]
+        if _NAME_RE.fullmatch(text.strip()):
+            checked[key] = "isolated_name"
+            continue
+        protected = theme_words | {
+            word.casefold() for name in _NAME_RE.findall(text) for word in _WORD_RE.findall(name)
+        }
+        for word in dict.fromkeys(_WORD_RE.findall(text)):
+            folded = word.casefold().replace("’", "'")
+            stem = folded.removesuffix("'s")
+            if len(word) < 4 or stem in protected or vocab.has_vector(folded) or vocab.has_vector(stem):
+                continue
+            candidate_id = f"c{len(candidates) + 1}"
+            candidates[candidate_id] = {"word": word, "line": f"{key} ({line['register']}): {text}"}
+            locations[candidate_id] = (key, word)
+    if not candidates:
+        return checked
+
+    schema = {
+        "type": "object",
+        "properties": {"typos": {"type": "array", "items": {"type": "string", "enum": list(candidates)}}},
+        "required": ["typos"], "additionalProperties": False,
+    }
+    system = (
+        "Proofread only the supplied candidate words for clear spelling errors in these English/Jamaican "
+        "Patois lyrics. The candidates are machine hints, not confirmed errors. Do not flag intentional "
+        "dialect (e.g. soundbwoy, riddim, yaad, inna), sound effects or proper names. Judge each candidate "
+        'in its line. Return a JSON object with one key "typos" whose value is an array of the candidate '
+        'IDs for clear errors only, e.g. {"typos":["c2"]}. Use {"typos":[]} if none. Do not return words, '
+        "corrections or explanations."
     )
+    prompt = json.dumps(candidates, ensure_ascii=False)
     feedback = ""
     for attempt in range(1, _MAX_REVIEW_ATTEMPTS + 1):
-        response = rei_chat(ollama, system, prompt + feedback, stage="Patois quality review", max_tokens=4096, format=schema)
+        response = rei_chat(
+            ollama, system, prompt + feedback, stage="Patois quality review",
+            max_tokens=32 + 8 * len(candidates), format=schema,
+        )
         try:
             result = _parse_llm_json_payload(response)
-            issues = result.get("issues") if set(result) == {"issues"} else result
-            if not isinstance(issues, dict):
-                raise ValueError("Return a JSON object mapping line IDs to issues")
-            checked: dict[str, str] = {}
-            for key, value in issues.items():
-                key = f"line_{key}" if key.isdigit() else key
-                if key not in lines or not isinstance(value, str):
-                    raise ValueError("Use only the provided line IDs and issue types")
-                if value not in _ISSUE_TYPES:
-                    reported = value.strip()
-                    if not reported or reported.casefold() not in lines[key]["text"].casefold():
-                        raise ValueError("Use the issue types garbled or isolated_name")
-                    if lines[key]["register"] == "Patois" and not _WORD_RE.fullmatch(reported):
-                        raise ValueError("Identify one exact problematic word in each Patois line")
-                    if _WORD_RE.fullmatch(reported) and reported.casefold() not in {
-                        word.casefold() for word in _WORD_RE.findall(lines[key]["text"])
-                    }:
-                        raise ValueError("Identify a complete word from the original line")
-                    suspect = (
-                        reported if _WORD_RE.fullmatch(reported)
-                        else next((word for word in warnings[key] if word.casefold() in reported.casefold()), "")
-                    )
-                    value = f"garbled: {suspect}" if suspect else "garbled"
-                if value == "garbled" and lines[key]["register"] == "Patois":
-                    raise ValueError("Identify one exact problematic word in each Patois line")
-                if value == "isolated_name" and not _NAME_RE.fullmatch(lines[key]["text"].strip()):
-                    raise ValueError("isolated_name applies only to a standalone proper name")
-                checked[key] = value
+            ids = result.get("typos") if result else []
+            if (result and set(result) != {"typos"}) or not isinstance(ids, list):
+                raise ValueError('Return {"typos": [...]} with candidate IDs only')
+            if any(not isinstance(item, str) or item not in locations for item in ids):
+                raise ValueError("Use only candidate IDs supplied in the request")
         except ValueError as exc:
             logger.warning("Patois quality review %d/%d returned an invalid response: %s", attempt, _MAX_REVIEW_ATTEMPTS, exc)
             feedback = f"\nREVISION REQUIRED: {exc}. Return only the specified JSON object."
             continue
-        for key, line in lines.items():
-            if line["section"] == "intro" and _NAME_RE.fullmatch(line["text"].strip()):
-                checked[key] = "isolated_name"
+        for candidate_id in ids:
+            key, word = locations[candidate_id]
+            checked.setdefault(key, f"garbled: {word}")
         return checked
     raise PatoisQualityReviewError("Patois quality review failed: invalid review response. No song was generated.")
 

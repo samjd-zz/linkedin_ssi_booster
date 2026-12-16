@@ -32,9 +32,17 @@ starts at **165 BPM**, with a **160-168 BPM** range. In Patois mode,
 lyric-density fitting respects the selected profile's ceiling.
 
 The separate ragga profile uses oldskool Amen breaks, dub bass, sirens and
-sound-system toasting. Its Intro and Drop can contain sung lyrics. For direct
-Suno API submission, it sends `modern EDM, clean pop vocals, neurofunk, liquid
-dnb, future bass` as `negativeTags`; the same string is saved as
+sound-system toasting. Its Intro and Drop can contain sung lyrics. The optional
+Intro can start with just a vocal pickup or a theme-appropriate sound cue; Dub
+Siren and Vinyl Crackle are available but not automatically inserted. A
+standalone `Chopped Amen Break Fill` is formatted as `[Chopped Amen Break Fill]`,
+not sung. Optional `[Reverb-heavy Jamaican MC Toasting]` and `[Gunshot Rimshot]`
+cues are available. Ragga ad-libs include `(Pull it up, selector... rewind!)`.
+Patois guidance favors natural, meaningful phrasing and warns against malformed
+hybrids such as `fii thrilling` or `gwan na tight`; it steers rather than
+guarantees idiomatic output. For direct Suno API submission, it sends
+`modern EDM, clean pop vocals,
+neurofunk, liquid dnb, future bass` as `negativeTags`; the same string is saved as
 `metadata.negative_tags` for manual entry into Suno's Exclude Styles box.
 These are model directions, not guarantees about the rendered sound.
 
@@ -63,10 +71,12 @@ they are not silently clamped or replaced. Unselected modes ignore this setting.
    a targeted line repair. Chants retain their cue; other tags and ad-libs are
    not rewritten. If repair is exhausted, both preview and normal generation
    fail. A missing vocabulary limits doubled-letter checks and is logged.
-6. Review eligible plain English and Patois lines with the local LLM for obvious
-   garbling or stray standalone names. Repair flagged lines individually and
-   review again; bracketed chants, cues and parenthesized ad-libs are not sent
-   to this quality review, except restored chants, whose sung words are reviewed.
+6. Use the local English vocabulary to nominate suspected spelling errors on
+   eligible English and Patois lines. Send only those candidates and their line
+   context to the local LLM for confirmation by ID. Detect recognizable
+   standalone name labels locally. Repair flagged lines individually and check
+   them again. Cues and ad-libs are excluded; restored chants are checked
+   without their cue.
 
 For 12 sung lines, `0.25` requests three Patois replacements. `0.0` leaves the
 draft English without a revoicing call, but still runs quality review; `1.0`
@@ -125,11 +135,14 @@ Model/transport errors propagate rather than becoming canned lyrics.
 
 ### Lyric quality review
 
-The review adds at least one local model call, and targeted repairs and
-rechecks can add more latency. It requests corrections only for flagged lines.
-For selected Patois lines, the reviewer must identify a specific suspect word;
-other words are retained. The repair also attempts to preserve proper names,
-and does not edit tagged lines or ad-libs. In both normal generation and
+The spelling review requires the local `en_core_web_md` vocabulary. When there
+are no spelling candidates, the reviewer makes no Ollama call. Known vocabulary,
+theme words and recognizable compound proper names are not nominated. An
+out-of-vocabulary word is not an error by itself: the reviewer confirms candidate
+IDs, not arbitrary words from the song. It accepts `{"typos":[]}` or `{}` as a
+review with no findings, and retries replies with unknown IDs or an invalid
+shape. Targeted repairs and rechecks can add latency; they try to preserve
+other Patois words and proper names. In both normal generation and
 `--rei-preview`, invalid or unresolved reviews and exhausted repairs fail
 explicitly without returning a song. Preview output is never saved or submitted.
 Repairs that violate chorus or length limits fail in both modes. Existing prompt
@@ -138,7 +151,8 @@ metadata carrying unresolved quality warnings remains blocked from submission.
 The model's judgment and name recognition are heuristic: valid Patois may be
 misidentified, some names may be missed, and a plausible correction can change
 the intended meaning. The spelling check is also limited and may miss errors or
-flag intentional spellings; it is not a Patois dictionary or grammar checker.
+flag intentional spellings, and the model review cannot flag words that were
+not nominated. It is not a Patois dictionary or grammar checker.
 Known theme wording is protected, but name recognition is not guaranteed. Review
 lyrics before submission; a restored English line is not automatically certified
 as meaningful or correct.

@@ -9,7 +9,7 @@ import pytest
 
 from services.rei_toei._config import ReiToeiConfig
 from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_persona
-from services.rei_toei._models import LyricCompositionError, SongConcept, Theme
+from services.rei_toei._models import Lyrics, LyricCompositionError, SongConcept, Theme
 from services.rei_toei._patois import repair_patois_draft, validate_patois_text
 from services.rei_toei._patois_quality import review_patois_quality
 from services.rei_toei._stage_policy import load_stage_policy
@@ -56,11 +56,18 @@ def test_ragga_patois_draft_revoice_and_format_preserve_adlibs(
 
     monkeypatch.setattr("services.rei_toei._patois.random.sample", select_lines)
     model = MagicMock()
+    draft = _draft()
+    draft["intro"] = "[Tape Echo]\n[Reverb-heavy Jamaican MC Toasting]\n" + draft["intro"].split("\n", 2)[2]
+    draft["drop"] += "\n[Gunshot Rimshot]"
 
     def respond(system: str, user: str, **kwargs: object) -> str:
         if "Rewrite these lines:" not in user:
             assert "sound-system ad-libs may appear in parentheses" in system
-            return json.dumps(_draft())
+            assert "let the theme set the opening" in system
+            assert "avoid malformed phrases such as 'fii thrilling'" in system.lower()
+            assert "[reverb-heavy jamaican mc toasting]" in system.lower()
+            assert "[gunshot rimshot]" in system.lower()
+            return json.dumps(draft)
         schema = kwargs["format"]
         assert isinstance(schema, dict)
         assert schema["required"] == ["line_0", "line_1", "line_9"]
@@ -76,7 +83,12 @@ def test_ragga_patois_draft_revoice_and_format_preserve_adlibs(
     assert "(Brrrrap!)" in prompt.lyrics
     assert "(Pull up! Pull up!)" in prompt.lyrics
     assert "[Intro]" in prompt.lyrics and "[Drop]" in prompt.lyrics
-    assert "Wi carry di sound through di yard 0" in prompt.lyrics.split("[Verse 1]")[0]
+    intro = prompt.lyrics.split("[Verse 1]", 1)[0]
+    assert "[Tape Echo]" in intro
+    assert "[Reverb-heavy Jamaican MC Toasting]" in intro
+    assert "[Gunshot Rimshot]" in prompt.lyrics
+    assert "[Dub Siren]" not in intro and "[Vinyl Crackle]" not in intro
+    assert "Wi carry di sound through di yard 0" in intro
     assert "Wi carry di sound through di yard 2" in prompt.lyrics.split("[Drop]")[1]
     assert "ragga jungle" in prompt.suno_prompt.lower()
     assert "chopped amen break" in prompt.suno_prompt.lower()
@@ -103,11 +115,41 @@ def test_ragga_concept_uses_165_and_stays_within_168(ragga, monkeypatch: pytest.
     assert prompt.metadata["bpm"] == 168
 
 
+def test_amen_breaks_cue_alias_passes_validation_and_is_canonicalized(ragga) -> None:
+    domain, concept = ragga
+    draft = _draft()
+    draft["drop"] = "[Amen Breaks]\nThe speakers shake the crowded yard"
+
+    prompt = assemble_suno_prompt(concept, Lyrics(evidence_ids=[], **draft), domain)
+
+    assert "[Amen Break Fill]" in prompt.lyrics
+    assert "[Amen Breaks]" not in prompt.lyrics
+
+
+def test_bare_amen_break_fill_is_an_outro_cue_not_a_sung_line(
+    ragga, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    domain, concept = ragga
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    draft = _draft()
+    sung_line = "We dance as the chopped Amen break fill rolls on"
+    draft["outro"] = f"Chopped Amen Break Fill\n{sung_line}"
+    model = MagicMock()
+    model._chat.return_value = json.dumps(draft)
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+    assert lyrics.outro == f"[Chopped Amen Break Fill]\n{sung_line}"
+
+    for source in (lyrics, Lyrics(evidence_ids=[], **draft)):
+        prompt = assemble_suno_prompt(concept, source, domain)
+        assert f"[Outro]\n[Chopped Amen Break Fill]\n{sung_line}" in prompt.lyrics
+
+
 def test_ragga_intro_can_contain_only_short_adlibs(ragga, monkeypatch: pytest.MonkeyPatch) -> None:
     domain, concept = ragga
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
     draft = _draft()
-    draft["intro"] = "[Dub Siren]\n[Vinyl Crackle]\n(Booyaka!)\n(Pull up! Pull up!)"
+    draft["intro"] = "(Booyaka!)\n(Pull up! Pull up!)"
     model = MagicMock()
     model._chat.return_value = json.dumps(draft)
 
@@ -115,11 +157,12 @@ def test_ragga_intro_can_contain_only_short_adlibs(ragga, monkeypatch: pytest.Mo
     prompt = assemble_suno_prompt(concept, lyrics, domain)
 
     intro = prompt.lyrics.split("[Verse 1]", 1)[0]
-    assert "(Booyaka!)" in intro and "(Pull up! Pull up!)" in intro
+    assert intro.strip() == "[Intro]\n(Booyaka!)\n(Pull up! Pull up!)"
 
 
 @pytest.mark.parametrize("line", [
     "(Booyaka!)", "(Pull up, pull up, rewind!)", "(Brrrrap!)",
+    "(Pull it up, selector... rewind!)",
 ])
 def test_short_sound_system_adlibs_are_allowed_only_in_ragga(ragga, line: str) -> None:
     domain, _ = ragga
@@ -189,14 +232,15 @@ def test_patois_quality_gate_is_identical_in_preview_and_normal_generation(
         monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0.25")
         monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [0, 1, 9])
         responses = [
-            '{"line_0": "Di yard wake to di sound", "line_1": "Wi carry di speakers", '
+            '{"line_0": "Di yard wake to di garbl", "line_1": "Wi carry di speakers", '
             '"line_9": "Di speakers shake di yard"}',
-            '{"line_0": "garbled"}', '{"line_0": "garbled"}',
+            '{"typos":["garbled"]}', '{"typos":["garbled"]}',
         ]
         message = "quality review"
     elif failure == "quality_repair":
         monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
-        responses = ['{"line_1": "yard"}'] + ['{"line_1": "We carry speakers through the yard"}'] * 3
+        draft["verse_1"] = "We carry speakers through the garbl\nThe rain is falling on the roof"
+        responses = ['{"typos":["c1"]}'] + ['{"line_1": "We carry speakers through the garbl"}'] * 3
         message = "quality repair"
     else:
         monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
@@ -217,11 +261,14 @@ def test_patois_quality_gate_accepts_a_successful_review(
     monkeypatch.setattr("services.rei_toei._patois_quality.review_patois_quality", review_patois_quality)
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
     model = MagicMock()
-    model._chat.side_effect = [json.dumps(_draft()), "{}"]
+    draft = _draft()
+    draft["verse_1"] = "We carry speakers through the yard\nDi soundbwoy watches the rain"
+    model._chat.side_effect = [json.dumps(draft), '{"typos":[]}']
 
     lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model, preview=preview_mode)
 
     assert "We carry speakers through the yard" in lyrics.verse_1
+    assert "Di soundbwoy watches the rain" in lyrics.verse_1
     assert not lyrics.quality_warnings
 
 

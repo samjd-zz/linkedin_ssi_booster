@@ -705,18 +705,19 @@
           "style": {
             "genre_tags": ["ragga jungle"], "template": "jungle_ragga_template",
             "bpm": {"min": 160, "max": 168, "default": 165},
-            "arrangement": "1994 oldskool UK ragga jungle with chopped Amen breaks, timestretched breakbeats, lo-fi Akai sampler grit, heavy 808 sub-bass, reggae dub bassline, dub sirens and tape delay echo. Feature Jamaican ragga MC toasting and sound-system chants, with occasional pitched-up soulful vocal chops. Allow short sound-system ad-libs in parentheses on their own lines; use original English or Patois sung lines in the Intro and Drop. Keep instrumental directions bracketed and avoid modern polished DnB",
+            "arrangement": "1994 oldskool UK ragga jungle with chopped Amen breaks, timestretched breakbeats, lo-fi Akai sampler grit, heavy 808 sub-bass and reggae dub bassline. Feature Jamaican ragga MC toasting and sound-system chants. If writing an Intro, let the theme set the opening: start with an unaccompanied MC pickup or choose one optional sound cue, like Tape Echo for a distant scene, Reggae Dub Chords for a warm entrance, or Amen Break Fill for a sudden start. Dub Siren and Vinyl Crackle are alternatives, not a default pair. Allow short sound-system ad-libs in parentheses on their own lines; use original English or Patois sung lines in the Intro and Drop. Keep instrumental directions bracketed and avoid modern polished DnB",
             "energy": "raw oldskool sound-system energy",
             "dense_delivery": "rhythmic ragga MC toasting", "sparse_delivery": "spacious sound-system chants",
             "density": {"base_bpm": 165, "max_bpm": 168},
             "quality": {"min_chorus_lines": 2, "min_bridge_lines": 2, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": false, "remove_bridge_echoes": true},
+            "cue_aliases": {"Amen Breaks": "Amen Break Fill"},
             "exclude_styles": "modern EDM, clean pop vocals, neurofunk, liquid dnb, future bass"
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Dub Siren", "Vinyl Crackle", "Tape Echo", "808 Sub Bass", "Amen Break Fill", "Timestretched Snare Roll", "Reggae Dub Chords", "Pitched-Up Vocal Chop", "Airhorn", "Rewind"],
+          "optional_cues": ["Dub Siren", "Vinyl Crackle", "Tape Echo", "808 Sub Bass", "Amen Break Fill", "Chopped Amen Break Fill", "Timestretched Snare Roll", "Reggae Dub Chords", "Pitched-Up Vocal Chop", "Reverb-heavy Jamaican MC Toasting", "Gunshot Rimshot", "Airhorn", "Rewind"],
           "sections": {
-            "intro": {"label": "Intro", "required": false, "content": "sung", "cues": ["Dub Siren", "Vinyl Crackle"]},
+            "intro": {"label": "Intro", "required": false, "content": "sung", "cues": []},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
             "pre_chorus": {"label": "Pre-Chorus", "required": false, "content": "sung", "cues": []},
             "chorus": {"label": "Chorus", "required": true, "content": "sung", "cues": []},
@@ -969,7 +970,7 @@
   "patois_lyric_production": {
     "scope": "Rei Toei music only; REI_LYRIC_LANGUAGE=bilingual and REI_BILINGUAL_LANGUAGE=patois require the jungle_dnb or jungle_ragga stage-cue profile.",
     "probability": "REI_PATOIS_LYRIC_PROBABILITY defaults to 0.25 and selects a rounded share of sung lines, including MC chants, for Patois revoicing. Unselected lines remain English. In jungle_ragga, approved parenthetical sound-system ad-libs are preserved and excluded from the line count. 0.0 leaves ordinary lyrics in English; 1.0 revoices every eligible line.",
-    "guidance": "Compose grounded, rhythmic verse and bridge thoughts with punchy high-energy hooks and MC chants. Leave breathing space around chopped breakbeats, dub/sound-system energy and breakdowns. Use respectful natural phrasing, not caricature. Keep section tags and stage directions separate from sung lines; follow the selected profile's rules for ad-libs.",
+    "guidance": "Compose grounded, rhythmic verse and bridge thoughts with punchy high-energy hooks and MC chants. Leave breathing space around chopped breakbeats, dub/sound-system energy and breakdowns. Use respectful, natural Jamaican Patois grammar and meaningful code-switching, not caricature or phonetic misspellings. Avoid malformed phrases such as 'fii thrilling' and 'gwan na tight', or unnatural collocations such as 'sound system chat'. Prefer clear, singable wording; examples when they fit the meaning include 'pure thrill', 'locking in tight, blazing bright' and 'we run di whole patch'. Keep section tags and stage directions separate from sung lines; follow the selected profile's rules for ad-libs.",
     "language_policy": "Only Jamaican Patois and English in this mode; no Kanji, Hiragana, Katakana, Romaji, Spanish, pronunciation guides or bilingual echo translations. This is a music capability, not lessons, vocabulary drills or grammar teaching.",
     "tempo": "jungle_dnb: 160-176 BPM, default 170; jungle_ragga: 160-168 BPM, default 165. Retain the selected range after lyric-density fitting.",
     "compatibility": "Does not change English/Japanese/Spanish trilingual rules or shamanic_psytrance and cyberpop profiles. Preserve Suno V6_MINI limits and offline track saving."

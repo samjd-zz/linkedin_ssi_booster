@@ -112,11 +112,14 @@ def test_direct_assembly_preserves_repaired_stage_cues(domain: ReiDomainKnowledg
 
 
 @pytest.mark.parametrize(
-    ("field", "header", "cue"),
-    [("intro", "Intro", "Dub Siren"), ("drop", "Drop", "Chopped Amen Break")],
+    ("field", "expected_start"),
+    [
+        ("intro", "[Intro]\n[Repeat x2]\nThe rhythm brings us together"),
+        ("drop", "[Drop]\n[Repeat x2]\n[Chopped Amen Break]\n[808 Sub Bass]"),
+    ],
 )
-def test_whole_section_repeat_precedes_required_sung_cues(
-    domain: ReiDomainKnowledge, field: str, header: str, cue: str,
+def test_whole_section_repeat_precedes_sung_lines_and_required_cues(
+    domain: ReiDomainKnowledge, field: str, expected_start: str,
 ) -> None:
     domain.lyrical_structure["stage_cues"]["active_profile"] = "jungle_ragga"
     draft = _draft()
@@ -125,7 +128,7 @@ def test_whole_section_repeat_precedes_required_sung_cues(
 
     prompt = assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **draft), domain)
 
-    assert f"[{header}]\n[Repeat x2]\n[{cue}]" in prompt.lyrics
+    assert expected_start in prompt.lyrics
 
 
 @pytest.mark.parametrize("probability,count", [("0", 0), (None, 3), ("1", 12)])

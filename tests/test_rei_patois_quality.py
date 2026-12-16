@@ -30,7 +30,7 @@ def test_review_repairs_only_flagged_lines_after_patois_revoicing(context, monke
     domain, policy, concept = context
     payload = {
         "verse_1": (
-            "NetEmerge\nBright fahities, hanz entwined\nSpring AI stong an' clair\n"
+            "NetEmerge\nBright fahities, hanz entwined\nSpring AI strnog an' clair\n"
             "[Chant] Shua wa yo\n(Pull up!)\nWe rise together"
         ),
     }
@@ -38,17 +38,12 @@ def test_review_repairs_only_flagged_lines_after_patois_revoicing(context, monke
     model = MagicMock()
     model._chat.side_effect = [
         '{"line_4": "Wi rise up together"}',
-        json.dumps({"issues": {
-            "line_0": "isolated_name",
-            "line_1": "garbled",
-            "line_2": "garbled",
-        }}),
+        '{"typos":["c1","c2"]}',
         json.dumps({
             "line_0": "NetEmerge carries the signal",
             "line_1": "Bright lights, our hands entwined",
             "line_2": "Spring AI shines strong and clear",
         }),
-        '{"issues": {}}',
     ]
 
     apply_patois_lines(payload, 0.2, model, concept, domain, policy)
@@ -58,20 +53,19 @@ def test_review_repairs_only_flagged_lines_after_patois_revoicing(context, monke
         "Spring AI shines strong and clear\n[Chant] Shua wa yo\n(Pull up!)\nWi rise up together"
     )
     review_prompt = model._chat.call_args_list[1].args[1]
-    assert "Wi rise up together" in review_prompt
+    assert "Wi rise up together" not in review_prompt
     assert "Shua wa yo" not in review_prompt
     assert "(Pull up!)" not in review_prompt
 
 
 def test_quality_repair_retries_when_a_proper_name_is_removed(context) -> None:
     domain, policy, concept = context
-    payload = {"verse_1": "Spring AI stong an' clair\nNetEmerge\nWi deh yah"}
+    payload = {"verse_1": "Spring AI strnog an' clair\nNetEmerge\nWi deh yah"}
     model = MagicMock()
     model._chat.side_effect = [
-        '{"issues": {"line_0": "garbled", "line_1": "isolated_name"}}',
+        '{"typos":["c1"]}',
         '{"line_0": "The system shines clear", "line_1": "The network rises"}',
         '{"line_0": "Spring AI shines strong and clear", "line_1": "NetEmerge lights the way"}',
-        '{"issues": {}}',
     ]
 
     apply_patois_lines(payload, 0.0, model, concept, domain, policy)
@@ -82,27 +76,55 @@ def test_quality_repair_retries_when_a_proper_name_is_removed(context) -> None:
 
 def test_unverifiable_quality_review_fails_explicitly(context) -> None:
     domain, policy, concept = context
-    payload = {"verse_1": "Wi deh yah"}
+    payload = {"verse_1": "Wi hear di garbl"}
     model = MagicMock()
-    model._chat.return_value = '{"issues": {"line_999": "unrecognized line"}}'
+    model._chat.return_value = '{"typos":["c999"]}'
 
     with pytest.raises(LyricCompositionError, match="quality review"):
         apply_patois_lines(payload, 0.0, model, concept, domain, policy)
 
-    assert payload == {"verse_1": "Wi deh yah"}
+    assert payload == {"verse_1": "Wi hear di garbl"}
+    assert model._chat.call_count == 2
 
 
 def test_clean_patois_song_is_not_rewritten(context) -> None:
     domain, policy, concept = context
-    payload = {"verse_1": "Wi deh yah\n[Chant] Shua wa yo\n(Pull up!)\nSpring AI brings the light"}
+    payload = {"verse_1": "Wi deh yah pon di concrete\n[Chant] Shua wa yo\n(Pull up!)\nSpring AI brings the light"}
     original = copy.deepcopy(payload)
     model = MagicMock()
-    model._chat.return_value = '{"issues": {}}'
 
     apply_patois_lines(payload, 0.0, model, concept, domain, policy)
 
     assert payload == original
-    assert model._chat.call_count == 1
+    model._chat.assert_not_called()
+
+
+def test_review_cannot_nominate_concrete_or_a_protected_name(context) -> None:
+    domain, policy, concept = context
+    concept.theme = "Chilliwack sound system"
+    payload = {"verse_1": "Di soundbwoy rocks Chilliwack's concrete"}
+    model = MagicMock()
+    model._chat.side_effect = ['{"typos":["concrete"]}', '{"typos":[]}']
+
+    apply_patois_lines(payload, 0.0, model, concept, domain, policy)
+
+    candidates = json.loads(model._chat.call_args_list[0].args[1])
+    assert [candidate["word"] for candidate in candidates.values()] == ["soundbwoy"]
+    assert model._chat.call_count == 2
+    assert payload["verse_1"] == "Di soundbwoy rocks Chilliwack's concrete"
+
+
+def test_missing_review_vocabulary_does_not_pass_quality_gate(context, monkeypatch) -> None:
+    domain, policy, concept = context
+    monkeypatch.setattr("services.spacy_nlp._load_model", lambda _: None)
+    model = MagicMock()
+    payload = {"verse_1": "Wi hear di garbl"}
+
+    with pytest.raises(LyricCompositionError, match="requires the local en_core_web_md vocabulary"):
+        apply_patois_lines(payload, 0.0, model, concept, domain, policy)
+
+    model._chat.assert_not_called()
+    assert payload["verse_1"] == "Wi hear di garbl"
 
 
 def test_repair_retries_if_reported_bad_word_remains(context) -> None:
@@ -110,10 +132,9 @@ def test_repair_retries_if_reported_bad_word_remains(context) -> None:
     payload = {"verse_1": "Bright fahities, hanz entwined"}
     model = MagicMock()
     model._chat.side_effect = [
-        '{"0": "Bright fahities"}',
+        '{"typos":["c1"]}',
         '{"line_0": "Bright fahities, hands entwined"}',
         '{"line_0": "Bright lights, our hands entwined"}',
-        '{}',
     ]
 
     apply_patois_lines(payload, 0.0, model, concept, domain, policy)
@@ -126,12 +147,11 @@ def test_review_does_not_treat_patois_as_an_isolated_name(context) -> None:
     domain, policy, concept = context
     payload = {"verse_1": "Wi deh yah"}
     model = MagicMock()
-    model._chat.side_effect = ['{"line_0": "isolated_name"}', '{}']
 
     apply_patois_lines(payload, 0.0, model, concept, domain, policy)
 
     assert payload["verse_1"] == "Wi deh yah"
-    assert model._chat.call_count == 2
+    model._chat.assert_not_called()
 
 
 def test_patois_repair_preserves_other_dialect_words(context, monkeypatch) -> None:
@@ -141,10 +161,9 @@ def test_patois_repair_preserves_other_dialect_words(context, monkeypatch) -> No
     model = MagicMock()
     model._chat.side_effect = [
         '{"line_0": "Wi deh yah garbl"}',
-        '{"line_0": "garbl"}',
+        '{"typos":["c1"]}',
         '{"line_0": "We are here dancing"}',
         '{"line_0": "Wi deh yah dancing"}',
-        '{}',
     ]
 
     apply_patois_lines(payload, 1.0, model, concept, domain, policy)
@@ -159,10 +178,9 @@ def test_quality_repair_preserves_single_word_proper_names(context, monkeypatch)
     monkeypatch.setattr("services.rei_toei._patois_quality._proper_names", lambda text: {"London"})
     model = MagicMock()
     model._chat.side_effect = [
-        '{"line_0": "briken"}',
+        '{"typos":["c1"]}',
         '{"line_0": "City nights are bright"}',
         '{"line_0": "London nights are bright"}',
-        '{}',
     ]
 
     apply_patois_lines(payload, 0.0, model, concept, domain, policy)
@@ -177,9 +195,8 @@ def test_quality_repair_rejects_overlong_song_atomically(context) -> None:
     original = copy.deepcopy(payload)
     model = MagicMock()
     model._chat.side_effect = [
-        '{"line_0": "fahities"}',
+        '{"typos":["c1"]}',
         '{"line_0": "Bright lights are shining around the world"}',
-        '{}',
     ]
 
     with pytest.raises(LyricCompositionError, match="5000-character"):
@@ -190,13 +207,12 @@ def test_quality_repair_rejects_overlong_song_atomically(context) -> None:
 
 def test_quality_repair_rejects_duplicate_chorus_atomically(context) -> None:
     domain, policy, concept = context
-    payload = {"chorus": "Shine together tonight\nShine togther tonight"}
+    payload = {"chorus": "Shine together tonight\nShine togehtre tonight"}
     original = copy.deepcopy(payload)
     model = MagicMock()
     model._chat.side_effect = [
-        '{"line_1": "togther"}',
+        '{"typos":["c1"]}',
         '{"line_1": "Shine together tonight"}',
-        '{}',
     ]
 
     with pytest.raises(LyricCompositionError, match="distinct chorus"):
@@ -211,9 +227,9 @@ def test_unresolved_quality_repairs_fail_without_mutating_payload(context) -> No
     original = copy.deepcopy(payload)
     model = MagicMock()
     model._chat.side_effect = [
-        '{"line_0": "fahities"}', '{"line_0": "Bright lights"}',
-        '{"line_0": "lights"}', '{"line_0": "Bright skies"}',
-        '{"line_0": "skies"}',
+        '{"typos":["c1"]}', '{"line_0": "Bright briken"}',
+        '{"typos":["c1"]}', '{"line_0": "Bright garbl"}',
+        '{"typos":["c1"]}',
     ]
 
     with pytest.raises(LyricCompositionError, match="unresolved"):
@@ -224,62 +240,61 @@ def test_unresolved_quality_repairs_fail_without_mutating_payload(context) -> No
 
 def test_preview_keeps_unrepairable_original_and_warns(context, caplog) -> None:
     domain, policy, concept = context
-    payload = {"verse_1": "Signals carry data tonight\nBright fahities in the night\n[Chant] Pull up"}
+    payload = {"verse_1": "Signals carry garbl tonight\nBright fahities in the night\n[Chant] Pull up"}
     original = copy.deepcopy(payload)
     model = MagicMock()
     model._chat.side_effect = [
-        '{"line_0": "data", "line_1": "fahities"}',
-        '{"line_0": "Signals carry data tonight", "line_1": "Bright lights in the night"}',
-        '{"line_0": "Signals carry data tonight"}',
-        '{"line_0": "Signals carry data tonight"}',
-        '{"line_0": "data"}',
+        '{"typos":["c1","c2"]}',
+        '{"line_0": "Signals carry garbl tonight", "line_1": "Bright lights in the night"}',
+        '{"line_0": "Signals carry garbl tonight"}',
+        '{"line_0": "Signals carry garbl tonight"}',
+        '{"typos":["c1"]}',
     ]
     warnings: list[str] = []
 
     with caplog.at_level(logging.WARNING):
         apply_patois_lines(payload, 0.0, model, concept, domain, policy, quality_warnings=warnings)
 
-    assert payload["verse_1"] == "Signals carry data tonight\nBright lights in the night\n[Chant] Pull up"
+    assert payload["verse_1"] == "Signals carry garbl tonight\nBright lights in the night\n[Chant] Pull up"
     assert len(warnings) == 1
-    assert "Signals carry data tonight" in warnings[0]
-    assert "data" in warnings[0]
+    assert "Signals carry garbl tonight" in warnings[0]
     assert "preview" in caplog.text.lower()
 
     model._chat.side_effect = [
-        '{"line_0": "data", "line_1": "fahities"}',
-        '{"line_0": "Signals carry data tonight", "line_1": "Bright lights in the night"}',
-        '{"line_0": "Signals carry data tonight"}',
-        '{"line_0": "Signals carry data tonight"}',
+        '{"typos":["c1","c2"]}',
+        '{"line_0": "Signals carry garbl tonight", "line_1": "Bright lights in the night"}',
+        '{"line_0": "Signals carry garbl tonight"}',
+        '{"line_0": "Signals carry garbl tonight"}',
     ]
     with pytest.raises(LyricCompositionError, match="quality repair failed"):
         apply_patois_lines(original, 0.0, model, concept, domain, policy)
-    assert original["verse_1"] == "Signals carry data tonight\nBright fahities in the night\n[Chant] Pull up"
+    assert original["verse_1"] == "Signals carry garbl tonight\nBright fahities in the night\n[Chant] Pull up"
 
     revoiced = {"verse_1": "We bring data tonight"}
     model._chat.side_effect = [
-        '{"line_0": "Wi bring data tonight"}',
-        '{"line_0": "data"}',
-        '{"line_0": "Wi bring data tonight"}',
-        '{"line_0": "Wi bring data tonight"}',
-        '{"line_0": "Wi bring data tonight"}',
-        '{"line_0": "data"}',
+        '{"line_0": "Wi bring garbl tonight"}',
+        '{"typos":["c1"]}',
+        '{"line_0": "Wi bring garbl tonight"}',
+        '{"line_0": "Wi bring garbl tonight"}',
+        '{"line_0": "Wi bring garbl tonight"}',
+        '{"typos":["c1"]}',
     ]
     warnings = []
     apply_patois_lines(revoiced, 1.0, model, concept, domain, policy, quality_warnings=warnings)
-    assert revoiced["verse_1"] == "Wi bring data tonight"
-    assert "Wi bring data tonight" in warnings[0]
+    assert revoiced["verse_1"] == "Wi bring garbl tonight"
+    assert "Wi bring garbl tonight" in warnings[0]
 
 
 def test_preview_warns_when_review_cannot_be_parsed(context) -> None:
     domain, policy, concept = context
-    payload = {"verse_1": "Wi deh yah"}
+    payload = {"verse_1": "Wi hear di garbl"}
     model = MagicMock()
     model._chat.return_value = '{"issues": {"line_999": "unrecognized line"}}'
     warnings: list[str] = []
 
     apply_patois_lines(payload, 0.0, model, concept, domain, policy, quality_warnings=warnings)
 
-    assert payload == {"verse_1": "Wi deh yah"}
+    assert payload == {"verse_1": "Wi hear di garbl"}
     assert len(warnings) == 1
     assert "review" in warnings[0].lower()
     model._chat.side_effect = ConnectionError("model unavailable")
@@ -329,14 +344,13 @@ def test_spelling_gate_restores_revoiced_line_before_review(context, monkeypatch
     payload = {"verse_1": "[Chant] Spring AI shakes the sound"}
     monkeypatch.setattr("services.rei_toei._patois.random.sample", lambda population, k: [0])
     model = MagicMock()
-    model._chat.side_effect = ['{"line_0": "Spring AI Konkreet pon di sound"}', '{}']
+    model._chat.side_effect = ['{"line_0": "Spring AI fi fii pon di sound"}']
 
     with caplog.at_level(logging.INFO):
         apply_patois_lines(payload, 1.0, model, concept, domain, policy)
 
     assert payload["verse_1"] == "[Chant] Spring AI shakes the sound"
-    assert model._chat.call_count == 2
-    assert "Spring AI shakes the sound" in model._chat.call_args_list[1].args[1]
+    assert model._chat.call_count == 1
     assert "Revoiced 0/1" in caplog.text
 
 
@@ -346,14 +360,14 @@ def test_restored_line_still_requires_a_usable_review(context, monkeypatch) -> N
     model = MagicMock()
     model._chat.side_effect = [
         '{"line_0": "Wi hear di sillence"}',
-        '{"line_999": "garbled"}', '{"line_999": "garbled"}',
+        '{"typos":["c999"]}', '{"typos":["c999"]}',
     ]
-    payload = {"verse_1": "We hear the silence"}
+    payload = {"verse_1": "We hear the garbl"}
     warnings: list[str] = []
 
     apply_patois_lines(payload, 1.0, model, concept, domain, policy, quality_warnings=warnings)
 
-    assert payload["verse_1"] == "We hear the silence"
+    assert payload["verse_1"] == "We hear the garbl"
     assert any("review could not be completed" in warning for warning in warnings)
 
 
@@ -380,13 +394,13 @@ def test_normal_fallback_fails_if_restored_line_cannot_be_reviewed(context, monk
     model = MagicMock()
     model._chat.side_effect = [
         '{"line_0": "Wi hear di sillence"}',
-        '{"line_999": "garbled"}', '{"line_999": "garbled"}',
+        '{"typos":["c999"]}', '{"typos":["c999"]}',
     ]
-    payload = {"verse_1": "We hear the silence"}
+    payload = {"verse_1": "We hear the garbl"}
 
     with pytest.raises(LyricCompositionError, match="quality review"):
         apply_patois_lines(payload, 1.0, model, concept, domain, policy)
-    assert payload["verse_1"] == "We hear the silence"
+    assert payload["verse_1"] == "We hear the garbl"
 
 
 def test_spelling_gate_repairs_draft_lines_before_model_review(context) -> None:
@@ -402,7 +416,7 @@ def test_spelling_gate_repairs_draft_lines_before_model_review(context) -> None:
 
     assert payload["verse_1"] == "Silence breaks\nPatterns shift\nNetEmerge holds the riddim"
     assert "Sillence breaks" in model._chat.call_args_list[0].args[1]
-    assert "Silence breaks" in model._chat.call_args_list[1].args[1]
+    assert model._chat.call_count == 1
 
 
 def test_spelling_repair_still_enforces_chorus_uniqueness(context) -> None:

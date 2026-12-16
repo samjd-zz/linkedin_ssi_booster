@@ -4,11 +4,11 @@ import re
 
 _ADLIB_WORDS = frozenset({
     "booyaka", "rewind", "pull", "up", "selecta", "selector", "rudeboy",
-    "soundboy", "big", "wheel", "reload", "bap", "fire", "hey", "yo",
+    "soundboy", "big", "wheel", "reload", "it", "bap", "fire", "hey", "yo",
 })
 RAGGA_ADLIB_GUIDANCE = (
     "Optional sound-system ad-libs may appear in parentheses on their own line, "
-    "at most five words, using booyaka, rewind, pull up, selecta, selector, "
+    "at most five words, using booyaka, rewind, pull up, pull it up, selecta, selector, "
     "rudeboy, soundboy, big up, wheel up, reload, brrrrap, bap, fire, hey or yo. "
     "Do not put stage directions, translations or full lyric lines in parentheses."
 )
@@ -16,7 +16,7 @@ RAGGA_ADLIB_GUIDANCE = (
 
 def is_ragga_adlib(line: str) -> bool:
     """Accept one standalone parenthetical of up to five sound-system words."""
-    match = re.fullmatch(r"\(\s*([A-Za-z\s,!.?'-]+)\s*\)", line.strip())
+    match = re.fullmatch(r"\(\s*([A-Za-z\s,!.?'…-]+)\s*\)", line.strip())
     if not match:
         return False
     words = re.findall(r"[A-Za-z]+", match.group(1).casefold())

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from difflib import SequenceMatcher
 
 _ARTIFACT_RE = re.compile(
-    r"(?<![\w])(?:konkreet|rahmble|sillence|shifft|patarn|eh-cho)(?![\w])",
+    r"(?<![\w])(?:konkreet|rahmble|sillence|shifft|patarn|eh-cho|(?<=\bfi )fii)(?![\w])",
     re.IGNORECASE,
 )
 _HYPHEN_RE = re.compile(r"(?<![\w])([A-Za-z]{5,})-([A-Za-z]{5,})(?![\w])")

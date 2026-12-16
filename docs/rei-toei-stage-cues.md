@@ -78,7 +78,7 @@ The default remains `cyberpop`.
 | `shamanic_psytrance` | Intro, Verse 1, Pre-Chorus, Chorus, Verse 2, Bridge, Build-Up, Drop, Solo, Outro | Extended tribal psytrance/cyberpop journey; spacious chants, didgeridoo textures and optional instrumental cues, extended Intro and synth Solo, gradual Build-Up before `[Deep Bass Drop]`, long Outro fade |
 | `progressive_psytrance` | Intro, Verse 1, Chorus, Verse 2, Bridge, Breakdown, Drop, Solo, Outro | Extended instrumental intro, gradual pre-drop breakdown, evolving synth passage and long fade; optional sung Pre-Chorus; no forced guitar solo |
 | `jungle_dnb` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | Optional `[Jungle Breakbeat Intro]`; instrumental `[Jungle Breakbeat Drop]`; optional `[Half-Time Breakdown]`; optional Amen break and Reese bass cues |
-| `jungle_ragga` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | 1994 ragga jungle, 160–168 BPM; optional vocal Intro, sung Drop, dub sirens, Amen breaks and short sound-system ad-libs |
+| `jungle_ragga` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | 1994 ragga jungle, 160–168 BPM; theme-led vocal Intro with optional cues, sung Drop, MC toasting and short selector ad-libs |
 | `psychedelic_rock` | Verse 1, Chorus, Verse 2, Bridge, Solo, Outro | Optional `[Psychedelic Guitar Intro]`; mandatory `[Psychedelic Guitar Solo]`; optional `[Psychedelic Breakdown]` |
 | `progressive_rock` | Verse 1, Chorus, Verse 2, Bridge, Solo, Outro | Optional `[Progressive Instrumental Intro]`; mandatory `[Progressive Instrumental Solo]`; optional `[Metric Shift Breakdown]` and meter-change cues |
 | `hip_hop` | Verse 1, Hook, Verse 2, Outro | The `chorus` JSON field renders as `[Hook]`; optional `[Beat Intro]`; no mandatory bridge, drop, or solo |
@@ -253,6 +253,10 @@ Add `style` inside a profile to make that profile the musical authority:
 - `uppercase_chorus` applies to English-first composition and English output;
   Japanese/bilingual output keeps its language-specific casing rules.
   `remove_bridge_echoes` controls removal of Chorus copies from a sung Bridge.
+- `cue_aliases` normalizes bracketed aliases to configured cues. Exact
+  standalone aliases and configured cues are also wrapped in brackets. Ragga
+  Jungle maps `Amen Breaks` to `[Amen Break Fill]`; `[Chopped Amen Break Fill]`
+  is an optional cue in its own right.
 - Cue aliases map to configured required or optional cues. Known bracketed cues
   with trailing semicolons are canonicalized; required cues appear exactly once.
   Unrelated directions, sung lyrics and pronunciation brackets are preserved.

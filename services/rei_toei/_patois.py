@@ -74,6 +74,7 @@ def _allowed_tags(policy: StagePolicy) -> set[str]:
     allowed.update(label for label, field in policy.aliases().items() if policy.rule(field))
     allowed.update(cue.casefold() for rule in policy.sections for cue in rule.cues)
     allowed.update(cue.casefold() for cue in policy.optional_cues)
+    allowed.update(alias.casefold() for alias in policy.style.cue_aliases)
     allowed.update({"chant", "repeat", "repeat x2", "pulsing"})
     return allowed
 
