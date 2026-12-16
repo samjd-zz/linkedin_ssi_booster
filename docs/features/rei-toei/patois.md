@@ -28,18 +28,23 @@ All existing stage profiles are unchanged, including shamanic's 138 BPM default
 and cyberpop.
 
 Jungle/DnB starts at **170 BPM**, with a **160-176 BPM** range. Ragga jungle
-starts at **165 BPM**, with a **160-168 BPM** range. In Patois mode,
+starts at **174 BPM**, with a **160-176 BPM** range. In Patois mode,
 lyric-density fitting respects the selected profile's ceiling.
 
-The separate ragga profile uses oldskool Amen breaks, dub bass, sirens and
-sound-system toasting. Its Intro and Drop can contain sung lyrics. The optional
+The separate ragga profile combines 90s rolling Amen breaks, reggae guitar skank,
+a gritty Reese bassline over a centered mono sub drone, sirens, rising filters,
+rapid snare rolls and energetic ragga toasting. Its vocal style guidance is
+gender-neutral. Its Intro and Drop can contain sung lyrics. The optional
 Intro can start with just a vocal pickup or a theme-appropriate sound cue; Dub
 Siren and Vinyl Crackle are available but not automatically inserted. A
 standalone `Chopped Amen Break Fill` is formatted as `[Chopped Amen Break Fill]`,
 not sung. Both Jungle profiles also bracket standalone `Amen break crash` as
 `[Amen Break Crash]`, leaving sung lines that mention it unchanged. Optional
 `[Reverb-heavy Jamaican MC Toasting]` and `[Gunshot Rimshot]`
-cues are available. Ragga ad-libs include `(Pull it up, selector... rewind!)`.
+cues are available, along with sub-bass drone and echo, reggae guitar skank,
+rolling jungle breaks, snare roll, rising synth filter, and rhythmic MC chatter.
+These are optional, not a fixed sequence. Ragga ad-libs include
+`(Pull it up, selector... rewind!)`.
 Patois guidance favors natural, meaningful phrasing and warns against malformed
 hybrids such as `fii thrilling` or `gwan na tight`; it steers rather than
 guarantees idiomatic output. For direct Suno API submission, it sends

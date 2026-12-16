@@ -79,7 +79,7 @@ The default remains `cyberpop`.
 | `shamanic_psytrance` | Intro, Verse 1, Pre-Chorus, Chorus, Verse 2, Bridge, Build-Up, Drop, Solo, Outro | Extended tribal psytrance/cyberpop journey; spacious chants, didgeridoo textures and optional instrumental cues, extended Intro and synth Solo, gradual Build-Up before `[Deep Bass Drop]`, long Outro fade |
 | `progressive_psytrance` | Intro, Verse 1, Chorus, Verse 2, Bridge, Breakdown, Drop, Solo, Outro | Extended instrumental intro, gradual pre-drop breakdown, evolving synth passage and long fade; optional sung Pre-Chorus; no forced guitar solo |
 | `jungle_dnb` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | Optional `[Jungle Breakbeat Intro]`; instrumental `[Jungle Breakbeat Drop]`; optional `[Half-Time Breakdown]`; optional Amen break and Reese bass cues |
-| `jungle_ragga` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | 1994 ragga jungle, 160–168 BPM; theme-led vocal Intro with optional cues, sung Drop, MC toasting and short selector ad-libs |
+| `jungle_ragga` | Verse 1, Chorus, Verse 2, Bridge, Drop, Outro | 90s ragga jungle, 160–176 BPM (default 174); theme-led vocal Intro with optional cues, sung Drop, MC toasting and short selector ad-libs |
 | `psychedelic_rock` | Verse 1, Chorus, Verse 2, Bridge, Solo, Outro | Optional `[Psychedelic Guitar Intro]`; mandatory `[Psychedelic Guitar Solo]`; optional `[Psychedelic Breakdown]` |
 | `progressive_rock` | Verse 1, Chorus, Verse 2, Bridge, Solo, Outro | Optional `[Progressive Instrumental Intro]`; mandatory `[Progressive Instrumental Solo]`; optional `[Metric Shift Breakdown]` and meter-change cues |
 | `hip_hop` | Verse 1, Hook, Verse 2, Outro | The `chorus` JSON field renders as `[Hook]`; optional `[Beat Intro]`; no mandatory bridge, drop, or solo |

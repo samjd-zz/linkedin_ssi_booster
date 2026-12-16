@@ -372,11 +372,11 @@
       "exclude_genre_aliases": ["ragga jungle"]
     },
     "jungle_ragga": {
-      "tempo": "Oldskool UK ragga jungle, 160-168 BPM",
-      "breakbeats": "Chopped Amen breaks and timestretched breakbeats with lo-fi sampler grit",
-      "bass": "Heavy 808 sub-bass and reggae dub bassline",
-      "vocals": "Jamaican ragga MC toasting and sound-system chants",
-      "atmosphere": "Dub sirens and analog tape delay",
+      "tempo": "90s ragga jungle and drum and bass, 160-176 BPM, default 174 BPM",
+      "breakbeats": "Rolling jungle breaks, chopped Amen edits and rapid snare rolls with lo-fi sampler grit",
+      "bass": "Featured gritty Reese bassline over a deep, centered mono sub drone",
+      "vocals": "Energetic ragga toasting with rapid chatter and vocal stabs",
+      "atmosphere": "Reggae guitar skank, sound-system sirens, rising synth filters and analog tape delay",
       "genre_aliases": ["ragga jungle"]
     },
     "psychedelic_rock": {
@@ -704,18 +704,18 @@
         "jungle_ragga": {
           "style": {
             "genre_tags": ["ragga jungle"], "template": "jungle_ragga_template",
-            "bpm": {"min": 160, "max": 168, "default": 165},
-            "arrangement": "1994 oldskool UK ragga jungle with chopped Amen breaks, timestretched breakbeats, lo-fi Akai sampler grit, heavy 808 sub-bass and reggae dub bassline. Feature Jamaican ragga MC toasting and sound-system chants. If writing an Intro, let the theme set the opening: start with an unaccompanied MC pickup or choose one optional sound cue, like Tape Echo for a distant scene, Reggae Dub Chords for a warm entrance, or Amen Break Fill for a sudden start. Dub Siren and Vinyl Crackle are alternatives, not a default pair. Allow short sound-system ad-libs in parentheses on their own lines; use original English or Patois sung lines in the Intro and Drop. Keep instrumental directions bracketed and avoid modern polished DnB",
+            "bpm": {"min": 160, "max": 176, "default": 174},
+            "arrangement": "90s ragga jungle and drum and bass with energetic ragga toasting, rapid chatter and vocal stabs. Combine rolling jungle breaks and chopped Amen edits with reggae guitar skank, sound-system sirens and a featured Reese bassline over a deep sub drone. Keep the sub centered and mono beneath a gritty bass layer; build energy with rising filters and rapid snare rolls. If writing an Intro, let the theme set the opening: start with an unaccompanied MC pickup or choose one optional sound cue, like Tape Echo for a distant scene, Reggae Dub Chords for a warm entrance, or Amen Break Fill for a sudden start. Dub Siren and Vinyl Crackle are alternatives, not a default pair. Allow short sound-system ad-libs in parentheses on their own lines; use original English or Patois sung lines in the Intro and Drop. Keep instrumental directions bracketed and avoid modern polished DnB",
             "energy": "raw oldskool sound-system energy",
             "dense_delivery": "rhythmic ragga MC toasting",             "sparse_delivery": "spacious dub-delay vocals",
-            "density": {"base_bpm": 165, "max_bpm": 168},
+            "density": {"base_bpm": 174, "max_bpm": 176},
             "quality": {"min_chorus_lines": 2, "min_bridge_lines": 2, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": false, "remove_bridge_echoes": true},
             "cue_aliases": {"Amen Breaks": "Amen Break Fill"},
             "exclude_styles": "modern EDM, clean pop vocals, neurofunk, liquid dnb, future bass"
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Dub Siren", "Vinyl Crackle", "Tape Echo", "808 Sub Bass", "Amen Break Fill", "Chopped Amen Break Fill", "Amen Break Crash", "Timestretched Snare Roll", "Reggae Dub Chords", "Pitched-Up Vocal Chop", "MC Toasting", "Dub Delay Vocal", "Reverb-heavy Jamaican MC Toasting", "Gunshot Rimshot", "Airhorn", "Rewind"],
+          "optional_cues": ["Dub Siren", "Vinyl Crackle", "Tape Echo", "808 Sub Bass", "Deep Sub Bass Drone", "Sub Bass Echo", "Amen Break Fill", "Chopped Amen Break Fill", "Amen Break Crash", "Rolling Jungle Breaks", "Timestretched Snare Roll", "Rapid Snare Roll", "Rising Synth Filter", "Reggae Dub Chords", "Reggae Guitar Skank", "Pitched-Up Vocal Chop", "MC Toasting", "Rhythmic MC Chatter", "Dub Delay Vocal", "Reverb-heavy Jamaican MC Toasting", "Gunshot Rimshot", "Airhorn", "Rewind"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "sung", "cues": []},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -972,7 +972,7 @@
     "probability": "REI_PATOIS_LYRIC_PROBABILITY defaults to 0.25 and selects a rounded share of sung lines, including MC chants, for Patois revoicing. Unselected lines remain English. In jungle_ragga, approved parenthetical sound-system ad-libs are preserved and excluded from the line count. 0.0 leaves ordinary lyrics in English; 1.0 revoices every eligible line.",
     "guidance": "Compose grounded, rhythmic verse and bridge thoughts with punchy high-energy hooks and MC chants. Leave breathing space around chopped breakbeats, dub/sound-system energy and breakdowns. Use respectful, natural Jamaican Patois grammar and meaningful code-switching, not caricature or phonetic misspellings. Avoid malformed phrases such as 'fii thrilling' and 'gwan na tight', or unnatural collocations such as 'sound system chat'. Prefer clear, singable wording; examples when they fit the meaning include 'pure thrill', 'locking in tight, blazing bright' and 'we run di whole patch'. Keep section tags and stage directions separate from sung lines; follow the selected profile's rules for ad-libs.",
     "language_policy": "Only Jamaican Patois and English in this mode; no Kanji, Hiragana, Katakana, Romaji, Spanish, pronunciation guides or bilingual echo translations. This is a music capability, not lessons, vocabulary drills or grammar teaching.",
-    "tempo": "jungle_dnb: 160-176 BPM, default 170; jungle_ragga: 160-168 BPM, default 165. Retain the selected range after lyric-density fitting.",
+    "tempo": "jungle_dnb: 160-176 BPM, default 170; jungle_ragga: 160-176 BPM, default 174. Retain the selected range after lyric-density fitting.",
     "compatibility": "Does not change English/Japanese/Spanish trilingual rules or shamanic_psytrance and cyberpop profiles. Preserve Suno V6_MINI limits and offline track saving."
   },
   "technical_metaphor_library": {
@@ -1038,7 +1038,7 @@
     "dark_synthwave_template": "126 bpm, dark synthpop, {mood} dreamy vocaloid, analog synths, ethereal atmosphere",
     "glitch_industrial_template": "150 bpm, glitch pop industrial, {mood} playful vocaloid, hyper energy, kawaii bass",
     "jungle_dnb_template": "Jungle drum and bass, {bpm} bpm, chopped Amen-style breakbeats, rolling Reese bass, syncopated drums, atmospheric rave energy",
-    "jungle_ragga_template": "1994 oldskool UK ragga jungle, {bpm} bpm, chopped amen break, timestretched breakbeats, heavy 808 sub-bass, reggae dub bassline, Jamaican ragga MC toasting, dub sirens, lo-fi Akai sampler grit, tape delay echo",
+    "jungle_ragga_template": "90s ragga jungle, {bpm} bpm, ragga toasting, fast chatter, vocal stabs, rolling chopped amen break, reggae guitar skank, dub siren, gritty Reese bass, sub drone, rising filter, rapid snare rolls",
     "progressive_psytrance_template": "Progressive psytrance, {bpm} bpm, rolling offbeat bass, steady four-on-the-floor kick, gradual layered builds, evolving arpeggios, atmospheric breakdowns",
     "shamanic_psytrance_template": "Tribal psytrance, cyberpop, extended mix, {bpm} bpm, deep wooden didgeridoo drone, circular breathing rhythm, shamanic vocal chants, deep bassline, atmospheric synths, organic percussion, gradual build-up",
     "psychedelic_rock_template": "Psychedelic rock, {bpm} bpm, expressive fuzz guitar, tape echo, phasing, organic live drums, dreamlike atmosphere",

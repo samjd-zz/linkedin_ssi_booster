@@ -27,7 +27,7 @@ def ragga(monkeypatch: pytest.MonkeyPatch):
     domain.lyrical_structure["stage_cues"]["active_profile"] = "jungle_ragga"
     concept = SongConcept(
         song_id="ragga", title="Yard Signal", theme="a community sound system",
-        mood="hopeful", bpm=165, genre_tags=[], narrative_arc="Neighbours repair a sound system",
+        mood="hopeful", bpm=174, genre_tags=[], narrative_arc="Neighbours repair a sound system",
         evidence_ids=[], generated_at="2026-12-14",
         lyric_language="bilingual", bilingual_language="patois",
     )
@@ -97,27 +97,48 @@ def test_ragga_patois_draft_revoice_and_format_preserve_adlibs(
     assert "chant" not in prompt.suno_prompt.casefold()
     assert "ragga jungle" in prompt.suno_prompt.lower()
     assert "chopped amen break" in prompt.suno_prompt.lower()
-    assert "165 bpm" in prompt.suno_prompt.lower()
+    assert "174 bpm" in prompt.suno_prompt.lower()
+    assert "ragga toasting" in prompt.suno_prompt.lower()
+    assert "reggae guitar skank" in prompt.suno_prompt.lower()
+    assert "gritty reese bass" in prompt.suno_prompt.lower()
+    assert "male" not in prompt.suno_prompt.lower()
     assert prompt.metadata["negative_tags"] == "modern EDM, clean pop vocals, neurofunk, liquid dnb, future bass"
     assert prompt.metadata["stage_cue_profile"] == "jungle_ragga"
     assert ReiToeiConfig().patois_probability_for("bilingual", "patois", "jungle_ragga") == 0.25
 
 
-def test_ragga_concept_uses_165_and_stays_within_168(ragga, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_ragga_concept_uses_174_and_stays_within_176(ragga, monkeypatch: pytest.MonkeyPatch) -> None:
     from services.rei_toei._suno_concept import generate_song_concept
 
     domain, _ = ragga
     model = MagicMock()
     model._chat.return_value = "{}"
     concept = generate_song_concept(Theme("yard", "sound system", [], [], 1, 1), load_rei_persona(), domain, ollama=model)
-    assert concept.bpm == 165
+    assert concept.bpm == 174
     assert concept.genre_tags == ["ragga jungle"]
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
     model._chat.return_value = json.dumps(_draft())
     lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
     concept.bpm = 200
     prompt = assemble_suno_prompt(concept, lyrics, domain)
-    assert prompt.metadata["bpm"] == 168
+    assert prompt.metadata["bpm"] == 176
+
+
+def test_ragga_style_keeps_requested_sounds_with_each_delivery(ragga) -> None:
+    from services.rei_toei._suno_tags import _build_rich_suno_tags
+
+    domain, concept = ragga
+    style = load_stage_policy(domain.lyrical_structure).style
+    for delivery in ("", style.dense_delivery or "", style.sparse_delivery or ""):
+        tags = _build_rich_suno_tags(concept, domain, "jungle_ragga_template", delivery, style).lower()
+        assert len(tags) <= 220
+        for sound in (
+            "174 bpm", "ragga jungle", "toasting", "fast chatter", "vocal stabs",
+            "chopped amen break", "reggae guitar skank", "dub siren",
+            "gritty reese bass", "sub drone", "rising filter", "rapid snare rolls",
+        ):
+            assert sound in tags
+        assert "male" not in tags
 
 
 def test_amen_breaks_cue_alias_passes_validation_and_is_canonicalized(ragga) -> None:
@@ -129,6 +150,32 @@ def test_amen_breaks_cue_alias_passes_validation_and_is_canonicalized(ragga) -> 
 
     assert "[Amen Break Fill]" in prompt.lyrics
     assert "[Amen Breaks]" not in prompt.lyrics
+
+
+def test_new_ragga_cues_survive_composition_and_assembly(
+    ragga, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    domain, concept = ragga
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    draft = _draft()
+    draft["intro"] = "Deep Sub Bass Drone\n[Reggae Guitar Skank]\nThe yard wakes to a distant sound"
+    draft["pre_chorus"] = "[Rapid Snare Roll]\nRising Synth Filter\nWe raise the signal"
+    draft["drop"] += "\n[Rolling Jungle Breaks]\n[Rhythmic MC Chatter]"
+    draft["outro"] += "\nSub Bass Echo"
+    model = MagicMock()
+    model._chat.return_value = json.dumps(draft)
+
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+
+    for cue in (
+        "Deep Sub Bass Drone", "Reggae Guitar Skank", "Rapid Snare Roll",
+        "Rising Synth Filter", "Rolling Jungle Breaks", "Rhythmic MC Chatter",
+        "Sub Bass Echo",
+    ):
+        assert f"[{cue}]" in prompt.lyrics
+    assert "The yard wakes to a distant sound" in prompt.lyrics
+    assert model._chat.call_count == 1
 
 
 @pytest.mark.parametrize(("bare_cue", "canonical"), [
