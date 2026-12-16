@@ -53,9 +53,14 @@ they are not silently clamped or replaced. Unselected modes ignore this setting.
    replacement and ask the local LLM to revoice those lines in Jamaican Patois.
 4. Replace selected lines in place. Keep the other English lines, original section
    order and chant tags; do not add translated echoes, glosses or pronunciation.
+5. Review eligible plain English and Patois lines with the local LLM for obvious
+   garbling or stray standalone names. Repair flagged lines individually and
+   review again; bracketed chants, cues and parenthesized ad-libs are not sent
+   to this quality review.
 
-For 12 sung lines, `0.25` requests three Patois replacements. `0.0` leaves all
-lines English without a revoicing call; `1.0` requests Patois for every eligible sung line.
+For 12 sung lines, `0.25` requests three Patois replacements. `0.0` leaves the
+draft English without a revoicing call, but still runs quality review; `1.0`
+requests Patois for every eligible sung line.
 Very small nonzero targets may round to zero in short songs. This is a line-share
 target, not a coin flip selecting an entire song, nor a word-level mix.
 
@@ -103,6 +108,21 @@ braces are rejected. Missing IDs, copied English lines, multiline replacements,
 invalid formatting, duplicate lines within a section or detected language leakage
 keep that ID pending. Exhaustion reports failure, not an English-only success.
 Model/transport errors propagate rather than becoming canned lyrics.
+
+### Lyric quality review
+
+The review adds at least one local model call, and targeted repairs and
+rechecks can add more latency. It requests corrections only for flagged lines.
+For selected Patois lines, the reviewer must identify a specific suspect word;
+other words are retained. The repair also attempts to preserve proper names,
+and does not edit tagged lines or ad-libs. Invalid or unresolved reviews,
+exhausted repairs, and repairs that violate the chorus or length limits fail
+explicitly rather than silently returning a rejected song.
+
+The model's judgment and name recognition are heuristic: valid Patois may be
+misidentified, some names may be missed, and a plausible correction can change
+the intended meaning. Review lyrics before submission; vocabulary hints are not
+a dialect dictionary or grammar checker.
 
 ## Formatting and safeguards
 

@@ -232,7 +232,9 @@ Bilingual mode also pairs English with Jamaican Patois for the `jungle_dnb`
 and `jungle_ragga` profiles: select `bilingual`, `patois` and either profile.
 `REI_PATOIS_LYRIC_PROBABILITY` (default `0.25`) selects sung lines and chants
 to revoice after an English draft; no Japanese/Argos translation or Romaji
-inference is used. See [Patois activation and validation](patois.md).
+inference is used. A local model also reviews eligible untagged lines and
+repairs flagged wording in place; this adds latency and does not guarantee
+dialect fluency or preserved meaning. See [Patois activation and validation](patois.md).
 
 For Japanese, bilingual, and trilingual songs, Rei checks inline, bracketed, parenthesized,
 and recognizable bare Romaji against their Japanese lyric lines. Every uncued

@@ -13,6 +13,7 @@ from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyric
 
 @pytest.fixture
 def domain(monkeypatch: pytest.MonkeyPatch) -> ReiDomainKnowledge:
+    monkeypatch.setattr("services.rei_toei._patois_quality.review_patois_quality", lambda *args: None)
     monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
     monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "patois")
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")

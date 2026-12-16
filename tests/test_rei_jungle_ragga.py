@@ -18,6 +18,7 @@ from services.rei_toei._suno_submission import submit_to_suno
 
 @pytest.fixture
 def ragga(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("services.rei_toei._patois_quality.review_patois_quality", lambda *args: None)
     monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
     monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "patois")
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0.25")
