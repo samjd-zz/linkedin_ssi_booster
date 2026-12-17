@@ -61,13 +61,14 @@ also confirms that `app` requires successful Argos initialization.
 The latest offline full-suite run deselected the two live Buffer tests and set
 `REI_LYRIC_LANGUAGE=bilingual` and `REI_BILINGUAL_LANGUAGE=japanese` to isolate
 the suite from the local configuration. It collected 2,347 tests (2,345
-selected). The current suite collects 2,360 tests, including the later
-ragga cue, Patois cleanup, and combined section/chant regressions verified in
-focused runs below.
+selected). The current suite collects 2,361 tests, including the later
+ragga and shamanic cues, Patois cleanup, and combined section/chant regressions
+verified in focused runs below.
 
 | Collected | Passed | Skipped | Failed | Deselected | Source Coverage | Status |
 | --------- | ------ | ------- | ------ | ---------- | --------------- | ------ |
 | **2347** | **2345** | **0** | **0** | **2** | Not measured | Latest offline full-suite run; one terminal capability warning |
+| **192** | **192** | **0** | **0** | **0** | Not measured | Optional shamanic vocal and instrumental cues, stage policy, chants and lyric layout |
 | **288** | **288** | **0** | **0** | **0** | Not measured | Standalone chants, nested section/chant repair, language validation and jungle modes |
 | **442** | **442** | **0** | **0** | **0** | Not measured | Suno assembly, lyric retries, styles, cues and Patois quality regressions |
 | **242** | **242** | **0** | **0** | **0** | Not measured | Ragga style output and tempo, stage policy, Patois and lyric-density fitting |
@@ -108,7 +109,7 @@ focused runs below.
 
 - **Prior Full-Suite Run:** December 10, 2026 (local time). Five new lyric regressions passed on December 8; the same cases failed with original HEAD source.
 - **Extended shamanic pacing (December 7):** 99 focused cases passed across `tests/test_rei_style_policy.py`, `tests/test_rei_required_sections.py`, and `tests/test_rei_suno_best_practices.py`. Coverage includes multilingual pacing prompts/repairs, extended-mix tags, Pre-Chorus and Build-Up ordering, and empty/header-only section rejection. Required-section and stage-policy tests now select cyberpop where their expectations depend on it. Audio duration is not covered by offline tests.
-- **Shamanic didgeridoo:** Two cases check that didgeridoo direction reaches lyric prompts and bounded Suno style tags, remains optional in section cues, and survives final instrumental formatting. They do not verify generated audio.
+- **Shamanic cues:** Three cases check that didgeridoo guidance reaches prompts and bounded Suno style tags, and that optional vocal and instrumental cues reach prompts and survive final section formatting without becoming mandatory. They do not verify generated audio.
 - **Extended progressive psytrance:** Three cases in `tests/test_rei_progressive_psytrance.py` cover initial tempo clamping, restoration of omitted instrumental sections without another model call, ordered cues, retained lyrics and multilingual pacing guidance. Stage-policy cases also check the extended cues and pre-drop breakdown. Offline tests do not verify rendered audio duration.
 - **Rei lyric languages:** Tests cover configured English, Japanese, bilingual and trilingual modes through concept generation, draft guidance and targeted repair prompts, including English-first Japanese and Patois. Regressions cover missing intro verses without losing instrumental cues, Japanese and Spanish language leakage, Japanese and Spanish ratio repairs, malformed repair replies, preserving unrelated sections returned by the model, and explicit failure after exhausted repairs. Sung chants count toward language coverage. Detection is heuristic and does not guarantee language purity.
 - **Rei prompt logging:** Seven cases cover opt-in, append-only file logging of exact system/user instructions, requested output format, Unicode, owner-only permissions, visible write errors, draft and targeted-repair prompts, Japanese translation, Patois rewrites, and preview output without a saved song.

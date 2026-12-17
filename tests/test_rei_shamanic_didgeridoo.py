@@ -57,3 +57,45 @@ def test_shamanic_didgeridoo_survives_suno_style_and_instrumental_cues() -> None
     for cue in ("Solo Didgeridoo Intro", "Didgeridoo Breakdown",
                 "Circular Breathing Rhythm", "Didgeridoo and Percussion Drop", "Didgeridoo Solo"):
         assert f"[{cue}]" in result.lyrics
+
+
+def test_shamanic_optional_vocal_and_psytrance_cues_reach_suno() -> None:
+    domain = copy.deepcopy(load_rei_domain_knowledge())
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "shamanic_psytrance"
+    policy = load_stage_policy(domain.lyrical_structure)
+    concept = SongConcept(
+        song_id="shamanic-cues", title="Night Signal", theme="night", mood="dreamlike",
+        bpm=138, genre_tags=[], narrative_arc="Night becomes dawn", evidence_ids=[],
+        generated_at="2026-12-14", lyric_language="english",
+    )
+    system, user = build_lyric_prompts(
+        concept, load_rei_persona(), domain, None, lyric_language="english",
+        generation_language="english", translate_mode=False, japanese_target_percent=0,
+    )
+    cues = (
+        "Atmospheric Whispers", "Atmospheric Vocals", "Deep Vocal Chants",
+        "Layered Vocal Chants", "Distant Vocal Chants",
+        "Tribal Drums", "Hypnotic Synths", "Rolling Psytrance Bass", "Pre-Drop Riser",
+    )
+    for cue in cues:
+        assert f"[{cue}]" in system + user
+        assert all(cue not in rule.cues for rule in policy.sections)
+
+    lyrics = Lyrics(
+        intro="[Atmospheric Synths]",
+        verse_1="[Atmospheric Whispers]\nThe evening opens wide",
+        pre_chorus="We listen to the evening wind",
+        chorus="[Layered Vocal Chants]\nThe light returns\nWe carry it home",
+        verse_2="[Atmospheric Vocals]\nA shadow opens to the dawn",
+        bridge="[Deep Vocal Chants]\nThe morning calls us home\nWe leave the night behind",
+        breakdown="[Tribal Drums]", drop="[Rolling Psytrance Bass]",
+        solo="[Hypnotic Synths]", outro="[Distant Vocal Chants]\nThe house is warm again",
+        evidence_ids=[],
+    )
+
+    result = assemble_suno_prompt(concept, lyrics, domain).lyrics
+
+    for cue in cues[:-1]:
+        assert f"[{cue}]" in result
+    assert "[Pre-Drop Riser]" not in result
+    assert "[Atmospheric Whispers]\nThe evening opens wide" in result
