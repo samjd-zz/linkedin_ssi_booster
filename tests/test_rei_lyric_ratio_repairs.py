@@ -325,7 +325,7 @@ def test_grammar_off_repairs_spanish_and_chant_within_budget(
         rendered = assemble_suno_prompt(concept, lyrics, domain).lyrics
         assert draft["verse_2"] in rendered and draft["chorus"] in rendered
         assert all(rendered.count(line) == 1 for line in spanish["spanish"])
-        assert rendered.splitlines().count("[Chant] Sana, sana") == 1
+        assert rendered.count("[Chant]\nSana, sana") == 1
         assert "Only the rain remains" not in rendered and "sung words" not in rendered
 
     calls = client_chat.call_args_list

@@ -13,6 +13,7 @@ from services.rei_toei._models import ReiDomainKnowledge, SongConcept
 from services.rei_toei._song_tidy import tidy_song_sections
 from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
 from services.rei_toei._suno_blocks import _append_normalized_section, _normalize_freeform_suno_reply
+from services.rei_toei._suno_lyric_cues import has_sung_chant
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
 
 
@@ -87,9 +88,9 @@ def test_spanish_bilingual_chant_survives_composition_and_assembly(
     )
     draft = {
         "intro": "[Atmospheric Synths]",
-        "verse_1": "Rain taps against the window\n[Chant] Sana, sana\nA candle waits inside the room",
+        "verse_1": "Rain taps against the window\n[Chant]\nSana, sana\nA candle waits inside the room",
         "pre_chorus": "The rising light is calling\nWe gather at the window",
-        "chorus": "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
+        "chorus": "[Chorus]\n[Chorus [Chant]]\nMi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana",
         "verse_2": "The puddles catch the sunlight\nShe opens every curtain",
         "bridge": "The morning calls us home\nWe leave the night behind",
         "drop": "[Deep Bass Drop]",
@@ -102,8 +103,10 @@ def test_spanish_bilingual_chant_survives_composition_and_assembly(
     result = assemble_suno_prompt(concept, lyrics, domain)
 
     assert ollama._chat.call_count == 1
-    assert "[Chant] Sana, sana" in lyrics.verse_1.splitlines()
-    assert "[Chant] Sana, sana" in result.lyrics.splitlines()
+    assert "[Chant]\nSana, sana" in lyrics.verse_1
+    assert "[Chant]\nSana, sana" in result.lyrics
+    assert "[Chorus]\n[Chant]\nMi corazón vuelve a latir bajo la lluvia" in result.lyrics
+    assert "[Chorus [Chant]]" not in result.lyrics
     assert "[Deep Bass Drop]" in result.lyrics
     assert "without parentheses" in ollama._chat.call_args.args[1]
 
@@ -169,7 +172,7 @@ def test_spanish_song_retries_japanese_chants_and_rechecks_final_output(
     assert "Replace only Japanese or Chinese sung lines" in ollama._chat.call_args.args[1]
     assert "雨が窓をたたく" not in result.lyrics
     assert "Mi corazón vuelve a latir bajo la lluvia" in result.lyrics
-    assert "[Chant] Bring the people closer" in result.lyrics
+    assert "[Chant]\nBring the people closer" in result.lyrics
 
     lyrics.verse_1 = draft["verse_1"]
     with pytest.raises(RuntimeError, match="remove Japanese or Chinese script"):
@@ -181,8 +184,34 @@ def test_freeform_song_preserves_tagged_chant(policy: StagePolicy) -> None:
 
     result = _normalize_freeform_suno_reply(reply, policy)
 
-    assert "[Chant] Sana, sana" in result.splitlines()
+    assert "[Chant]\nSana, sana" in result
     assert _normalize_freeform_suno_reply(result, policy) == result
+
+
+@pytest.mark.parametrize("header", ["[Chorus [Chant]]", "[Chorus Chant]", "[cHoRuS [cHaNt]]"])
+def test_combined_chorus_chant_repairs_without_losing_repeated_lyrics(
+    policy: StagePolicy, header: str,
+) -> None:
+    reply = f"{header}\nRecuerda por qué vinimos aquí\nHayahey yahey\nHayahey yahey"
+
+    result = _normalize_freeform_suno_reply(reply, policy)
+
+    assert "[Chorus]\n[Chant]\nRecuerda por qué vinimos aquí\nHayahey yahey\nHayahey yahey" in result
+    assert result.count("[Chorus]") == 1
+    assert _normalize_freeform_suno_reply(result, policy) == result
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("[Chant]\nSana, sana", True),
+        ("[Chant]\n[Chorus]\nSana, sana", False),
+        ("[Chant]\nsung words", False),
+        ("[Chant]", False),
+    ],
+)
+def test_standalone_chant_requires_following_sung_words(text: str, expected: bool) -> None:
+    assert has_sung_chant(text) is expected
 
 
 @pytest.mark.parametrize(
@@ -249,7 +278,7 @@ def test_missing_sections_and_malformed_repair_preserve_draft_and_add_chant(
     assert "Theme: a room after rain" in ollama._chat.call_args_list[1].args[1]
     assert "Keeping the draft and retrying the repair" in caplog.text
     assert draft["verse_1"] in result.lyrics
-    assert "[Chant] Sana, sana" in result.lyrics.splitlines()
+    assert "[Chant]\nSana, sana" in result.lyrics
     assert "[Gradual Percussion Rise]" in result.lyrics
     assert "[Deep Bass Drop]" in result.lyrics
     assert "[Atmospheric Synth Solo]" in result.lyrics

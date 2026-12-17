@@ -22,9 +22,12 @@ from services.rei_toei._suno_cleanup import (
     unbracket_romaji_glosses,
 )
 from services.rei_toei._suno_json import _normalize_serialized_lyric_text, strip_lyric_metadata
+from services.rei_toei._suno_lyric_cues import format_suno_chants
 from services.rei_toei._suno_quality import bracket_solo_directions, ensure_suno_quality
 from services.rei_toei._suno_quality import remove_required_cues, normalize_profile_cues
-from services.rei_toei._stage_policy import FIELD_LABELS, StagePolicy, load_stage_policy, normalize_lyric_cues
+from services.rei_toei._stage_policy import (
+    FIELD_LABELS, StagePolicy, load_stage_policy, normalize_lyric_cues, normalize_section_chant_cues,
+)
 from services.rei_toei._suno_sections import (
     _normalize_suno_section,
     _PROMPT_SCHEMA_LEAKAGE_RE,
@@ -124,6 +127,7 @@ def _append_normalized_section(
 def _normalize_freeform_suno_reply(reply: str, policy: StagePolicy | None = None) -> str:
     """Clean recognizable song sections without rewriting surrounding prose."""
     policy = policy or load_stage_policy()
+    reply = normalize_section_chant_cues(reply)
     headers = list(policy.header_pattern().finditer(reply))
     if not headers:
         return reply
@@ -153,6 +157,7 @@ def _normalize_freeform_suno_reply(reply: str, policy: StagePolicy | None = None
     if any(policy.aliases()[header["label"].casefold()] in {"chorus", "verse_1", "verse_2"}
            for header in headers):
         formatted = ensure_suno_quality(formatted, policy)
+    formatted = format_suno_chants(formatted)
     suffix = reply[end:]
     return reply[:headers[0].start()] + formatted + ("\n\n" if suffix else "") + suffix
 

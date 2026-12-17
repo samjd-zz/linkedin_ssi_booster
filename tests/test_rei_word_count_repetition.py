@@ -77,8 +77,8 @@ def test_lyric_draft_repairs_labels_before_validation_and_assembly(
     lyrics = compose_lyrics(concept, load_rei_persona(), acoustic_domain, ollama=ollama)
     result = assemble_suno_prompt(concept, lyrics, acoustic_domain)
 
-    assert "[Chant] Morning brings the light" in result.lyrics
-    assert "[Verse 1]\n[Repeat x2]\n[Chant] Morning brings the light" in result.lyrics
+    assert "[Chant]\nMorning brings the light" in result.lyrics
+    assert "[Verse 1]\n[Repeat x2]\n[Chant]\nMorning brings the light" in result.lyrics
     assert "[Pulsing]\nWe rise together" in result.lyrics
 
 

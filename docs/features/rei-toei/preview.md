@@ -162,14 +162,16 @@ actions, for example `(Frequency sync, glitch surge)` becomes
 `[Frequency sync, glitch surge]`. Vocal ad-libs such as `(Ahh ahh ahh)` and
 ordinary parentheticals in other sections remain unchanged; known instrument
 solo cues can be tagged in any section.
-Sung chants use a bracketed cue followed by plain lyrics, such as
-`[Chant] Sana, sana`. Both `[Chant: Sana, sana]` and `[Chant] (Sana, sana)` convert to this
-layout, and its repeated words are preserved. Other repeated-word parenthetical
+Sung chants use a standalone `[Chant]` cue followed by plain lyrics on the next
+line. Both `[Chant: Sana, sana]` and `[Chant] (Sana, sana)` convert to this
+layout, and its repeated words are preserved. Nested or combined section/chant
+tags such as `[Chorus [Chant]]` and `[Chorus Chant]` are split into separate
+section and chant cues. Other repeated-word parenthetical
 echoes are still removed.
 In sung sections, a trailing `bis`, `(bis)` or `Repeat` applies to the whole
 section and becomes `[Repeat x2]` immediately after its header. A mid-section
 marker becomes `[Repeat]` in place because its scope is unclear. `Chant: words`
-becomes `[Chant] words`, and `Pulse: words` becomes `[Pulsing]` followed by the
+becomes `[Chant]` followed by the words, and `Pulse: words` becomes `[Pulsing]` followed by the
 unchanged words. Suno may interpret repeat cues differently; write the lyrics
 out twice when exact repetition is essential.
 Recognized bare arrangement descriptions such as `Screaming acid synths, laser SFX`

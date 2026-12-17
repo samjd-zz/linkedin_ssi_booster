@@ -26,6 +26,11 @@ _REPEAT_LINE = re.compile(
 _INLINE_BIS = re.compile(r"^(?P<lyric>.+?)\s+[(（]\s*bis\s*[)）]\s*$", re.IGNORECASE)
 _DELIVERY_LABEL = re.compile(r"^(?P<label>chant|pulse)\s*:\s*(?P<words>\S.*)$", re.IGNORECASE)
 _CHANT_TAG = re.compile(r"\[[ \t]*chant[ \t]*\](?:[ \t]*(?=\S))?", re.IGNORECASE)
+_SECTION_CHANT = re.compile(
+    r"(?im)^[ \t]*\[(?P<section>pre[- ]?chorus|chorus|verse[ \t]*[12]|"
+    r"intro(?:[ \t]+verse)?|instrumental[ \t]+build|bridge|outro|hook|refrain)"
+    r"[ \t]+(?:\[chant\]|chant)[ \t]*\]",
+)
 JUNGLE_VOCAL_GUIDANCE = (
     "Do not use [Chant] or chant style descriptors. Use [MC Toasting] or "
     "[Dub Delay Vocal] on its own line, then put the sung words on plain lines. "
@@ -37,10 +42,15 @@ _DEFAULT_SECTION_HEADER = re.compile(
 )
 
 
+def normalize_section_chant_cues(text: str) -> str:
+    """Split combined section/chant labels before section parsing."""
+    return _SECTION_CHANT.sub(lambda match: f"[{match['section']}]\n[Chant]", text)
+
+
 def normalize_lyric_cues(text: str, *, section_headers: re.Pattern[str] | None = None) -> str:
     """Normalize delivery cues and place trailing repeats at section starts."""
     lines: list[str] = []
-    for line in text.split("\n"):
+    for line in normalize_section_chant_cues(text).split("\n"):
         stripped = line.strip()
         if _REPEAT_LINE.fullmatch(stripped):
             lines.append("[Repeat x2]" if re.search(r"\bx2\b", stripped, re.IGNORECASE) else "[Repeat]")

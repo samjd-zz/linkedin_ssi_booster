@@ -19,9 +19,11 @@ Legacy `[Chant]` tags become `[MC Toasting]`. In
 short approved standalone ad-libs. Other profiles retain the chant format below.
 
 Put directions in `[square brackets]`, each on its own line. Reserve parentheses
-for sung vocalizations such as `(Oh oh oh)`. For a sung chant, put the cue and
-words together, for example `[Chant] Sana, sana`. Rei converts older inputs such as
-`[Chant] (Sana, sana)` and `[Chant: Sana, sana]` to that layout without dropping repetitions.
+for sung vocalizations such as `(Oh oh oh)`. For a sung chant, put `[Chant]` on
+its own line, then the words below it. Rei converts older inputs such as
+`[Chant] (Sana, sana)` and `[Chant: Sana, sana]` without dropping repetitions.
+Combined tags such as `[Chorus [Chant]]` and `[Chorus Chant]` become separate
+`[Chorus]` and `[Chant]` lines.
 Bare standalone `Chant` becomes `[Chant]`; sung phrases such as `Chant through the night` are unchanged.
 For `shamanic_psytrance`, composition requires at least one tagged sung chant
 with actual words in a sung section. A bare cue or copied `sung words`
@@ -35,7 +37,8 @@ and Spanish words, including sung responses, belong on plain lines. For example:
 [Whispered]
 Llamando la luz...
 calling the signal...
-[Chant] Sana, sana
+[Chant]
+Sana, sana
 ```
 
 In sung sections, Rei separates parenthesized lyric phrases and clear sentence
@@ -98,7 +101,7 @@ both Spanish lines and a chant, Rei asks for both in one repair. A reply
 containing only usable Spanish lines or only a usable chant keeps that part;
 the next request asks for what is still missing. A malformed reply gets a
 format correction, not a new song. In a dedicated `chant` repair field, the
-model can supply just the words to sing; Rei formats them as `[Chant] words`.
+model can supply just the words to sing; Rei places them below `[Chant]`.
 This does not turn untagged lines elsewhere into chants. The five-attempt limit is unchanged.
 For invalid backslash escapes, only unnecessary escapes before punctuation
 are repaired automatically.

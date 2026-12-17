@@ -74,6 +74,7 @@ from services.rei_toei._suno_json import (
     _normalize_lyric_payload,
     _parse_llm_json_payload,
 )
+from services.rei_toei._suno_lyric_cues import format_suno_chants
 from services.rei_toei._suno_quality import ensure_suno_quality
 from services.rei_toei._suno_sections import (
     _format_learning_cue_block as _format_learning_cue_block,
@@ -434,6 +435,7 @@ def assemble_suno_prompt(
     formatted_lyrics = ensure_suno_quality("\n\n".join(lyric_blocks), stage_policy)
     if patois_probability is not None:
         formatted_lyrics = format_patois_song(formatted_lyrics, stage_policy)
+    formatted_lyrics = format_suno_chants(formatted_lyrics)
     language = concept.lyric_language.strip().lower()
     if language == "bilingual" and concept.bilingual_language == "japanese":
         if spanish_lyric_fields({"song": formatted_lyrics}):

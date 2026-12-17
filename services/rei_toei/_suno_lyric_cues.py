@@ -37,7 +37,14 @@ _WRAPPED_CHANT_RE = re.compile(
     re.IGNORECASE,
 )
 _TAGGED_CHANT_RE = re.compile(_CHANT_CUE + r"[ \t]+(?P<words>[^\[\]()（）\r\n]+)", re.IGNORECASE)
-SUNG_CHANT_GUIDANCE = "Put [Chant] and the words to sing on the same line, without parentheses."
+_STANDALONE_CHANT_RE = re.compile(
+    r"^[ \t]*" + _CHANT_CUE + r"[ \t]*\r?\n[ \t]*(?P<words>[^\[\]()（）\r\n]+)",
+    re.IGNORECASE | re.MULTILINE,
+)
+SUNG_CHANT_GUIDANCE = (
+    "Put [Chant] on its own line, then write the words to sing on the next line without parentheses. "
+    "Keep section headers separate from [Chant]."
+)
 _LEADING_VOCALIZATION_RE = re.compile(
     r"^\s*[（(](?P<vocal>[^()（）]+)[）)]\s*(?P<tail>.*)$"
 )
@@ -197,12 +204,22 @@ def _normalize_sung_chants(text: str) -> str:
 
 
 def has_sung_chant(text: str) -> bool:
-    """Recognize a normalized chant only when it contains sung words."""
+    """Recognize inline or standalone chants only when followed by sung words."""
+    matches = list(_TAGGED_CHANT_RE.finditer(text)) + list(_STANDALONE_CHANT_RE.finditer(text))
     return any(
         any(char.isalpha() for char in words)
         and words.strip().casefold() not in {"words", "sung words", "actual sung words", "to be sung"}
-        for match in _TAGGED_CHANT_RE.finditer(text)
+        for match in matches
         if (words := match.group("words"))
+    )
+
+
+def format_suno_chants(text: str) -> str:
+    """Separate chant cues from sung lines without changing their words."""
+    return "\n".join(
+        "[Chant]" if re.fullmatch(r"[ \t]*" + _CHANT_CUE + r"[ \t]*", line, re.IGNORECASE)
+        else re.sub(r"[ \t]*\[chant\][ \t]*(?=\S)", "\n[Chant]\n", line, flags=re.IGNORECASE).lstrip("\n")
+        for line in text.split("\n")
     )
 
 
