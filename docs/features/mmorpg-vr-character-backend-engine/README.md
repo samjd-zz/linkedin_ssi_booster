@@ -76,6 +76,7 @@ revocation policy.
 | [idea.md](idea.md) | Concept, market and differentiation |
 | [prd.md](prd.md), [prd-pilot-delivery.md](prd-pilot-delivery.md) | Requirements, acceptance metrics, risks |
 | [design.md](design.md) | Architecture, trust boundaries, pilot characters |
+| [human-roles-and-player.md](human-roles-and-player.md) | Who does what, the player's role, and what triggers learning |
 | [design-data-learning.md](design-data-learning.md) | Data model, review, XP ledger, privacy |
 | [design-api-operations.md](design-api-operations.md) | API, security, deployment, testing |
 | [design-reuse-and-dependencies.md](design-reuse-and-dependencies.md) | Reuse map, hazards, licenses, gap register |
