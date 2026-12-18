@@ -60,14 +60,13 @@ also confirms that `app` requires successful Argos initialization.
 
 The latest offline full-suite run deselected the two live Buffer tests and set
 `REI_LYRIC_LANGUAGE=bilingual` and `REI_BILINGUAL_LANGUAGE=japanese` to isolate
-the suite from the local configuration. It collected 2,347 tests (2,345
-selected). The current suite collects 2,361 tests, including the later
-ragga and shamanic cues, Patois cleanup, and combined section/chant regressions
-verified in focused runs below.
+the suite from the local configuration. It collected 2,361 tests, of which
+2,359 were selected and passed.
 
 | Collected | Passed | Skipped | Failed | Deselected | Source Coverage | Status |
 | --------- | ------ | ------- | ------ | ---------- | --------------- | ------ |
-| **2347** | **2345** | **0** | **0** | **2** | Not measured | Latest offline full-suite run; one terminal capability warning |
+| **2361** | **2359** | **0** | **0** | **2** | Not measured | Latest offline full-suite run; one terminal capability warning |
+| **2347** | **2345** | **0** | **0** | **2** | Not measured | Earlier offline full-suite run; one terminal capability warning |
 | **192** | **192** | **0** | **0** | **0** | Not measured | Optional shamanic vocal and instrumental cues, stage policy, chants and lyric layout |
 | **288** | **288** | **0** | **0** | **0** | Not measured | Standalone chants, nested section/chant repair, language validation and jungle modes |
 | **442** | **442** | **0** | **0** | **0** | Not measured | Suno assembly, lyric retries, styles, cues and Patois quality regressions |
@@ -146,14 +145,14 @@ verified in focused runs below.
 - **Previous Fix:** Intro vocalizations are always parenthesized (`[Ahh ahh ahh]` → `(Ahh ahh ahh)`), while parenthesized production directions such as `(Start with glitchy synth tones)` under `[Instrumental Build]` become bracketed. Echoed `(Instrumental Build)`/`Intro Verse` labels inside intro lines are removed, and duplicate intro vocalizations are dropped, so the `[Intro Verse]` holds only sung lyrics.
 - **Previous Fix:** Standalone sung `Heavy Bass Drop` and `Bass Drop` cues, recognized Japanese translations, and their Romaji are removed before hook selection and during final formatting, while the bracketed drop cue and real lyrics remain. Exact chaos cues become `[Chaos]`, including parenthetical or standalone forms. 43 stage-cue cases plus one console-parity case cover both paths, prompt instructions, and preservation of sung lyrics and instrumental tags.
 - **Previous Fix:** Rei lyrics no longer carry emoji such as `📐` into Suno output. Hook translations that contain emoji are rejected so Argos or the English line is used, hook text reaches the translators without emoji, the draft tidy pass strips emoji and drops emoji-only lines, and Suno assembly strips any remaining emoji before Romaji cues are generated; Japanese marks such as `ー`, `〜`, and `・` are kept. 24 cases cover the stripping rules, rejected translations with Argos fallback, the tidy pass, and emoji-free assembled sections and cues. The earlier fix routed bare `/rei` in `--console` through the same structured pipeline as `--rei-generate` with an auto-selected theme and replaced chat replies containing song sheets with structured songs (16 cases). 31 solo-palette regressions cover the loaded persona-aligned options, structured and console prompts, model-selected solos, custom and missing options, explicit invalid-configuration errors, stage-cue handling, preserved vocal parentheses, and structured/freeform cleanup. 4 prior Drop/Outro regressions cover parenthetical production directions and vocal ad-libs; 16 required-section/Solo regressions cover automatic repairs and instrumental formatting.
-- **Latest Run Scope:** Entire suite except the two live Buffer API tests, explicitly deselected to avoid account/network access: **2,307 passed, 0 failed, 2 deselected** with English/Japanese test settings. One non-terminal `term_image` warning remains.
+- **Latest Run Scope:** Entire suite except the two live Buffer API tests, explicitly deselected to avoid account/network access: **2,359 passed, 0 failed, 2 deselected** with English/Japanese test settings. One non-terminal `term_image` warning remains.
 - **Environment Specs:** Python 3.12.3, pytest 9.0.3, pytest-cov 7.1.0, coverage 7.17.0
 - **Coverage Scope:** `services`, `agents`, `main`, `cli`, and `scheduler` measured with pytest-cov. `content_calendar` was also requested but never imported, producing a coverage warning; it is not included in the reported denominator.
 - **Persona retrieval regression fix:** `test_persona_graph_retrieval.py` no longer hard-codes a private persona's project count. It compares loaded project IDs/order with the configured source JSON and verifies one evidence fact per project, including IDs, names, details, years, and skills. Fixture path overrides are restored even if loading fails. All 12 tests in that module pass; no persona data or production normalization behavior was changed.
 
 ### What These Results Measure
 
-The latest run executed **2,307 of 2,309 collected tests**, all passing.
+The latest run executed **2,359 of 2,361 collected tests**, all passing.
 The two live Buffer tests were explicitly deselected, not skipped or counted as passing;
 live API behavior was not verified by this run.
 

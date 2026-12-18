@@ -68,7 +68,7 @@ Samは日本語の知識パックを統合し、**ローマ字 → ひらがな 
 ##### <u>— Persona-Grounded Truth-Gated Adaptive-Continual-Learning Hybrid-RAG Multi-Avatar Content-Creation platform with Domain-Knowledge-Graph. Not your average [llm-wiki · GitHub](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) 🤪
 
 <p align="center">
-  <a href="#"><img src="https://img.shields.io/badge/version-beta--v0.0.4.3-F97316.svg" alt="Version beta-v0.0.4.3"></a>
+  <a href="#"><img src="https://img.shields.io/badge/version-beta--v0.0.4.4-F97316.svg" alt="Version beta-v0.0.4.4"></a>
   <a href="https://developer.nvidia.com/cuda-toolkit"><img src="https://img.shields.io/badge/CUDA-13.2.0-76B900.svg?logo=nvidia" alt="CUDA 13.2.0"></a>
   <a href="QUICKSTART.md#windows-wsl-2-nvidia-first-install"><img src="https://img.shields.io/badge/NVIDIA-WSL2%20%2F%20Docker-76B900.svg?logo=nvidia&logoColor=white" alt="NVIDIA GPU with Windows WSL 2 and Docker setup"></a>
   <a href="docs/amd-linux-quickstart.md"><img src="media/amd-radeon-vulkan.svg" alt="AMD Radeon Vulkan support on Linux"></a>
@@ -87,7 +87,7 @@ Samは日本語の知識パックを統合し、**ローマ字 → ひらがな 
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB.svg" alt="License MIT"></a>
-  <a href="docs/testing-and-dev.md"><img src="https://img.shields.io/badge/tests-2307%20passed%20%7C%202%20deselected-16A34A.svg" alt="Tests: 2307 passed, 0 failed, 2 live API tests deselected"></a>
+  <a href="docs/testing-and-dev.md"><img src="https://img.shields.io/badge/tests-2359%20passed%20%7C%202%20deselected-16A34A.svg" alt="Tests: 2359 passed, 0 failed, 2 live API tests deselected"></a>
   <a href="docs/testing-and-dev.md"><img src="https://img.shields.io/badge/coverage-79%25-yellow.svg" alt="Source statement coverage: 79% (12833 of 16182 statements), measured December 10, 2026"></a>
 </p>
 
@@ -446,7 +446,7 @@ The schema covers 17 tables across avatar intelligence, selection learning, trut
 - [SSI strategy](docs/ssi-and-strategy.md) — SSI model, content mapping, scheduler behavior, and reporting
 - [AI backend](docs/ai-backend-and-models.md) — Ollama setup and model recommendations
 - [NLP writing principles](docs/nlp-basics.md) — pattern interrupts, presupposition, anchoring, and ethical content guidelines
-- [Testing and development](docs/testing-and-dev.md) — 2,309 collected; 2,307 passed, 0 failed, 2 live Buffer tests deselected. Historical source coverage: **79% of statements** (16,182 statements; 3,349 missed; December 10, 2026). See the testing guide for configuration, scope and exclusions.
+- [Testing and development](docs/testing-and-dev.md) — 2,361 collected; 2,359 passed, 0 failed, 2 live Buffer tests deselected. Historical source coverage: **79% of statements** (16,182 statements; 3,349 missed; December 10, 2026). See the testing guide for configuration, scope and exclusions.
 
 ## 🐳 Docker via `run.sh` (Recommended)
 
