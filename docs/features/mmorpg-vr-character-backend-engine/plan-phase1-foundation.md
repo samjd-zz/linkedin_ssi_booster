@@ -109,10 +109,15 @@ prerequisites and applicable decisions are satisfied.
   and parent relationships server-side on every creator/API read, write,
   job/event read and proposal operation. Implement least-privilege operator,
   builder, reviewer and inspector roles; prohibit body IDs as authority.
+  Grant synthetic test interactions to builder and reviewer (never the
+  inspector) and enforce submitter ≠ approver unless studio single-reviewer
+  mode is on, auditing each `self_approved` decision.
   Use TLS and secret-safe configuration.
 - **Verification:** API tests across two studios/worlds/classes reject forged,
   expired, revoked and wrongly scoped credentials and enumerate no protected
   data. Mutations, event reads and job polling enforce the same checks.
+  Inspector test interactions are rejected; self-approval is rejected by
+  default and audited when single-reviewer mode allows it.
 
 ## F1-06 — Verify Authoritative Game-State Assertions
 

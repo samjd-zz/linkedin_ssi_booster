@@ -63,7 +63,8 @@ been approved. Estimates are approximate person-hours including focused tests.
   rather than an SSI component, and pass `confidence` to reviewers as a signal.
   Accept `technique` candidates (genre profiles, stage-cue conventions, chant
   formats, structure rules) and reviewer-submitted `exemplar` candidates
-  (approved song, Strudel pattern, curated post draft). Build `_seed.py` to
+  (approved song, Strudel pattern, curated post draft) through
+  `POST /classes/{class}/candidates`. Build `_seed.py` to
   import Sam (`load_avatar_state`) and Rei (`load_rei_persona`,
   `load_rei_domain_knowledge`, `load_strudel_patterns`) once as the
   founder-approved starting snapshot; existing extracted knowledge enters as

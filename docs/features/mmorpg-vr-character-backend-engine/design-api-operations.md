@@ -41,8 +41,15 @@ deployment. Bind assertion reuse to the same idempotent request; reject
 cross-request replay. Transport authentication does not turn client-supplied
 inventory, permissions, or claims into server state.
 
+Separation of duties: by default the submitter of a candidate cannot approve
+it. A studio policy may enable single-reviewer mode for small teams; each
+self-approved decision is then recorded with `self_approved=true` in the audit
+log and shown in the inspector.
+
 For creator testing, require an authorized test identity and isolated
-synthetic session/state signed by a designated test authority. Never grant a
+synthetic session/state signed by a designated test authority. Test
+interactions are granted to world builders and reviewers; the inspector stays
+read only and the operator may grant the permission explicitly. Never grant a
 creator or browser access to player-private history merely to test an NPC.
 Only permitted context reaches inference; authorize action proposals as
 non-executable data, not game-server commands.
@@ -62,6 +69,7 @@ implementation deliverables, not assumed current interfaces.
 | `POST /worlds/{world}/classes` | Create an isolated class and validated progression/source policies. |
 | `POST /classes/{class}/npcs`; `PATCH /npcs/{npc}` | Configure NPC persona, voice metadata, initial level, opt-in and safe fallback. |
 | `POST /classes/{class}/sources`; `POST /sources/{source}/fetches` | Register approved URL/feed and request a restricted fetch. |
+| `POST /classes/{class}/candidates` | Reviewer or world builder submits a candidate (typically an `exemplar`) with item type and provenance; it enters the queue at 0 XP. |
 | `GET /classes/{class}/candidates`; `POST /candidates/{candidate}/decisions` | Review provenance/signals and approve or reject; approval starts publication. |
 | `GET /classes/{class}/snapshots/{version}`; `POST /facts/{fact}/revocations` | Inspect an authorized snapshot or revoke a fact. |
 | `GET /npcs/{npc}/progress`; `GET /npcs/{npc}/xp-events` | Inspect current projection, unlocks and paginated event history. |

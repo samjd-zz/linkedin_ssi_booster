@@ -42,9 +42,9 @@ F1-05). One person may hold several roles in the two-founder pilot.
 | Role | Does | Cannot |
 | --- | --- | --- |
 | **Operator** (studio owner) | Creates worlds and policy defaults; controls budgets, inference mode, privacy and role grants. | Bypass review or the gate. |
-| **World builder** | Drafts and publishes canon; configures classes and NPCs (persona, voice metadata, starting level, opt-in, fallback); sets XP weights, caps, thresholds and unlocks; registers approved URLs/RSS and requests restricted fetches. | Make fetched content retrievable or award XP. |
-| **Reviewer** | Works the candidate queue; approves, rejects or requests corrections; revokes items. This is the only "learn" gate. | Approve a candidate that conflicts with canon. |
-| **Inspector** (read only) | Views progress, XP events, unlocks, snapshots, jobs, usage and gate outcomes. | Change anything. |
+| **World builder** | Drafts and publishes canon; configures classes and NPCs (persona, voice metadata, starting level, opt-in, fallback); sets XP weights, caps, thresholds and unlocks; registers approved URLs/RSS and requests restricted fetches; may submit exemplar candidates and run synthetic test interactions. | Make fetched content retrievable or award XP. |
+| **Reviewer** | Works the candidate queue; submits exemplar candidates; approves, rejects or requests corrections; revokes items; runs synthetic test interactions. This is the only "learn" gate. | Approve a candidate that conflicts with canon, or approve their own submission unless single-reviewer mode is on (then audited). |
+| **Inspector** (read only) | Views progress, XP events, unlocks, snapshots, jobs, usage and gate outcomes. | Change anything or run test interactions. |
 | **Game server / bridge** (service identity) | Authenticates players, signs short-lived state assertions, sends utterances, renders gated text, decides on action proposals. | Act outside its granted worlds and NPCs. |
 | **Player** | Converses with NPCs through the game. | Add sources, submit or approve candidates, change a character, or award XP. |
 
@@ -103,6 +103,24 @@ consent and provenance, a player contribution could enter the candidate queue.
 It would still need reviewer approval and publication before any XP. P0 keeps
 this path off (I3-01); a P1 delivery needs its own approved plan.
 
+### 2.5 Making it fun without touching the ledger
+
+Everything below lives in the game server, bridge and presentation layer. It
+changes how learning *feels* to players, never what the character knows: no
+player-authored canon and no player-earned XP in P0.
+
+| Idea | How it works with existing contracts |
+| --- | --- |
+| **Level-gated banter and lore drops** | Each unlock tier maps to creator-authored dialogue banks, secrets and callbacks for Sam and Rei (FR-12 unlocks). Returning players notice new material after a reviewer publishes it. |
+| **"Something changed" moments** | The bridge reads progression events (`GET /worlds/{world}/events`) and stages an in-world cue on level-up: Rei teases a new set, Sam pins a new bulletin. |
+| **Toy action proposals** | Allowlisted, cosmetic proposal types such as lighting cues, a chant or drop callout, a quest hint or a UI ping. They stay non-executable; the game server validates and plays them (FR-16). |
+| **Seasonal framing for Rei** | Batches of approved techniques and exemplars are presented as seasonal sets or festival lineups. The framing is presentation only; the items went through normal review. |
+| **Rumors and requests (P1)** | Under FR-21, player submissions go to a separate, clearly labeled gossip/request queue that NPCs may mention *as rumor*. Nothing in it is canon or XP unless a reviewer later approves it as a normal candidate. |
+
+Guardrail: if an idea needs a new action type, unlock mapping or event field,
+add it to the allowlist or progression policy first; the bridge must not
+invent state the engine never published.
+
 ## 3. What "Triggering Learn" Looks Like
 
 | Step | Who | XP |
@@ -139,10 +157,10 @@ and quality scores never award XP. Players appear nowhere in this table.
 
 | ID | Gap | Proposed resolution |
 | --- | --- | --- |
-| R-01 | The API table has no route to **submit** a candidate, which reviewer-submitted `exemplar` items need (L2-03). | Add `POST /classes/{class}/candidates` for reviewer and world-builder roles, with provenance and item type. |
+| R-01 | The API table had no route to **submit** a candidate, which reviewer-submitted `exemplar` items need (L2-03). | **Resolved:** `POST /classes/{class}/candidates` for reviewer and world builder, with provenance and item type ([API §2](design-api-operations.md#2-http-api-contract); L2-03). |
 | R-02 | No role or entry point is named for the **seed import** (`_seed.py`). | Operator-only, one-time, founder-approved command or job; idempotent and scoped to the pilot world. |
-| R-03 | **Self-approval** is unspecified: can the person who submitted an exemplar approve it? | Decide in F1-01. Recommend a second approver where staffing allows, and an audit flag otherwise. |
-| R-04 | **Test interactions** use a synthetic identity (F1-06, P4-02), but no role is named; the inspector is read only. | Grant test interactions to world builder and reviewer; keep inspector read only. |
+| R-03 | **Self-approval** was unspecified. | **Resolved:** submitter ≠ approver by default; studio single-reviewer mode allows it with an audited `self_approved` flag shown in the inspector ([API §1](design-api-operations.md#1-identity-authorization-and-trust); F1-05). |
+| R-04 | **Test interactions** use a synthetic identity (F1-06, P4-02), but no role was named; the inspector is read only. | **Resolved:** granted to world builder and reviewer; inspector stays read only (API §1; F1-05). |
 | R-05 | Player-facing **privacy request** flow is described as API calls only. | The studio or game server relays player requests; document this in the integration guide (P4-07). |
 
 ## 6. Traceability
