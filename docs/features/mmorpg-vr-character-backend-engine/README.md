@@ -81,3 +81,4 @@ revocation policy.
 | [design-api-operations.md](design-api-operations.md) | API, security, deployment, testing |
 | [design-reuse-and-dependencies.md](design-reuse-and-dependencies.md) | Reuse map, hazards, licenses, gap register |
 | [plan.md](plan.md) | Phases, quality gates, checklist |
+| [parallel-plan.md](parallel-plan.md) | Team work streams, dependencies and integration gates |
