@@ -63,6 +63,7 @@ from services.rei_toei._song_structure import (
 from services.rei_toei._style_policy import apply_song_style, fit_style_tempo, style_template_key
 from services.rei_toei._song_tidy import clean_lyrics_metadata, relocate_breakdown_lyrics, relocated_breakdown_lyrics, tidy_song_sections
 from services.rei_toei._stage_policy import load_stage_policy
+from services.rei_toei._suno_blocklist import scrub_suno_text, scrub_suno_value
 from services.rei_toei._suno_blocks import (
     _append_normalized_section as _append_normalized_section,
     _build_suno_lyric_blocks,
@@ -435,7 +436,7 @@ def assemble_suno_prompt(
     formatted_lyrics = ensure_suno_quality("\n\n".join(lyric_blocks), stage_policy)
     if patois_probability is not None:
         formatted_lyrics = format_patois_song(formatted_lyrics, stage_policy)
-    formatted_lyrics = format_suno_chants(formatted_lyrics)
+    formatted_lyrics = scrub_suno_text(format_suno_chants(formatted_lyrics))
     language = concept.lyric_language.strip().lower()
     if language == "bilingual" and concept.bilingual_language == "japanese":
         if spanish_lyric_fields({"song": formatted_lyrics}):
@@ -450,9 +451,9 @@ def assemble_suno_prompt(
 
     tempo = fit_style_tempo(concept, formatted_lyrics, domain_knowledge, stage_policy.style)
 
-    suno_tags = _build_rich_suno_tags(
+    suno_tags = scrub_suno_text(_build_rich_suno_tags(
         concept, domain_knowledge, template_key, delivery=tempo.delivery, style=stage_policy.style
-    )
+    ))
     if stage_policy.uses_jungle_vocal_cues:
         suno_tags = ", ".join(
             tag for tag in _split_csv_descriptors(suno_tags)
@@ -494,10 +495,10 @@ def assemble_suno_prompt(
         metadata["patois_quality_warnings"] = list(lyrics.quality_warnings)
     suno_prompt = SunoPrompt(
         song_id=concept.song_id,
-        title=concept.title,
+        title=scrub_suno_text(concept.title),
         suno_prompt=suno_tags,
         lyrics=formatted_lyrics,
-        metadata=metadata,
+        metadata=scrub_suno_value(metadata),
         evidence_ids=concept.evidence_ids,
         generated_at=datetime.now().isoformat()
     )

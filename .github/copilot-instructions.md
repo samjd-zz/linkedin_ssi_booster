@@ -116,7 +116,7 @@ linkedin_ssi_booster/
 │       ├── _config.py / _models.py / _loaders.py  # config, contracts, persona loaders
 │       ├── service.py             # Rei service facade
 │       ├── _suno_pipeline.py      # compose_lyrics + assemble_suno_prompt orchestration
-│       ├── _suno_*.py             # concept, themes, tags, sections, blocks, JSON, cleanup, quality, validation, submission
+│       ├── _suno_*.py             # concept, themes, tags, sections, blocks, blocklist, JSON, cleanup, quality, validation, submission
 │       ├── _lyric_*.py            # lyric prompts, checks, Romaji cues
 │       ├── _hook_translation.py   # English-first hook translation batches
 │       ├── _argos_fallback.py     # offline Argos en→ja fallback
@@ -250,14 +250,14 @@ linkedin_ssi_booster/
   source .venv/bin/activate && python -m pytest -q   # full suite
   ```
 - **Write unit tests** for every new module or significant new function — place them in `tests/test_<module_name>.py` following the patterns in `tests/test_learning_report.py` and `tests/test_confidence_scoring.py`. Tests must pass before a task is considered complete.
-- **Update `docs/testing-and-dev.md`** whenever the test count changes (current: 2,359 passed, 0 failed, 2 deselected) or new behaviour is covered — keep the test table and count in sync.
+- **Update `docs/testing-and-dev.md`** whenever the test count changes (current: 2,376 passed, 0 failed, 2 deselected) or new behaviour is covered — keep the test table and count in sync.
 - **Update README.md** whenever you change how the tool is configured, how a feature works, or what env vars are required — keep the docs in sync with the code.
 - **Update relevant feature docs** in `docs/features/` when implementing new subsystems.
 
 ## Version & Test Status
 
 - **Version**: beta-v0.0.4.4
-- **Test Count**: 2,361 collected; 2,359 passed, 0 skipped, 0 failed, 2 deselected
+- **Test Count**: 2,378 collected; 2,376 passed, 0 skipped, 0 failed, 2 deselected
 - **Test Isolation**: Database tests use in-memory SQLite for speed and isolation
 
 ## Docker & Deployment

@@ -19,6 +19,7 @@ from urllib import parse as urllib_parse
 from urllib import request as urllib_request
 
 from ._models import SunoTask
+from ._suno_blocklist import scrub_suno_text, scrub_suno_value
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +93,8 @@ async def generate_music_api(
         api_key: Suno API key (defaults to SUNO_API_KEY env var).
         negative_tags: Optional styles to exclude in custom mode.
 
+    Every text field is scrubbed of Suno-blocked words before it is sent.
+
     Returns:
         Dict wrapping the task ID for compatibility with submit_to_suno:
         ``{"data": [{"id": "<taskId>"}]}``
@@ -105,6 +108,10 @@ async def generate_music_api(
 
     if not api_key:
         raise ValueError("SUNO_API_KEY environment variable is required for Suno API integration")
+
+    # Last line of defense: Suno rejects the whole task with SENSITIVE_WORD_ERROR.
+    title, tags, prompt = scrub_suno_text(title), scrub_suno_text(tags), scrub_suno_text(prompt)
+    lyrics, negative_tags = scrub_suno_value(lyrics), scrub_suno_value(negative_tags)
 
     base_url = os.getenv("SUNO_API_BASE_URL", _DEFAULT_BASE_URL).rstrip("/")
     model = os.getenv("SUNO_MODEL", _DEFAULT_MODEL)

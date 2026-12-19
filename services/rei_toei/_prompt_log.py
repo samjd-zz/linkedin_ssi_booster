@@ -1,4 +1,4 @@
-"""Optional file-only logging of Rei's Ollama prompts."""
+"""Rei's Ollama request boundary: optional file-only prompt logging and Suno-safe replies."""
 
 import json
 import logging
@@ -6,6 +6,7 @@ import os
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal
 
+from services.rei_toei._suno_blocklist import scrub_suno_value
 from services.shared import get_rei_toei_dir
 
 if TYPE_CHECKING:
@@ -23,7 +24,7 @@ def rei_chat(
     max_tokens: int,
     format: Literal["", "json"] | dict[str, Any] | None = None,
 ) -> str:
-    """Log the complete Rei prompt when enabled, then make the usual request."""
+    """Log the complete Rei prompt when enabled, make the request, and rewrite Suno-blocked words."""
     if os.getenv("REI_TOEI_LOG_PROMPTS", "false").strip().lower() in {"true", "1", "yes", "on"}:
         try:
             path = get_rei_toei_dir() / "rei_ollama_prompts.log"
@@ -39,5 +40,7 @@ def rei_chat(
         except OSError as exc:
             logger.warning("Could not write Rei Ollama prompt log: %s", exc)
     if format is None:
-        return ollama._chat(system, user, max_tokens=max_tokens)
-    return ollama._chat(system, user, max_tokens=max_tokens, format=format)
+        reply = ollama._chat(system, user, max_tokens=max_tokens)
+    else:
+        reply = ollama._chat(system, user, max_tokens=max_tokens, format=format)
+    return scrub_suno_value(reply)

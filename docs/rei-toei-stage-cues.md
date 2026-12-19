@@ -428,7 +428,7 @@ cues shape the ending. Combine them with the cross-genre palette that follows.
 
 | Genre / style | Opening and development | Transition / feature | Closing |
 |---|---|---|---|
-| Reggae / dub / ska | `[Offbeat Guitar]`, `[Bass Intro]`, `[Skank Guitar]` | `[Dub Echo]`, `[Horn Break]`, `[Drum And Bass Break]` | `[Tape Echo Fade]` |
+| Reggae / dub / ska | `[Offbeat Guitar]`, `[Bass Intro]`, `[One Drop Drums]` | `[Dub Echo]`, `[Horn Break]`, `[Drum And Bass Break]` | `[Tape Echo Fade]` |
 | Dancehall | `[Riddim Intro]`, `[Air Horn]` | `[Toasting]`, `[Riddim Switch]` | `[Pull Up]` |
 | Reggaeton / Latin pop | `[Dembow Intro]`, `[Latin Percussion]` | `[Percussion Break]`, `[Brass Lift]` | `[Rhythmic Fade]` |
 | Salsa / Afro-Cuban | `[Piano Montuno]`, `[Clave Pattern]` | `[Timbale Solo]`, `[Conga Solo]`, `[Horn Response]` | `[Ensemble Hit]` |
@@ -497,6 +497,11 @@ belongs immediately below the corresponding Japanese lyric, not in `cues`.
   runs load it afresh. Metadata records `stage_cue_profile`.
 - Edit existing `suno_best_practices.prompt_rules` if custom prose guidance
   contradicts the selected profile.
+- Do not use Suno-blocked words, such as `skank`, in cue names or style text.
+  Rei rewrites words listed in `SUNO_BLOCKED_WORDS`
+  (`services/rei_toei/_suno_blocklist.py`) in model replies and again before
+  submission, so a cue containing one would no longer match its configured
+  name. Use a neutral name such as `[Reggae Offbeat Guitar]`.
 - Preview before submission:
 
 ```bash

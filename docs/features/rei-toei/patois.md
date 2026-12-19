@@ -31,7 +31,7 @@ Jungle/DnB starts at **170 BPM**, with a **160-176 BPM** range. Ragga jungle
 starts at **174 BPM**, with a **160-176 BPM** range. In Patois mode,
 lyric-density fitting respects the selected profile's ceiling.
 
-The separate ragga profile combines 90s rolling Amen breaks, reggae guitar skank,
+The separate ragga profile combines 90s rolling Amen breaks, reggae offbeat guitar,
 a gritty Reese bassline over a centered mono sub drone, sirens, rising filters,
 rapid snare rolls and energetic ragga toasting. Its vocal style guidance is
 gender-neutral. Its Intro and Drop can contain sung lyrics. The optional
@@ -41,7 +41,7 @@ standalone `Chopped Amen Break Fill` is formatted as `[Chopped Amen Break Fill]`
 not sung. Both Jungle profiles also bracket standalone `Amen break crash` as
 `[Amen Break Crash]`, leaving sung lines that mention it unchanged. Optional
 `[Reverb-heavy Jamaican MC Toasting]` and `[Gunshot Rimshot]`
-cues are available, along with sub-bass drone and echo, reggae guitar skank,
+cues are available, along with sub-bass drone and echo, reggae offbeat guitar,
 rolling jungle breaks, snare roll, rising synth filter, and rhythmic MC chatter.
 These are optional, not a fixed sequence. Ragga ad-libs include
 `(Pull it up, selector... rewind!)`.
@@ -52,6 +52,9 @@ guarantees idiomatic output. For direct Suno API submission, it sends
 neurofunk, liquid dnb, future bass` as `negativeTags`; the same string is saved as
 `metadata.negative_tags` for manual entry into Suno's Exclude Styles box.
 These are model directions, not guarantees about the rendered sound.
+Suno rejects the word `skank`, so Rei rewrites it before submission: Patois
+`skankin'` becomes `dancin'`, and a guitar skank becomes an offbeat guitar.
+See the README's Suno-blocked words feature.
 
 ## Probability and composition
 

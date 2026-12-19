@@ -99,7 +99,7 @@ def test_ragga_patois_draft_revoice_and_format_preserve_adlibs(
     assert "chopped amen break" in prompt.suno_prompt.lower()
     assert "174 bpm" in prompt.suno_prompt.lower()
     assert "ragga toasting" in prompt.suno_prompt.lower()
-    assert "reggae guitar skank" in prompt.suno_prompt.lower()
+    assert "offbeat guitar" in prompt.suno_prompt.lower()
     assert "gritty reese bass" in prompt.suno_prompt.lower()
     assert "male" not in prompt.suno_prompt.lower()
     assert prompt.metadata["negative_tags"] == "modern EDM, clean pop vocals, neurofunk, liquid dnb, future bass"
@@ -134,7 +134,7 @@ def test_ragga_style_keeps_requested_sounds_with_each_delivery(ragga) -> None:
         assert len(tags) <= 220
         for sound in (
             "174 bpm", "ragga jungle", "toasting", "fast chatter", "vocal stabs",
-            "chopped amen break", "reggae guitar skank", "dub siren",
+            "chopped amen break", "offbeat guitar", "dub siren",
             "gritty reese bass", "sub drone", "rising filter", "rapid snare rolls",
         ):
             assert sound in tags
@@ -158,7 +158,7 @@ def test_new_ragga_cues_survive_composition_and_assembly(
     domain, concept = ragga
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
     draft = _draft()
-    draft["intro"] = "Deep Sub Bass Drone\n[Reggae Guitar Skank]\nThe yard wakes to a distant sound"
+    draft["intro"] = "Deep Sub Bass Drone\n[Reggae Offbeat Guitar]\nThe yard wakes to a distant sound"
     draft["pre_chorus"] = "[Rapid Snare Roll]\nRising Synth Filter\nWe raise the signal"
     draft["drop"] += "\n[Rolling Jungle Breaks]\n[Rhythmic MC Chatter]"
     draft["outro"] += "\nSub Bass Echo"
@@ -169,7 +169,7 @@ def test_new_ragga_cues_survive_composition_and_assembly(
     prompt = assemble_suno_prompt(concept, lyrics, domain)
 
     for cue in (
-        "Deep Sub Bass Drone", "Reggae Guitar Skank", "Rapid Snare Roll",
+        "Deep Sub Bass Drone", "Reggae Offbeat Guitar", "Rapid Snare Roll",
         "Rising Synth Filter", "Rolling Jungle Breaks", "Rhythmic MC Chatter",
         "Sub Bass Echo",
     ):
@@ -326,6 +326,37 @@ def test_ragga_exclusions_reach_suno_http_payload(ragga, monkeypatch: pytest.Mon
     payload = request.call_args.args[3]
     assert payload["negativeTags"] == prompt.metadata["negative_tags"]
     assert payload["prompt"] == prompt.lyrics
+
+
+def test_suno_blocked_word_from_theme_or_model_never_reaches_suno(
+    ragga, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from dataclasses import asdict
+
+    from services.rei_toei import _suno_client
+    from services.rei_toei._suno_concept import generate_song_concept
+
+    domain, _ = ragga
+    monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+    model = MagicMock()
+    model._chat.return_value = "{}"
+    concept = generate_song_concept(Theme("yard", "Skank Night", [], [], 1, 1), load_rei_persona(), domain, ollama=model)
+    draft = _draft()
+    draft["intro"] = "Reggae Guitar Skank\nThe yard wakes to a distant sound"
+    draft["verse_1"] = "We skank inna di yard tonight\nThe rain is falling on the roof"
+    model._chat.return_value = json.dumps(draft)
+    lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
+    prompt = assemble_suno_prompt(concept, lyrics, domain)
+    request = MagicMock(return_value=(200, {"code": 200, "data": {"taskId": "task"}}))
+    monkeypatch.setattr(_suno_client, "_request_json", request)
+
+    asyncio.run(submit_to_suno(prompt, api_key="test-key"))
+
+    assert "[Reggae Offbeat Guitar]" in prompt.lyrics
+    assert "We dance inna di yard tonight" in prompt.lyrics
+    assert prompt.title == "Dance Night Protocol"
+    assert "skank" not in json.dumps(asdict(prompt)).lower()
+    assert "skank" not in json.dumps(request.call_args.args[3]).lower()
 
 
 @pytest.mark.parametrize("preview_mode", [False, True])
