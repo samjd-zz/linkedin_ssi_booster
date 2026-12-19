@@ -37,6 +37,7 @@ flowchart LR
 | Document | Scope |
 | --- | --- |
 | **This document** | Architecture, trust boundaries, components, interaction, and existing-code alignment. |
+| [Architecture diagrams](architecture.md) | End-to-end flows, transaction boundaries, deployment and recovery across the designs. |
 | [Data & Learning](design-data-learning.md) | Data schema, isolation, ingestion, publication, XP, revocation, and privacy lifecycle. |
 | [API & Operations](design-api-operations.md) | API/event contracts, security, deployment, observability, testing, and delivery gates. |
 | [Reuse & Dependencies](design-reuse-and-dependencies.md) | Verified reuse map, dependency inventory, hazards, language scope, licenses, conventions and gap register. |

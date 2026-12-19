@@ -4,8 +4,8 @@
 pending before implementation starts.
 
 A stateful backend for AI characters (NPCs) in multiplayer games, virtual
-worlds and VR. It replaces static dialogue trees with characters that stay in
-persona, never break world canon, and **level up as they learn reviewed
+worlds and VR. It replaces static dialogue trees with characters designed to
+stay in persona, respect world canon, and **level up as they learn reviewed
 knowledge**. It grows out of the SSI Booster's existing grounding, retrieval
 and learning code.
 
@@ -75,6 +75,7 @@ revocation policy.
 | --- | --- |
 | [idea.md](idea.md) | Concept, market and differentiation |
 | [prd.md](prd.md), [prd-pilot-delivery.md](prd-pilot-delivery.md) | Requirements, acceptance metrics, risks |
+| [architecture.md](architecture.md) | System diagrams, data ownership, turn and XP lifecycles, deployment and recovery |
 | [design.md](design.md) | Architecture, trust boundaries, pilot characters |
 | [human-roles-and-player.md](human-roles-and-player.md) | Who does what, the player's role, and what triggers learning |
 | [design-data-learning.md](design-data-learning.md) | Data model, review, XP ledger, privacy |
