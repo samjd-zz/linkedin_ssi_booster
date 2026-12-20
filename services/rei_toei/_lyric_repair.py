@@ -27,10 +27,12 @@ class LyricRepair:
 
     def __init__(
         self, concept: SongConcept, policy: StagePolicy, *, generation_language: str | None = None,
+        spanish_lyric_production: Mapping[str, Any] | None = None,
     ) -> None:
         self.concept = concept
         self.policy = policy
         self.generation_language = generation_language or concept.lyric_language
+        self.spanish_lyric_production = dict(spanish_lyric_production or {})
         self._draft: dict[str, Any] | None = None
         self._fields: dict[str, str] = {}
         self._line_counts: dict[str, int] = {}
@@ -43,6 +45,11 @@ class LyricRepair:
     def _language_guidance(self) -> str:
         mode = self.concept.lyric_language
         language = self.concept.bilingual_language
+        spanish_guidance = (
+            "\nSpanish lyric production guidance: "
+            + json.dumps(self.spanish_lyric_production, ensure_ascii=False)
+            if self.spanish_lyric_production else ""
+        )
         if self.generation_language == "english":
             guidance = "Write new sung lyrics in English only; preserve existing lines when explicitly requested."
             if mode == "bilingual" and language == "patois":
@@ -53,9 +60,12 @@ class LyricRepair:
         if mode == "bilingual" and language == "japanese":
             return "Use only English and Japanese; do not introduce Spanish or other languages."
         if mode == "bilingual" and language == "spanish":
-            return "Use only English and Spanish; do not introduce Japanese, Chinese, or Romaji."
+            return (
+                "Use only English and Spanish; do not introduce Japanese, Chinese, or Romaji."
+                + spanish_guidance
+            )
         if mode == "trilingual":
-            return "Use only English, Japanese, and Spanish."
+            return "Use only English, Japanese, and Spanish." + spanish_guidance
         if mode == "japanese":
             return "Write sung lyrics primarily in Japanese, using natural kana and kanji."
         return ""

@@ -199,13 +199,22 @@ def test_spanish_drafting_and_repairs_include_selected_musical_direction(
     assert "breakdown (required)" in user and "[Build-Up]" in user
     assert "rests and space between language changes" in system + user
 
-    repair = LyricRepair(concept, policy)
+    spanish_core_unit = domain.spanish_lyric_production["prosody"]["core_unit"]
+    assert "Spanish lyric production guidance" in system
+    assert spanish_core_unit in system
+
+    concept.lyric_language = language
+    concept.bilingual_language = "spanish"
+    repair = LyricRepair(
+        concept, policy, spanish_lyric_production=domain.spanish_lyric_production,
+    )
     repair.sections({"intro": "[Intro]"}, ["pre_chorus", "breakdown"])
     ollama = MagicMock()
     repair.request(ollama, system, user, "json")
 
     assert policy.style.arrangement in ollama._chat.call_args.args[1]
     assert "Keep instrumental cues consistent" in ollama._chat.call_args.args[1]
+    assert spanish_core_unit in " ".join(map(str, ollama._chat.call_args.args))
 
 
 def test_cyberpop_keeps_142_default_allows_170_and_uses_selected_template_tempo(

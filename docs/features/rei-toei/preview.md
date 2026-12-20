@@ -223,6 +223,8 @@ directly, with each language advancing the story rather than translating the
 same hook. Japanese lines receive bracketed Romaji cues, but an English sung
 echo after each Japanese line is not guaranteed. Unlike English/Japanese
 `translate` mode, trilingual mode does not translate selected English hooks.
+Spanish production guidance from `spanish_lyric_production` is loaded into
+draft and repair prompts whenever Spanish is part of the selected mix.
 The composer retries drafts
 that omit a language or stray too far from the mix. It checks the formatted
 song again so stage directions and pronunciation cues cannot supply the mix.

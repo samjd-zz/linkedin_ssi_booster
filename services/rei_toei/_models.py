@@ -45,6 +45,7 @@ class ReiDomainKnowledge:
     japanese_lyric_production: Dict[str, Any] = field(default_factory=dict)
     suno_best_practices: Dict[str, Any] = field(default_factory=dict)
     patois_lyric_production: Dict[str, Any] = field(default_factory=dict)
+    spanish_lyric_production: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

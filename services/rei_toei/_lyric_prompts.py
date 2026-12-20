@@ -19,11 +19,14 @@ MAX_SUNO_PRACTICE_RULES = 8
 _JAPANESE_RULE_WORDS = ("japanese", "romaji", "kana", "kanji")
 
 
-def _spanish_mix_instruction(targets: Mapping[str, float]) -> str:
+def _spanish_mix_instruction(
+    targets: Mapping[str, float],
+    production_guidance: Mapping[str, object] | None = None,
+) -> str:
     has_japanese = "Japanese" in targets
     languages = "English, Japanese, and Spanish" if has_japanese else "English and Spanish only"
     shares = ", ".join(f"{language} {target:.0%}" for language, target in targets.items())
-    return (
+    instruction = (
         f"Write one song in {languages}. Target shares of sung lines: {shares}. "
         f"Include at least {MIN_MIX_LINES} distinct, complete sung lines in each language. "
         "Make each language advance the same story, not translate the same hook. "
@@ -33,6 +36,12 @@ def _spanish_mix_instruction(targets: Mapping[str, float]) -> str:
         + ("Use natural Japanese kana and kanji, never Chinese; Romaji cues are handled separately."
            if has_japanese else "Do not write Japanese, Chinese, or Romaji.")
     )
+    if production_guidance:
+        instruction += (
+            "\nSpanish lyric production guidance: "
+            + json.dumps(production_guidance, ensure_ascii=False)
+        )
+    return instruction
 
 
 def _spanish_mix_brief(policy: StagePolicy, targets: Mapping[str, float]) -> str:
@@ -134,7 +143,10 @@ def build_lyric_prompts(
         "english": english_only_instruction,
     }.get("english" if patois_mode else lyric_language, english_only_instruction)
     if spanish_mix_targets:
-        language_instruction = _spanish_mix_instruction(spanish_mix_targets)
+        language_instruction = _spanish_mix_instruction(
+            spanish_mix_targets,
+            domain_knowledge.spanish_lyric_production,
+        )
     elif translate_mode:
         language_instruction = (
             f"{english_only_instruction} Selected lines will be translated into Japanese afterwards, so keep "

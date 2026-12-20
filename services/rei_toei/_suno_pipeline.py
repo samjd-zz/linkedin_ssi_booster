@@ -136,7 +136,12 @@ def compose_lyrics(
     )
     generation_language = "english" if translate_mode or patois_probability is not None else lyric_language
     japanese_bilingual_draft = generation_language == "bilingual" and not mix_targets
-    repair = LyricRepair(concept, stage_policy, generation_language=generation_language)
+    repair = LyricRepair(
+        concept,
+        stage_policy,
+        generation_language=generation_language,
+        spanish_lyric_production=domain_knowledge.spanish_lyric_production,
+    )
     lyric_format: Literal["json"] | dict[str, Any] = "json"
     if mix_targets:
         lyric_format = {

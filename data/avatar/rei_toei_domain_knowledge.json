@@ -1055,6 +1055,67 @@
     "tempo": "jungle_dnb: 160-176 BPM, default 170; jungle_ragga: 160-176 BPM, default 174. Retain the selected range after lyric-density fitting.",
     "compatibility": "Does not change English/Japanese/Spanish trilingual rules or shamanic_psytrance and cyberpop profiles. Preserve Suno V6_MINI limits and offline track saving."
   },
+  "spanish_lyric_production": {
+    "language_profile": {
+      "register": "Use contemporary, emotionally direct Spanish with natural conversational phrasing. Default to broadly intelligible Latin American Spanish unless the song's setting or request calls for a specific region.",
+      "regional_variation": "Keep regional vocabulary and idioms consistent; do not mix dialects or imitate accents through phonetic misspelling.",
+      "translation_policy": "Write original Spanish lines from the shared story and emotional arc. Do not translate English lines word for word."
+    },
+    "prosody": {
+      "core_unit": "Natural lexical stress and phrase-level breath guide Spanish melody fit; do not force English stress patterns onto Spanish words.",
+      "timing_rules": [
+        "Keep the stressed syllable of important words clear and place it naturally against the beat.",
+        "Vary line length to fit the melody; do not clip complete thoughts just to force identical meter.",
+        "Use natural vowel linking in sung phrases without forcing sinalefa or distorting pronunciation.",
+        "Leave breath space around dense passages, instrumental cues and language changes."
+      ],
+      "phrase_shapes": {
+        "verse": "Use complete, image-rich thoughts with conversational cadence and a clear narrative step.",
+        "pre_chorus": "Build anticipation by tightening phrases or repeating a meaningful word without fragmenting the grammar.",
+        "chorus": "Center a concise, memorable Spanish hook on the song's emotional image; keep following lines distinct and singable.",
+        "bridge": "Shift perspective or reveal a consequence with fresh imagery before the final return."
+      }
+    },
+    "word_choice_and_grammar": {
+      "guidelines": [
+        "Use natural Spanish word order, correct gender and number agreement, and idiomatic verb forms.",
+        "Preserve written accents, punctuation and ñ; do not use phonetic spellings as a pronunciation aid.",
+        "Use code-switching on complete line boundaries, with each language advancing the same story.",
+        "Choose regional terms only when they fit the song's setting, speaker and established register."
+      ],
+      "avoid": [
+        "Literal English calques or machine-translated phrasing",
+        "Inverted or incomplete grammar added only to force a rhyme",
+        "Decorative Spanish words that do not advance the scene or emotion",
+        "Caricatured dialect, inconsistent regional slang or phonetic misspelling"
+      ]
+    },
+    "rhyme_and_hook_design": {
+      "rhyme_model": "Favor natural assonance, internal rhyme, repeated vowel sounds and parallel phrasing over forced perfect rhyme.",
+      "hook_techniques": [
+        "Repeat a short, meaningful image or phrase at a natural cadence.",
+        "Use clear open vowels on sustained hook notes when the wording remains idiomatic.",
+        "Use call-and-response selectively and keep the response distinct from a translation of the preceding line."
+      ]
+    },
+    "vocal_production": {
+      "delivery": [
+        "Keep consonants and word boundaries intelligible in fast or heavily processed passages.",
+        "Let sustained vowels carry emotion without stretching words until their natural stress becomes unclear.",
+        "Use echoes or backing responses selectively so the Spanish lead remains understandable."
+      ],
+      "processing": [
+        "Place delay throws at phrase endings rather than washing every Spanish line.",
+        "Keep a clear lead vocal beneath doubles, harmonies and effects."
+      ]
+    },
+    "quality_checks": [
+      "Spanish lines are idiomatic, grammatically complete and natural when spoken aloud.",
+      "Accents, punctuation and ñ are preserved.",
+      "Spanish lines add new images or story information instead of translating English lines.",
+      "Regional register and syllable stress remain consistent with the song's speaker and melody."
+    ]
+  },
   "technical_metaphor_library": {
     "recursion": [
       "nested architectural depths",

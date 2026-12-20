@@ -3268,6 +3268,10 @@ def test_rei_toei_domain_knowledge_includes_romaji():
     assert "romaji" in jlp.get("language_profile", {}).get("primary_script", "").lower() or "romaji" in jlp.get("language_profile", {}).get("romanization", "").lower()
     assert "romaji" in jlp.get("script_and_word_choice", {})
 
+    slp = dk.spanish_lyric_production
+    assert "Spanish" in slp.get("language_profile", {}).get("register", "")
+    assert "core_unit" in slp.get("prosody", {})
+
     # Check suno prompt templates include a Romaji template
     templates = dk.suno_prompt_templates
     assert "romaji_cyberpop_template" in templates

@@ -267,9 +267,12 @@ def test_trilingual_retries_then_keeps_spanish_lyrics_and_japanese_cues(
     user_prompt = ollama._chat.call_args_list[0].args[1]
     assert "chorus: Write Chorus primarily in Spanish" in user_prompt
     assert "verse_2: Write Verse 2 primarily in Japanese" in user_prompt
+    spanish_core_unit = domain.spanish_lyric_production["prosody"]["core_unit"]
+    assert spanish_core_unit in system_prompt
     schema = ollama._chat.call_args_list[0].kwargs["format"]
     assert schema["required"] == ["verse_1", "chorus", "verse_2", "outro"]
     assert "2 distinct original Spanish sung lines" in ollama._chat.call_args_list[1].args[1]
+    assert spanish_core_unit in ollama._chat.call_args_list[1].args[1]
     assert "雨が窓をたたく\n[ame ga mado o tataku]\nRain taps against the window" in prompt.lyrics
     assert "Mi corazón vuelve a latir bajo la lluvia\nAbre la ventana para que entre la mañana" in prompt.lyrics
     assert "Hold the door for morning" in prompt.lyrics
