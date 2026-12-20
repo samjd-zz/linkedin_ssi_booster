@@ -1,5 +1,6 @@
 """Build Suno style tags, description prompts, and template selection."""
 
+import random
 import re
 from typing import Any, List
 
@@ -8,6 +9,7 @@ from services.rei_toei._style_policy import StylePolicy, _genre_tag_key, apply_s
 
 _SUNO_STYLE_TAG_CHAR_LIMIT = 220
 _SUNO_STYLE_TAG_MAX_ITEMS = 16
+_OPTIONAL_TAG_LIMIT = 2
 _BPM_TAG_RE = re.compile(r"\b(\d{2,3})\s*bpm\b", re.IGNORECASE)
 
 
@@ -125,10 +127,14 @@ def _build_rich_suno_tags(
     except (KeyError, ValueError):
         rendered_template = str(template_value)
 
-    descriptors: List[str] = [f"{concept.bpm} bpm"]
+    priority = [f"{concept.bpm} bpm"]
     if delivery:
-        descriptors.append(delivery)
-    descriptors.extend(_split_csv_descriptors(rendered_template))
+        priority.append(_clean_style_descriptor(delivery))
+    if style and style.optional_tags:
+        # Keep explicit tags like "1/16th" intact and stable across reassembly.
+        count = min(_OPTIONAL_TAG_LIMIT, len(style.optional_tags))
+        priority.extend(random.Random(concept.song_id).sample(style.optional_tags, count))
+    descriptors = _split_csv_descriptors(rendered_template)
     descriptors.extend(concept.genre_tags[:4])
     descriptors.append(concept.mood.replace("_", " "))
 
@@ -160,9 +166,7 @@ def _build_rich_suno_tags(
     descriptors.extend(metaphor_hits[:4])
 
     canonical_bpm_tag = f"{concept.bpm} bpm"
-    deduped_clean = _dedupe_keep_order(
-        [_clean_style_descriptor(d) for d in descriptors if _clean_style_descriptor(d)]
-    )
+    deduped_clean = _dedupe_keep_order(priority + [_clean_style_descriptor(d) for d in descriptors])
 
     # Keep a single canonical BPM tag and drop conflicting BPM phrases.
     normalized_descriptors: List[str] = []

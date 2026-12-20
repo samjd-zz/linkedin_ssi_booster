@@ -39,6 +39,7 @@ class StylePolicy:
     remove_bridge_echoes: bool = True
     cue_aliases: Mapping[str, str] = field(default_factory=dict)
     exclude_styles: str = ""
+    optional_tags: tuple[str, ...] = ()
 
     def guidance(self) -> str:
         if not self.genre_tags:
@@ -93,7 +94,7 @@ def parse_style_policy(raw: Any, path: str) -> StylePolicy:
         raise ValueError(f"{path} must be an object")
     allowed = {
         "genre_tags", "template", "bpm", "arrangement", "energy", "dense_delivery",
-        "sparse_delivery", "density", "quality", "cue_aliases", "exclude_styles",
+        "sparse_delivery", "density", "quality", "cue_aliases", "exclude_styles", "optional_tags",
     }
     if set(raw) - allowed:
         raise ValueError(f"{path} contains unknown settings: {sorted(set(raw) - allowed)}")
@@ -101,6 +102,12 @@ def parse_style_policy(raw: Any, path: str) -> StylePolicy:
     if not isinstance(tags, list) or not tags:
         raise ValueError(f"{path}.genre_tags must be a nonempty list")
     genres = tuple(_text(tag, f"{path}.genre_tags") for tag in tags)
+    optional = raw.get("optional_tags", [])
+    if not isinstance(optional, list):
+        raise ValueError(f"{path}.optional_tags must be a list")
+    optional_tags = tuple(_text(tag, f"{path}.optional_tags") for tag in optional)
+    if any("," in tag for tag in optional_tags):
+        raise ValueError(f"{path}.optional_tags must contain one descriptor per entry")
     template = _text(raw.get("template"), f"{path}.template")
     bpm = raw.get("bpm")
     if not isinstance(bpm, Mapping) or set(bpm) != {"min", "max", "default"}:
@@ -149,7 +156,7 @@ def parse_style_policy(raw: Any, path: str) -> StylePolicy:
     if len(exclude_styles) > 1000:
         raise ValueError(f"{path}.exclude_styles must not exceed 1000 characters")
     return StylePolicy(
-        genre_tags=genres, template=template, bpm_range=(low, high, default),
+        genre_tags=genres, optional_tags=optional_tags, template=template, bpm_range=(low, high, default),
         arrangement=_text(raw.get("arrangement"), f"{path}.arrangement"),
         energy=_text(raw["energy"], f"{path}.energy") if "energy" in raw else "",
         dense_delivery=_text(raw["dense_delivery"], f"{path}.dense_delivery")

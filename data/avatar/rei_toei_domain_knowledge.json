@@ -679,6 +679,17 @@
         "progressive_psytrance": {
           "style": {
             "genre_tags": ["progressive psytrance"], "template": "progressive_psytrance_template",
+            "optional_tags": [
+              "Melodic Progressive Psytrance", "138 BPM", "G Minor",
+              "Access Virus TI2", "Nord Lead 4", "Roland Juno 106", "Moog Monark", "Serum", "Arturia Pigments",
+              "lush ethereal pads", "stargate vibes", "crystalline synth plucks", "modulated wah-pedal sawtooth leads",
+              "driving rolling 1/16th sub-bass", "sidechained tribal triplets", "pyramid rave vibes",
+              "punchy 909 kicks", "anthemic 909 hats", "shamanic percussion", "bongos", "shakers",
+              "spiritual female mantra vocals", "Balinese kecak chants", "airy melismatic harmonies",
+              "celestial atmospheres", "8D spatial imaging", "shimmer delay", "hall reverb",
+              "ultra-quality studio mix", "Afterlife aesthetic", "tribal world music fusion",
+              "stripped-down funky edge", "precise grid elements"
+            ],
             "bpm": {"min": 138, "max": 145, "default": 140},
             "arrangement": "Extended progressive psytrance journey with rolling offbeat bass, evolving arpeggios, acid accents, swirling psychedelic effects and gradual layered builds. Develop the instrumental intro over multiple phrases, then let the atmospheric breakdown rise gradually before the drop. After the peak, allow an extended instrumental synth passage and a long outro fade. Give sung lines and language changes room to breathe; lengthen the arrangement through evolving instrumental passages rather than filler lyrics", "energy": "smooth progressive psychedelic groove",
             "dense_delivery": "flowing rhythmic trance vocal phrasing", "sparse_delivery": "spacious atmospheric melodic hooks",
@@ -687,7 +698,14 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Long-Form Build", "Gradual Filter Rise", "Layered Arpeggio", "Extended Transition", "Acid Synth Motif", "Swirling Psychedelic Effects"],
+          "optional_cues": [
+            "Long-Form Build", "Gradual Filter Rise", "Layered Arpeggio", "Extended Transition", "Acid Synth Motif", "Swirling Psychedelic Effects",
+            "Access Virus TI2", "Nord Lead 4", "Roland Juno 106", "Moog Monark", "Serum", "Arturia Pigments",
+            "Lush Ethereal Pads", "Crystalline Synth Plucks", "Modulated Wah-Pedal Sawtooth Leads",
+            "Driving Rolling 1/16th Sub-Bass", "Sidechained Tribal Triplets", "Punchy 909 Kicks", "Anthemic 909 Hats",
+            "Shamanic Percussion", "Bongos", "Shakers", "Spiritual Female Mantra Vocals", "Balinese Kecak Chants",
+            "Airy Melismatic Harmonies", "Celestial Atmospheres", "Shimmer Delay", "Hall Reverb"
+          ],
           "sections": {
             "intro": {"label": "Intro", "required": true, "content": "instrumental", "cues": ["Progressive Psytrance Intro", "Extended Instrumental Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},

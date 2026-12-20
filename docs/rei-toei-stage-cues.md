@@ -112,20 +112,20 @@ When both Spanish lines and a chant are missing, Rei requests both, keeps usable
 within five attempts. Only the `chant` repair field accepts bare words for placement below `[Chant]`. Malformed replies
 get a format correction, not a new song. Only unnecessary backslash escapes before punctuation are repaired automatically.
 
-The progressive psytrance profile similarly asks for an extended instrumental
-intro, gradual atmospheric Breakdown before the Drop, an evolving synth Solo
-after it, and a long Outro fade. Its Pre-Chorus remains optional. The style
-targets an initial 138–145 BPM (140 BPM default); lyric-density fitting may raise
-the finished tempo. These cues and arrangement guidance encourage development,
-but Suno determines the rendered duration and may interpret cues differently.
+The `progressive_psytrance` profile requests an extended instrumental Intro, optional sung Pre-Chorus,
+gradual atmospheric Breakdown before the Drop, evolving synth Solo and long Outro fade.
+Its 33 `style.optional_tags` include G Minor, synths, percussion, vocal textures and production effects.
+The initial tempo is 138–145 BPM (140 default); lyric density may raise it. `138 BPM` never overrides
+the fitted tempo. Musical directions such as `[Lush Ethereal Pads]`, `[Balinese Kecak Chants]` and
+`[Driving Rolling 1/16th Sub-Bass]` are also available as `optional_cues`, not required lyrics.
+Suno determines the rendered duration and may interpret cues differently.
 
-Final Suno style tags use a **220-character budget**, not an API-limit claim.
-BPM and fitted vocal delivery come first, followed by the selected template's
-descriptors and distinct genre/sound hints. Fully overlapping word fragments
-are omitted, preserving the earlier descriptor. Production-profile `processing`,
-tempo, and alias metadata are not copied into the style box; musical sound
-descriptions remain eligible. Whole lower-priority phrases are omitted when
-they do not fit.
+Final Suno style tags use a **220-character budget**, not an API-limit claim. BPM and fitted delivery
+come first. If `style.optional_tags` is configured, Rei samples up to two entries by song ID before
+the template and genre/sound hints. Use one unbracketed descriptor per entry; omit the list or use
+`[]` to disable sampling. Reassembling a song keeps its selection. Conflicting BPM tags, fully
+overlapping descriptors and whole phrases that do not fit are omitted. Production-profile
+`processing`, tempo and alias metadata are not copied into the style box.
 
 The selected arrangement guides both compact multilingual drafts and targeted
 repairs. Sound cues should describe that arrangement in roughly 2-6 words,
