@@ -93,38 +93,24 @@ Shipped profiles include musical `style` settings as well as stage cues. The
 selected profile's genre tags are authoritative: model-generated genre tags
 are ignored, so a draft's breakbeat or acid ideas cannot change the song's
 style tags.
-For the shamanic and progressive psytrance profiles, required instrumental-only
-sections omitted by the model are populated from their configured cues when
-available. Missing sung sections still require model-generated lyrics.
-If a shamanic multilingual draft lacks
-both Spanish lines and a chant, Rei asks for both in one repair. A reply
-containing only usable Spanish lines or only a usable chant keeps that part;
-the next request asks for what is still missing. A malformed reply gets a
-format correction, not a new song. In a dedicated `chant` repair field, the
-model can supply just the words to sing; Rei places them below `[Chant]`.
-This does not turn untagged lines elsewhere into chants. The five-attempt limit is unchanged.
-For invalid backslash escapes, only unnecessary escapes before punctuation
-are repaired automatically.
-`REI_TOEI_DEFAULT_GENRE` is a fallback only for profiles without `style`.
-Persona identity and lyric-language settings remain independent.
-For Spanish/English songs in the `shamanic_psytrance` style, set
-`active_profile` to `shamanic_psytrance`, `REI_LYRIC_LANGUAGE=bilingual`,
-and `REI_BILINGUAL_LANGUAGE=spanish`. Its initial tempo is 138 BPM; the
-lyric-density fitter can raise the finished tempo. Chants and other style
-descriptors guide generation but do not guarantee a particular audio result.
-Didgeridoo cues are optional; prompts encourage varying their placement and
-prominence. The instrument is also included in the Suno style tags. Instrumental
-sections use bracketed directions rather than phonetic sung syllables.
+For shamanic and progressive psytrance, Rei restores missing required instrumental sections from configured cues when available.
+Missing sung sections still require model-generated lyrics. `REI_TOEI_DEFAULT_GENRE` is a fallback only for profiles
+without `style`. Persona identity and lyric-language settings remain independent.
 
-The shamanic profile favors an extended mix rather than a rushed short song.
-Its required sung `[Pre-Chorus]` gives phrases room to breathe; a required
-instrumental `[Build-Up]` rises gradually and pauses before the `[Drop]`.
-The Build-Up uses the existing `breakdown` field, relabeled and ordered directly
-before `drop`, so no new Lyrics field is needed. Required instrumental Intro
-and Solo passages develop over multiple phrases, with a long Outro fade.
-Arrangement guidance asks for full bilingual phrases, rests between language
-changes, and musical development rather than filler lyrics. These are pacing
-instructions, not an exact-duration guarantee or a change to other profiles.
+For Spanish/English songs, set `active_profile` to `shamanic_psytrance`, `REI_LYRIC_LANGUAGE=bilingual`
+and `REI_BILINGUAL_LANGUAGE=spanish`. The initial tempo is 138 BPM; lyric-density fitting may raise it.
+`[Shamanic]`, `[Organic Percussion]` and `[Didgeridoo Breaks]` are optional stage directions.
+Didgeridoo placement and prominence can vary even though the instrument appears in the Suno style tags.
+Use bracketed directions, not phonetic sung syllables, in instrumental sections.
+
+The shamanic extended mix requires a sung `[Pre-Chorus]` and a gradual instrumental `[Build-Up]` with a pause
+immediately before `[Drop]`. The Build-Up reuses the `breakdown` field. The required instrumental Intro and Solo
+develop over multiple phrases. Prompts request full bilingual phrases, rests between language changes, musical
+development rather than filler lyrics, and a long Outro fade. Suno determines the final sound and duration.
+
+When both Spanish lines and a chant are missing, Rei requests both, keeps usable parts and retries only missing parts
+within five attempts. Only the `chant` repair field accepts bare words for placement below `[Chant]`. Malformed replies
+get a format correction, not a new song. Only unnecessary backslash escapes before punctuation are repaired automatically.
 
 The progressive psytrance profile similarly asks for an extended instrumental
 intro, gradual atmospheric Breakdown before the Drop, an evolving synth Solo

@@ -528,7 +528,7 @@
   },
   "lyrical_structure": {
     "stage_cues": {
-      "active_profile": "jungle_ragga",
+      "active_profile": "shamanic_psytrance",
       "profiles": {
         "cyberpop": {
           "style": {
@@ -662,7 +662,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Organic Percussion", "Atmospheric Synths", "Vocal Chants", "Deep Bass Pulse", "Solo Didgeridoo Intro", "Deep Didgeridoo Drone Intro", "Circular Breathing Rhythm", "Didgeridoo Breakdown", "Didgeridoo and Percussion Drop", "Heavy Didgeridoo Bassline", "Didgeridoo Solo", "Atmospheric Whispers", "Atmospheric Vocals", "Deep Vocal Chants", "Layered Vocal Chants", "Distant Vocal Chants", "Tribal Drums", "Hypnotic Synths", "Rolling Psytrance Bass", "Pre-Drop Riser"],
+          "optional_cues": ["Shamanic", "Organic Percussion", "Atmospheric Synths", "Vocal Chants", "Deep Bass Pulse", "Solo Didgeridoo Intro", "Deep Didgeridoo Drone Intro", "Circular Breathing Rhythm", "Didgeridoo Breaks", "Didgeridoo Breakdown", "Didgeridoo and Percussion Drop", "Heavy Didgeridoo Bassline", "Didgeridoo Solo", "Atmospheric Whispers", "Atmospheric Vocals", "Deep Vocal Chants", "Layered Vocal Chants", "Distant Vocal Chants", "Tribal Drums", "Hypnotic Synths", "Rolling Psytrance Bass", "Pre-Drop Riser"],
           "sections": {
             "intro": {"label": "Intro", "required": true, "content": "instrumental", "cues": ["Atmospheric Synths", "Extended Tribal Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
