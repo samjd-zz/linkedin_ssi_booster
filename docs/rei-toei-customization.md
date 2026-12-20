@@ -233,7 +233,7 @@ The app defaults to `V6_MINI`. An explicit `SUNO_MODEL` environment variable ove
 
 ### Stage Cue Profiles and Genre Catalog
 
-Required sections, bracketed cues, the intro primer, musical direction, and quality settings live in `lyrical_structure.stage_cues` in `data/avatar/rei_toei_domain_knowledge.json`. Each shipped profile includes a `style` object controlling genre tags, Suno template, initial BPM range, arrangement, delivery, density settings, quality thresholds and cue aliases.
+Required sections, bracketed cues, the intro primer, musical direction, and quality settings live in `lyrical_structure.stage_cues` in `data/avatar/rei_toei_domain_knowledge.json`. Each shipped profile includes a `style` object controlling genre tags, Suno template, initial BPM range, arrangement, delivery, density settings, quality thresholds, cue aliases, and a compact optional style palette. Up to two optional descriptors are chosen consistently per song; profile-specific stage cues remain optional lyric-model guidance.
 
 Select `active_profile` explicitly: `cyberpop` preserves the electronic direction; `cyberpunk`, `acoustic`, `rock`, `psytrance`, `shamanic_psytrance`, `progressive_psytrance`, `jungle_dnb`, `jungle_ragga`, `psychedelic_rock`, `progressive_rock`, `hip_hop`, and `ambient` offer other directions. A profile with `style` uses only its configured genre tags; model-generated genre tags are ignored. `REI_TOEI_DEFAULT_GENRE` is used only when the selected profile has no style. Genre tags do not select a profile. CLI runs reload the file; use `/reload` in the console, and restart for environment changes.
 

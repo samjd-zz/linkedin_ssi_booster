@@ -69,11 +69,14 @@ def test_every_shipped_style_controls_output(
 ) -> None:
     domain.lyrical_structure["stage_cues"]["active_profile"] = name
     policy = load_stage_policy(domain.lyrical_structure)
+    assert policy.style.optional_tags
+    assert policy.optional_cues
     concept.genre_tags = [*policy.style.genre_tags, "glitch synthesis"]
     prompt = assemble_suno_prompt(concept, _lyrics(_draft()), domain)
 
     assert prompt.metadata["template_used"] == policy.style.template
     assert prompt.metadata["stage_cue_profile"] == name
+    assert prompt.metadata["style_tags_length"] <= 220
     expected_tags = list(policy.style.genre_tags)
     assert prompt.metadata["genre_tags"] == expected_tags
     assert "glitch synthesis" not in prompt.suno_prompt
@@ -167,7 +170,7 @@ def test_profile_style_tags_use_sound_descriptors_not_mixing_instructions(
     assert style.template is not None
     tags = _build_rich_suno_tags(concept, domain, style.template, style=style).lower()
 
-    assert "warehouse kick" in tags
+    assert set(style.optional_tags) & set(tags.split(", "))
     assert "analog clipping" not in tags
     assert "sidechain compression" not in tags
     assert "multiband filtering" not in tags

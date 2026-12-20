@@ -533,13 +533,18 @@
         "cyberpop": {
           "style": {
             "genre_tags": ["industrial techno", "cyberpop", "ai vocaloid"], "template": "cyberpunk_electro_template",
+            "optional_tags": [
+              "bright electropop hooks", "glitch-pop percussion", "rubbery synth bass", "chiptune accents",
+              "glossy digital textures", "playful vocal chops", "wide synth pads", "punchy dance drums",
+              "synth arpeggios", "sweet synthetic lead vocals"
+            ],
             "bpm": {"min": 130, "max": 170, "default": 142},
             "arrangement": "Catchy electronic hooks, glitch textures and a high-energy bass climax",
             "quality": {"min_chorus_lines": 2, "min_bridge_lines": 4, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": true, "remove_bridge_echoes": true}
           },
           "intro_verse_label": "Intro Verse",
           "intro_primer": "(Ahh ahh ahh)",
-          "optional_cues": ["Silence", "Glitch Noise", "Chaos"],
+          "optional_cues": ["Silence", "Glitch Noise", "Chaos", "Chiptune Arpeggio", "Vocal Chop Response", "Digital Sweep", "Bright Synth Hook"],
           "sections": {
             "intro": {"label": "Instrumental Build", "required": true, "content": "sung", "cues": []},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -556,6 +561,11 @@
         "cyberpunk": {
           "style": {
             "genre_tags": ["cyberpunk", "dark synthwave", "industrial electronic"], "template": "cyberpunk_template",
+            "optional_tags": [
+              "distorted analog bass", "industrial percussion", "neon-noir synth pads", "mechanical arpeggios",
+              "cinematic tension", "glitch accents", "processed vocal layers", "driving electronic drums",
+              "dark synthwave", "wide atmospheric synths"
+            ],
             "bpm": {"min": 125, "max": 150, "default": 140},
             "arrangement": "Dark synth tension, distorted bass and cinematic release", "energy": "dark cinematic propulsion",
             "dense_delivery": "rhythmic expressive electronic phrasing", "sparse_delivery": "spacious dark melodic phrasing",
@@ -565,7 +575,7 @@
           },
           "intro_verse_label": "Intro Verse",
           "intro_primer": "(Ahh ahh ahh)",
-          "optional_cues": ["Glitch Noise", "Static Burst", "Silence"],
+          "optional_cues": ["Glitch Noise", "Static Burst", "Silence", "Industrial Drum Fill", "Synth Arpeggio", "Riser", "Static Sweep"],
           "sections": {
             "intro": {"label": "Instrumental Build", "required": true, "content": "sung", "cues": ["Dark Synth Pulse"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -582,6 +592,11 @@
         "acoustic": {
           "style": {
             "genre_tags": ["acoustic", "singer-songwriter"], "template": "acoustic_template",
+            "optional_tags": [
+              "fingerpicked steel-string guitar", "warm upright bass", "brush percussion", "close-miked lead vocal",
+              "gentle piano", "organic live dynamics", "soft string swells", "natural room ambience",
+              "harmonic backing vocals", "intimate folk arrangement"
+            ],
             "bpm": {"min": 60, "max": 120, "default": 90},
             "arrangement": "Intimate vocal storytelling, fingerpicked guitar and natural dynamics", "energy": "intimate organic acoustic dynamics",
             "dense_delivery": "flowing articulate acoustic vocals", "sparse_delivery": "gentle spacious melodic phrasing",
@@ -591,6 +606,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
+          "optional_cues": ["Piano Undercurrent", "Brush Drum Fill", "Harmony Vocal Lift", "String Swell", "Acoustic Guitar Break", "Unplugged Interlude"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Fingerpicked Guitar"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -604,6 +620,11 @@
         "rock": {
           "style": {
             "genre_tags": ["rock", "guitar-led live band"], "template": "rock_template",
+            "optional_tags": [
+              "overdriven rhythm guitars", "driving bass guitar", "live drum fills", "gang vocal hook",
+              "roomy snare", "power chord lift", "double-tracked guitars", "dynamic quiet-loud build",
+              "melodic lead guitar", "raw live-band energy"
+            ],
             "bpm": {"min": 90, "max": 160, "default": 125},
             "arrangement": "Live guitar riffs, expressive vocals and a dynamic band climax", "energy": "dynamic live rock energy",
             "dense_delivery": "articulate expressive rock phrasing", "sparse_delivery": "spacious melodic rock phrasing",
@@ -613,6 +634,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
+          "optional_cues": ["Riff Break", "Drum Fill", "Gang Vocal Response", "Guitar Feedback Swell", "Half-Time Breakdown", "Palm-Muted Riff"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Guitar Riff"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -627,6 +649,11 @@
         "psytrance": {
           "style": {
             "genre_tags": ["psytrance", "psychedelic trance rock"], "template": "psytrance_template",
+            "optional_tags": [
+              "rolling psytrance bass", "acid arpeggios", "trance gate synths", "tight kick and offbeat bass",
+              "psychedelic guitar leads", "hypnotic filter movement", "layered synth builds",
+              "wide atmospheric breakdown", "tribal percussion", "driving four-on-the-floor kick"
+            ],
             "bpm": {"min": 140, "max": 150, "default": 145},
             "arrangement": "Rolling sixteenth bass, acid sequences and psychedelic guitar-led peaks", "energy": "hypnotic psychedelic trance rock drive",
             "dense_delivery": "rhythmic trance-rock vocal phrasing", "sparse_delivery": "spacious dreamlike melodic hooks",
@@ -636,7 +663,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Filter Sweep", "Riser", "Delay Throw", "Live Drum Fill"],
+          "optional_cues": ["Filter Sweep", "Riser", "Delay Throw", "Live Drum Fill", "Acid Arpeggio", "Rolling Bass Groove", "Synth Stab", "Atmospheric Breakdown"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Psychedelic Synth Rise"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -653,6 +680,10 @@
         "shamanic_psytrance": {
           "style": {
             "genre_tags": ["tribal psytrance", "cyberpop"], "template": "shamanic_psytrance_template",
+            "optional_tags": [
+              "didgeridoo solo", "hand drums", "circular breathing", "layered chants", "rolling bass",
+              "atmospheric pads", "sub-bass pulse", "cyberpop hooks", "vocal echoes", "tribal percussion"
+            ],
             "bpm": {"min": 138, "max": 138, "default": 138},
             "arrangement": "Extended tribal psytrance journey with deep rolling bass, atmospheric synths, organic percussion and shamanic vocal chants with cyberpop hooks. Use a deep wooden didgeridoo drone with resonant eucalyptus pipe timbre, sub-bass harmonics, circular breathing, rhythmic tongue articulation, percussive vocal barks and throat-sung overtones. Vary its prominence and placement across songs, from an exposed intro or solo to a pulsating drone with percussion in the build-up or drop; leave space around it instead of burying it under synths and drums. In sung sections, optionally use atmospheric whispers or deep, layered and distant vocal chants; choose a few cues rather than stacking them all. Build tension with tribal drums, a pre-drop riser and hypnotic synths, releasing into rolling psytrance bass. Keep the Intro, Build-Up, Drop and Solo instrumental. Let the instrumental intro and solo develop over multiple phrases. Use a sung Pre-Chorus to open breathing room, then a gradual instrumental Build-Up immediately before the Drop for a stronger release. Give bilingual lines full natural phrases, rests and space between language changes rather than rushing short fragments. Extend the arrangement through evolving instrumental passages, not filler lyrics, and finish with a long fade",
             "energy": "hypnotic tribal trance groove",
@@ -722,6 +753,10 @@
         "jungle_ragga": {
           "style": {
             "genre_tags": ["ragga jungle"], "template": "jungle_ragga_template",
+            "optional_tags": [
+              "chopped Amen breaks", "dub siren", "tape echo", "offbeat guitar", "deep sub-bass",
+              "gritty Reese bass", "MC toasting", "vinyl texture", "rapid snare rolls", "sound-system energy"
+            ],
             "bpm": {"min": 160, "max": 176, "default": 174},
             "arrangement": "90s ragga jungle and drum and bass with energetic ragga toasting, rapid chatter and vocal stabs. Combine rolling jungle breaks and chopped Amen edits with reggae offbeat guitar, sound-system sirens and a featured Reese bassline over a deep sub drone. Keep the sub centered and mono beneath a gritty bass layer; build energy with rising filters and rapid snare rolls. If writing an Intro, let the theme set the opening: start with an unaccompanied MC pickup or choose one optional sound cue, like Tape Echo for a distant scene, Reggae Dub Chords for a warm entrance, or Amen Break Fill for a sudden start. Dub Siren and Vinyl Crackle are alternatives, not a default pair. Allow short sound-system ad-libs in parentheses on their own lines; use original English or Patois sung lines in the Intro and Drop. Keep instrumental directions bracketed and avoid modern polished DnB",
             "energy": "raw oldskool sound-system energy",
@@ -749,6 +784,11 @@
         "jungle_dnb": {
           "style": {
             "genre_tags": ["jungle", "drum and bass"], "template": "jungle_dnb_template",
+            "optional_tags": [
+              "chopped breakbeats", "rolling Reese bass", "sub-heavy low end", "syncopated drum edits",
+              "atmospheric rave pads", "liquid chord stabs", "dark warehouse textures",
+              "ragga vocal chops", "timestretched snare fills", "old-school jungle energy"
+            ],
             "bpm": {"min": 160, "max": 176, "default": 170},
             "arrangement": "Chopped breaks, rolling Reese bass and contrasting half-time passages", "energy": "rolling breakbeat propulsion",
             "dense_delivery": "tight syncopated rhythmic vocals", "sparse_delivery": "spacious breakbeat hooks",
@@ -757,7 +797,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Amen Break Fill", "Amen Break Crash", "Reese Bass Stab", "Half-Time Switch", "Riser", "MC Toasting", "Dub Delay Vocal"],
+          "optional_cues": ["Amen Break Fill", "Amen Break Crash", "Reese Bass Stab", "Half-Time Switch", "Riser", "MC Toasting", "Dub Delay Vocal", "Chopped Breakbeat Switch", "Rising Snare Roll", "Atmospheric Rave Pad", "Sub Drop"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Jungle Breakbeat Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -773,6 +813,11 @@
         "psychedelic_rock": {
           "style": {
             "genre_tags": ["psychedelic rock"], "template": "psychedelic_rock_template",
+            "optional_tags": [
+              "fuzz guitar", "tape echo", "phaser sweep", "organ drone", "live-room drums",
+              "warm tape saturation", "layered vocal harmonies", "feedback swell",
+              "jangly guitar", "dynamic quiet-loud arrangement"
+            ],
             "bpm": {"min": 80, "max": 140, "default": 110},
             "arrangement": "Exploratory fuzz guitar, tape echo, organic live drums and spacious instrumental passages", "energy": "dreamlike guitar-led rock atmosphere",
             "dense_delivery": "flowing expressive rock phrasing", "sparse_delivery": "spacious dreamlike melodic phrasing",
@@ -782,7 +827,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Phase Shift", "Tape Echo", "Feedback Swell", "Organ Swell"],
+          "optional_cues": ["Phase Shift", "Tape Echo", "Feedback Swell", "Organ Swell", "Fuzz Guitar Riff", "Reverse Cymbal Swell", "Hammond Organ Pulse"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Psychedelic Guitar Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -798,6 +843,11 @@
         "progressive_rock": {
           "style": {
             "genre_tags": ["progressive rock"], "template": "progressive_rock_template",
+            "optional_tags": [
+              "odd-meter groove", "layered guitar motifs", "analog synth counterpoint", "dynamic live drums",
+              "extended instrumental build", "harmonic bass movement", "tape-delay guitar",
+              "piano and strings", "multi-part arrangement", "cinematic art rock"
+            ],
             "bpm": {"min": 90, "max": 160, "default": 125},
             "arrangement": "Develop recurring motifs through changing meters and extended instrumental transitions", "energy": "dynamic progressive live-band energy",
             "dense_delivery": "articulate expressive progressive rock phrasing", "sparse_delivery": "spacious melodic progressive phrasing",
@@ -807,7 +857,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Meter Change", "Instrumental Motif Return", "Dynamic Build", "Polyrhythmic Passage"],
+          "optional_cues": ["Meter Change", "Instrumental Motif Return", "Dynamic Build", "Polyrhythmic Passage", "Odd-Meter Instrumental", "Keyboard Countermelody", "Guitar Motif Return"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Progressive Instrumental Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -823,6 +873,11 @@
         "hip_hop": {
           "style": {
             "genre_tags": ["hip hop"], "template": "hip_hop_template",
+            "optional_tags": [
+              "boom bap drums", "dusty sample texture", "808 sub-bass", "soulful keyboard loop",
+              "tight snare", "percussive vocal delivery", "call-and-response hook", "vinyl crackle",
+              "sparse beat switch", "laid-back groove"
+            ],
             "bpm": {"min": 75, "max": 110, "default": 90},
             "arrangement": "Rhythmic verses, memorable hooks and a clear beat-led groove", "energy": "confident beat-led groove",
             "dense_delivery": "articulate rhythmic rap delivery", "sparse_delivery": "spacious rhythmic hook phrasing",
@@ -831,6 +886,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
+          "optional_cues": ["Beat Switch", "808 Bass Drop", "Ad-Lib Response", "Drum Break", "Sample Chop", "Half-Time Pocket"],
           "sections": {
             "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Beat Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -843,6 +899,11 @@
         "ambient": {
           "style": {
             "genre_tags": ["ambient", "experimental"], "template": "ambient_template",
+            "optional_tags": [
+              "evolving drone", "soft granular textures", "warm analog pads", "field-recording atmosphere",
+              "sparse piano tones", "slow harmonic movement", "breath-like vocal textures",
+              "reverberant space", "gentle tape hiss", "textural soundscape"
+            ],
             "bpm": {"min": 40, "max": 90, "default": 65},
             "arrangement": "Slow evolving textures, sparse vocal phrases and gentle transitions without a forced climax", "energy": "slow atmospheric evolution",
             "dense_delivery": "gentle flowing atmospheric vocals", "sparse_delivery": "sparse unhurried vocal phrasing",
@@ -851,6 +912,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
+          "optional_cues": ["Drone Transition", "Field Recording Texture", "Piano Motif", "Long Reverb Tail", "Texture Shift", "Wordless Vocal Layer"],
           "sections": {
             "intro": {"label": "Intro", "required": true, "content": "instrumental", "cues": ["Atmospheric Pads"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},

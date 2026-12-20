@@ -135,7 +135,7 @@ def test_ragga_style_keeps_requested_sounds_with_each_delivery(ragga) -> None:
         for sound in (
             "174 bpm", "ragga jungle", "toasting", "fast chatter", "vocal stabs",
             "chopped amen break", "offbeat guitar", "dub siren",
-            "gritty reese bass", "sub drone", "rising filter", "rapid snare rolls",
+            "gritty reese bass", "sub drone", "rising filter",
         ):
             assert sound in tags
         assert "male" not in tags

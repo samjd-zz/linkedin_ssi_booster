@@ -89,10 +89,8 @@ The default remains `cyberpop`.
 | `ambient` | Instrumental Intro, sung Verse 1, instrumental Interlude, instrumental Outro | `[Atmospheric Pads]`, `[Ambient Interlude]`, `[Fade Out]`; optional `[Refrain]`; no drop or primer |
 
 These are editable starter arrangements, not rules defining an entire genre.
-Shipped profiles include musical `style` settings as well as stage cues. The
-selected profile's genre tags are authoritative: model-generated genre tags
-are ignored, so a draft's breakbeat or acid ideas cannot change the song's
-style tags.
+All 13 shipped profiles now have a curated `style.optional_tags` palette and optional stage cues.
+The selected profile's genre tags remain authoritative; model-generated tags cannot change them.
 For shamanic and progressive psytrance, Rei restores missing required instrumental sections from configured cues when available.
 Missing sung sections still require model-generated lyrics. `REI_TOEI_DEFAULT_GENRE` is a fallback only for profiles
 without `style`. Persona identity and lyric-language settings remain independent.
@@ -118,18 +116,16 @@ Its 33 `style.optional_tags` include G Minor, synths, percussion, vocal textures
 The initial tempo is 138–145 BPM (140 default); lyric density may raise it. `138 BPM` never overrides
 the fitted tempo. Musical directions such as `[Lush Ethereal Pads]`, `[Balinese Kecak Chants]` and
 `[Driving Rolling 1/16th Sub-Bass]` are also available as `optional_cues`, not required lyrics.
-Suno determines the rendered duration and may interpret cues differently.
 
 Final Suno style tags use a **220-character budget**, not an API-limit claim. BPM and fitted delivery
-come first. If `style.optional_tags` is configured, Rei samples up to two entries by song ID before
-the template and genre/sound hints. Use one unbracketed descriptor per entry; omit the list or use
-`[]` to disable sampling. Reassembling a song keeps its selection. Conflicting BPM tags, fully
-overlapping descriptors and whole phrases that do not fit are omitted. Production-profile
-`processing`, tempo and alias metadata are not copied into the style box.
+come first; Rei deterministically samples up to two optional style descriptors by song ID, then adds
+the template and other hints. Keep each entry a short, coherent sound descriptor. Reassembling a
+song keeps its selection; conflicting BPM tags, overlapping descriptors and phrases that do not fit
+are omitted. Production-profile `processing`, tempo and alias metadata are not copied into the style box.
 
-The selected arrangement guides both compact multilingual drafts and targeted
-repairs. Sound cues should describe that arrangement in roughly 2-6 words,
-not introduce unrelated genres or mixing-engineer instructions. Recognized
+The selected arrangement guides compact multilingual drafts and targeted repairs.
+Sound cues should describe it in roughly 2-6 words, not introduce unrelated
+genres or mixing-engineer instructions. Recognized
 bare direction prose is bracketed before sung-section validation; it cannot
 stand in for required lyrics. Existing Japanese Romaji cues are retained.
 
@@ -209,6 +205,7 @@ Add `style` inside a profile to make that profile the musical authority:
 "style": {
   "genre_tags": ["psychedelic rock"],
   "template": "psychedelic_rock_template",
+  "optional_tags": ["fuzz guitar", "tape echo", "organ drone"],
   "bpm": {"min": 80, "max": 140, "default": 110},
   "arrangement": "Exploratory fuzz guitar and spacious live-rock passages",
   "energy": "dreamlike guitar-led rock atmosphere",
@@ -229,6 +226,9 @@ Add `style` inside a profile to make that profile the musical authority:
 
 - `genre_tags` and `template` override conflicting model output and
   `REI_TOEI_DEFAULT_GENRE`. The template must exist in `suno_prompt_templates`.
+  `optional_tags` supplies short, positive, genre-fit sound accents; up to two
+  are selected per song. Keep BPM authority in the profile's `bpm` settings,
+  and avoid mixing-engineer instructions or conflicting styles.
   Cyberpop keeps `Chiptune Melody` optional; Rei is prompted to consider it when
   the concept mood is `playful_technical`, rather than having it forced into
   every cyberpop tag list.
