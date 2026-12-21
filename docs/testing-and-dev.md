@@ -64,12 +64,13 @@ also confirms that `app` requires successful Argos initialization.
 
 The latest offline full-suite run deselected the two live Buffer tests and set
 `REI_LYRIC_LANGUAGE=bilingual` and `REI_BILINGUAL_LANGUAGE=japanese` to isolate
-the suite from the local configuration. It collected 2,381 tests, of which
-2,379 were selected and passed.
+the suite from the local configuration. It collected 2,382 tests, of which
+2,380 were selected and passed, including Patois revoice and quality-repair
+regressions.
 
 | Collected | Passed | Skipped | Failed | Deselected | Source Coverage | Status |
 | --------- | ------ | ------- | ------ | ---------- | --------------- | ------ |
-| **2381** | **2379** | **0** | **0** | **2** | Not measured | Latest offline full-suite run, including the Dubstep profile; one terminal capability warning |
+| **2382** | **2380** | **0** | **0** | **2** | Not measured | Latest offline full-suite run, including Patois revoice and quality-repair regressions; one terminal capability warning |
 | **2361** | **2359** | **0** | **0** | **2** | Not measured | Earlier offline full-suite run; one terminal capability warning |
 | **2347** | **2345** | **0** | **0** | **2** | Not measured | Earlier offline full-suite run; one terminal capability warning |
 | **192** | **192** | **0** | **0** | **0** | Not measured | Optional shamanic vocal and instrumental cues, stage policy, chants and lyric layout |

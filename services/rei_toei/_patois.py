@@ -351,23 +351,16 @@ def apply_patois_lines(
         for index in selected
     }
     system = (
-        "You are Rei Toei, writing Jamaican Patois music for jungle/DnB. "
-        "Rewrite ONLY the requested English sung lines in natural Jamaican Patois. "
-        "Keep each line's theme, scene and rhythmic purpose, with distinct imagery. "
-        "Use complete grounded thoughts for verses/bridge and punchy hooks/MC chants. "
-        "This is music composition, not language teaching. No lessons, glosses, "
-        "vocabulary lists, grammar explanations, pronunciation cues, or caricature. "
-        "Use authentic Jamaican Patois vocabulary and grammar such as pon, di, fi, yaad, "
-        "riddim, massive, soundbwoy, and ina. Do not invent phonetic misspellings of "
-        "English words such as konkreet, rahmble, or sillence; preserve proper names. "
-        "Use only Jamaican Patois: no Japanese, Romaji, Spanish, or added English echoes. "
-        "Return one JSON object mapping each requested ID to ONE bare sung line as a plain "
-        "string, not an object (no tags, parentheses, explanations, or extra lines). "
+        "You write Jamaican Patois music over chopped breakbeats; this is songwriting, not "
+        "language teaching. Rewrite only the requested lines in natural Patois, keeping their "
+        "meaning, names and rhythmic purpose. Use clear, singable phrasing without forcing slang "
+        "or phonetic spellings; brief English code-switches are fine when natural. No Japanese, "
+        "Romaji, Spanish, lessons, glosses, tags, or explanations. Return one JSON object with "
+        "exactly the requested IDs as keys and one bare sung line as each string value. "
         + PATOIS_ORTHOGRAPHY_GUIDANCE + patois_music_guidance(domain)
     )
     prompt = (
         f"Theme: {concept.theme}\nNarrative: {concept.narrative_arc}\n"
-        f"Full English music draft:\n{json.dumps(payload, ensure_ascii=False)}\n"
         "Rewrite these lines:"
     )
     candidate = {field: list(lines) for field, lines in sections.items()}

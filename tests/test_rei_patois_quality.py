@@ -220,6 +220,26 @@ def test_quality_repair_preserves_single_word_proper_names(context, monkeypatch)
     assert "Preserve the proper name London" in model._chat.call_args_list[2].args[1]
 
 
+def test_quality_repair_can_correct_a_misspelled_proper_name(context, monkeypatch) -> None:
+    domain, policy, concept = context
+    payload = {"verse_1": "Victirian rain falls"}
+    monkeypatch.setattr("services.rei_toei._patois_quality._spelling_issue", lambda text, concept: None)
+    monkeypatch.setattr(
+        "services.rei_toei._patois_quality._proper_names",
+        lambda text: {"Victirian"} if "Victirian" in text else set(),
+    )
+    monkeypatch.setattr(
+        "services.rei_toei._patois_quality._review",
+        MagicMock(side_effect=[{"line_0": "garbled: Victirian"}, {}]),
+    )
+    model = MagicMock()
+    model._chat.return_value = '{"line_0": "Victorian rain falls"}'
+
+    apply_patois_lines(payload, 0.0, model, concept, domain, policy)
+
+    assert payload["verse_1"] == "Victorian rain falls"
+
+
 def test_quality_repair_rejects_overlong_song_atomically(context) -> None:
     domain, policy, concept = context
     payload = {"verse_1": "Bright fahities", "other": "x" * 4980}
@@ -498,5 +518,6 @@ def test_patois_prompts_guide_spelling_and_theme_hook(context, monkeypatch) -> N
     model = MagicMock()
     model._chat.side_effect = ['{"line_0": "Wi ride pon di riddim"}', '{}']
     apply_patois_lines({"verse_1": "We ride with the rhythm"}, 1.0, model, concept, domain, policy)
-    assert "authentic Jamaican Patois vocabulary" in model._chat.call_args_list[0].args[0]
-    assert "konkreet" in model._chat.call_args_list[0].args[0]
+    assert "natural Patois" in model._chat.call_args_list[0].args[0]
+    assert "brief English code-switches are fine when natural" in model._chat.call_args_list[0].args[0]
+    assert "Use di, wid and an'" in model._chat.call_args_list[0].args[0]

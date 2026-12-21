@@ -179,6 +179,8 @@ def test_allocates_sung_lines_without_japanese_paths(
     if rewrite_calls:
         assert "chopped breakbeats" in rewrite_calls[0].args[0]
         assert "not language teaching" in rewrite_calls[0].args[0]
+        assert "brief English code-switches are fine when natural" in rewrite_calls[0].args[0]
+        assert "Full English music draft" not in rewrite_calls[0].args[1]
 
 
 @pytest.mark.parametrize("probability", ["-0.1", "1.1", "nan", "inf", "nope", ""])

@@ -309,16 +309,22 @@ def review_patois_quality(
             validate_patois_text(replacement, policy)
             if suspect := _spelling_issue(replacement, concept):
                 raise ValueError(f"Correct the suspicious spelling {suspect}")
+            garbled_word = ""
             if issues[key].startswith("garbled: "):
-                bad_word = issues[key].removeprefix("garbled: ").casefold()
-                if bad_word in {word.casefold() for word in _WORD_RE.findall(replacement)}:
-                    raise ValueError(f"Correct the garbled word {bad_word}")
+                garbled_word = issues[key].removeprefix("garbled: ").casefold()
+                if garbled_word in {word.casefold() for word in _WORD_RE.findall(replacement)}:
+                    raise ValueError(f"Correct the garbled word {garbled_word}")
                 if (field, index) in revoiced:
-                    before = Counter(word.casefold() for word in _WORD_RE.findall(original) if word.casefold() != bad_word)
+                    before = Counter(
+                        word.casefold() for word in _WORD_RE.findall(original)
+                        if word.casefold() != garbled_word
+                    )
                     after = Counter(word.casefold() for word in _WORD_RE.findall(replacement))
                     if before - after:
                         raise ValueError("Preserve the other Patois words exactly")
             for name in _proper_names(original):
+                if name.casefold() == garbled_word:
+                    continue
                 if not re.search(rf"(?<!\w){re.escape(name)}(?!\w)", replacement):
                     raise ValueError(f"Preserve the proper name {name} exactly")
             prefix = re.match(r"^\s*\[Chant\]\s*", sections[field][index], re.IGNORECASE)
