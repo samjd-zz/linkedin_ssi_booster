@@ -299,6 +299,24 @@
       "rhythm": "Chaotic, fragmented, defying the grid",
       "texture": "Beautiful accidents, digital artifacts, beautiful code noise"
     },
+    "dubstep": {
+      "tempo": "Dubstep, typically 138-150 BPM with a half-time feel; 140 BPM default",
+      "drums": {
+        "groove": "Half-time kick and snare with syncopated percussion and deliberate space",
+        "processing": "Keep transients punchy and fills selective; avoid crowding the groove"
+      },
+      "bass": {
+        "sub": "Deep, centered sub-bass with controlled sustain and clear headroom",
+        "mid_bass": "Rhythmic modulated growls and wobble phrases with pauses between gestures"
+      },
+      "synths": {
+        "chords": "Sparse minor-key motifs or warm melodic chords that contrast the bass",
+        "movement": "Use filter motion, pitch bends and risers selectively to signal section changes"
+      },
+      "arrangement": "Build from a restrained intro through clear vocal sections, then reserve the heaviest bass design for contrasting instrumental drops",
+      "mix": "Separate sub-bass from mid-bass harmonics, protect kick and snare impact, and leave space for the lead vocal",
+      "genre_aliases": ["dubstep", "brostep", "melodic dubstep"]
+    },
     "psytrance": {
       "tempo": "140-150 BPM",
       "kick": "Punchy four-on-the-floor kick with a tight transient and controlled sub",
@@ -528,7 +546,7 @@
   },
   "lyrical_structure": {
     "stage_cues": {
-      "active_profile": "shamanic_psytrance",
+      "active_profile": "progressive_psytrance",
       "profiles": {
         "cyberpop": {
           "style": {
@@ -587,6 +605,44 @@
             "solo": {"label": "Solo", "required": true, "content": "instrumental", "cues": ["Distorted Synth Solo"]},
             "breakdown": {"label": "Breakdown", "required": false, "content": "instrumental", "cues": ["Glitch Breakdown"]},
             "outro": {"label": "Outro", "required": true, "content": "sung", "cues": ["Fade Out"]}
+          }
+        },
+        "dubstep": {
+          "style": {
+            "genre_tags": ["dubstep", "bass music"], "template": "dubstep_template",
+            "optional_tags": [
+              "half-time 140 BPM groove", "deep sub-bass drops", "modulated growl bass",
+              "wobble bass movement", "syncopated drum programming", "punchy kick and snare",
+              "melodic synth chords", "cinematic risers", "pitched vocal chops",
+              "sparse verse dynamics", "Reese bass texture", "clean low-end mix"
+            ],
+            "bpm": {"min": 138, "max": 150, "default": 140},
+            "arrangement": "Build from a restrained intro into clear vocal verses and a melodic chorus. Use a syncopated half-time groove, punchy snare and controlled sub-bass; reserve modulated growl or wobble bass for selected instrumental drops. Add breakdowns, bass variations and transitions only when they create contrast. Keep kick, sub and mid-bass distinct, leaving room for the lead vocal",
+            "energy": "heavy spacious half-time bass groove",
+            "dense_delivery": "rhythmic syncopated dubstep vocal phrasing",
+            "sparse_delivery": "spacious melodic vocal hooks over sub-bass",
+            "density": {"base_bpm": 140, "max_bpm": 150},
+            "quality": {"min_chorus_lines": 2, "min_bridge_lines": 2, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": false, "remove_bridge_echoes": true},
+            "cue_aliases": {"Epic Guitar Solo": "Modulated Bass Solo"}
+          },
+          "intro_verse_label": null,
+          "intro_primer": null,
+          "optional_cues": [
+            "Half-Time Switch", "Sub-Bass Drop", "Modulated Bass Drop", "Growl Bass Stab",
+            "Wobble Bass Break", "Filter Rise", "Vocal Chop Response", "Drum Fill",
+            "Silence Before Drop", "Bass Design Solo", "Arpeggiated Synth Motif", "Outro Filter Fade"
+          ],
+          "sections": {
+            "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Atmospheric Synth Intro"]},
+            "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
+            "pre_chorus": {"label": "Pre-Chorus", "required": false, "content": "sung", "cues": []},
+            "chorus": {"label": "Chorus", "required": true, "content": "sung", "cues": []},
+            "verse_2": {"label": "Verse 2", "required": true, "content": "sung", "cues": []},
+            "bridge": {"label": "Bridge", "required": false, "content": "sung", "cues": []},
+            "breakdown": {"label": "Breakdown", "required": false, "content": "instrumental", "cues": ["Half-Time Breakdown"]},
+            "drop": {"label": "Drop", "required": true, "content": "instrumental", "cues": ["Dubstep Bass Drop"]},
+            "solo": {"label": "Solo", "required": false, "content": "instrumental", "cues": ["Modulated Bass Solo"]},
+            "outro": {"label": "Outro", "required": true, "content": "sung", "cues": []}
           }
         },
         "acoustic": {
@@ -1180,6 +1236,7 @@
     "glitch_industrial_template": "150 bpm, glitch pop industrial, {mood} playful vocaloid, hyper energy, kawaii bass",
     "jungle_dnb_template": "Jungle drum and bass, {bpm} bpm, chopped Amen-style breakbeats, rolling Reese bass, syncopated drums, atmospheric rave energy",
     "jungle_ragga_template": "90s ragga jungle, {bpm} bpm, ragga toasting, fast chatter, vocal stabs, rolling chopped amen break, offbeat guitar, dub siren, gritty Reese bass, sub drone, rising filter, rapid snare rolls",
+    "dubstep_template": "Dubstep bass music, {bpm} BPM, syncopated half-time groove, deep controlled sub-bass, modulated mid-bass, punchy kick and snare, dynamic instrumental drops, spacious melodic vocals",
     "progressive_psytrance_template": "Progressive psytrance, {bpm} bpm, rolling offbeat bass, steady four-on-the-floor kick, gradual layered builds, evolving arpeggios, atmospheric breakdowns",
     "shamanic_psytrance_template": "Tribal psytrance, cyberpop, extended mix, {bpm} bpm, deep wooden didgeridoo drone, circular breathing rhythm, shamanic vocal chants, deep bassline, atmospheric synths, organic percussion, gradual build-up",
     "psychedelic_rock_template": "Psychedelic rock, {bpm} bpm, expressive fuzz guitar, tape echo, phasing, organic live drums, dreamlike atmosphere",

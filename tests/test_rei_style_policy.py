@@ -24,7 +24,7 @@ from services.rei_toei._suno_quality import ensure_suno_quality, normalize_profi
 from services.rei_toei._suno_tags import _build_rich_suno_tags
 
 PROFILES = [
-    "cyberpop", "cyberpunk", "acoustic", "rock", "psytrance", "shamanic_psytrance", "progressive_psytrance",
+    "cyberpop", "cyberpunk", "dubstep", "acoustic", "rock", "psytrance", "shamanic_psytrance", "progressive_psytrance",
     "jungle_dnb", "jungle_ragga", "psychedelic_rock", "progressive_rock", "hip_hop", "ambient",
 ]
 
@@ -81,6 +81,11 @@ def test_every_shipped_style_controls_output(
     assert prompt.metadata["genre_tags"] == expected_tags
     assert "glitch synthesis" not in prompt.suno_prompt
     assert concept.genre_tags == expected_tags
+    if name == "dubstep":
+        drop = policy.rule("drop")
+        assert policy.style.bpm_range == (138, 150, 140)
+        assert drop is not None and drop.required and drop.content == "instrumental"
+        assert "Modulated Bass Drop" in policy.optional_cues
     if name != "cyberpop":
         if name != "cyberpunk":
             assert "warehouse kick" not in prompt.suno_prompt.lower()

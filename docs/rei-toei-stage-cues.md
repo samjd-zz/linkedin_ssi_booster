@@ -76,6 +76,7 @@ The default remains `cyberpop`.
 |---|---|---|
 | `cyberpop` | Intro, Verse 1, Chorus, Verse 2, Bridge, Drop, Solo, Outro | `[Instrumental Build]`, `(Ahh ahh ahh)`, sung `[Intro Verse]`, `[Heavy Bass Drop]`; solo instrument remains a creative choice |
 | `cyberpunk` | Same required sections as cyberpop | `[Dark Synth Pulse]`, `[Distorted Bass Drop]`, `[Distorted Synth Solo]`, `[Fade Out]`; optional instrumental `[Glitch Breakdown]` |
+| `dubstep` | Verse 1, Chorus, Verse 2, Drop, Outro | 138-150 BPM (default 140); instrumental half-time bass Drop; optional Intro, Pre-Chorus, Bridge, Breakdown and bass solo; optional modulated bass, sub, transition and vocal-chop cues |
 | `acoustic` | Verse 1, Chorus, Verse 2, Outro | Optional `[Intro]` with `[Fingerpicked Guitar]`; optional `[Acoustic Guitar Solo]`; no Drop or forced primer |
 | `rock` | Verse 1, Chorus, Verse 2, Bridge, Solo, Outro | Optional `[Intro]` with `[Guitar Riff]`; mandatory `[Guitar Solo]`; no Drop or forced primer |
 | `psytrance` | Verse 1, Chorus, Verse 2, Bridge, Drop, Solo, Outro | Optional `[Intro]` with `[Psychedelic Synth Rise]`; instrumental `[Psytrance Bass Drop]` and `[Psychedelic Guitar Solo]`; optional `[Psychedelic Breakdown]` |
@@ -89,7 +90,7 @@ The default remains `cyberpop`.
 | `ambient` | Instrumental Intro, sung Verse 1, instrumental Interlude, instrumental Outro | `[Atmospheric Pads]`, `[Ambient Interlude]`, `[Fade Out]`; optional `[Refrain]`; no drop or primer |
 
 These are editable starter arrangements, not rules defining an entire genre.
-All 13 shipped profiles now have a curated `style.optional_tags` palette and optional stage cues.
+All 14 shipped profiles now have a curated `style.optional_tags` palette and optional stage cues.
 The selected profile's genre tags remain authoritative; model-generated tags cannot change them.
 For shamanic and progressive psytrance, Rei restores missing required instrumental sections from configured cues when available.
 Missing sung sections still require model-generated lyrics. `REI_TOEI_DEFAULT_GENRE` is a fallback only for profiles
