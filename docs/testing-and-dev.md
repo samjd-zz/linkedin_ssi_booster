@@ -5,6 +5,10 @@ The project ships with a comprehensive `pytest` suite covering the Avatar Intell
 Rei style-policy regressions also reject standalone `header` and `[header]`
 placeholders before translation, while preserving genuine lyrics that mention
 headers. Section prompt guidance no longer supplies that placeholder word.
+Concept-generation regressions exercise every shipped profile, checking that
+genre directs the sound without injecting the full arrangement into story
+prompts, and that mood, metaphors, recent title imagery, and fallback titles
+allow broader variation.
 
 ---
 

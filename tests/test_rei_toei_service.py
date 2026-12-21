@@ -946,12 +946,17 @@ def test_choose_diverse_theme_excludes_recent_theme_when_fresh_alternatives_exis
 
 def test_ensure_unique_rei_title_adds_suffix_on_collision():
     """Test duplicate titles are rewritten to a unique variant."""
-    recent_titles = ["Parameter Cascade Overload", "Event Horizon Protocol Engage"]
+    title = "Parameter Cascade Overload"
+    recent_titles = [
+        title,
+        *(f"{title} {suffix}" for suffix in ("Signal", "Vector", "Pulse", "Drift", "Phase", "Delta")),
+    ]
 
-    title = ensure_unique_rei_title("Parameter Cascade Overload", recent_titles)
+    unique_title = ensure_unique_rei_title(title, recent_titles)
 
-    assert title != "Parameter Cascade Overload"
-    assert "Parameter Cascade Overload" in title
+    assert title != unique_title
+    assert title in unique_title
+    assert not unique_title.endswith("Echo")
 
 
 def test_generate_song_concept_with_ollama(mock_domain_knowledge_data):
@@ -1044,7 +1049,7 @@ def test_generate_song_concept_fallback_on_error(mock_domain_knowledge_data):
     
     # Should still return a valid concept (fallback)
     assert isinstance(concept, SongConcept)
-    assert concept.title == "Test Theme Protocol"
+    assert concept.title == "Test Theme"
     assert concept.theme == "Test Theme"
 
 

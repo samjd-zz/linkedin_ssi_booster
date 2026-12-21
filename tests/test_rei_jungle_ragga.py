@@ -354,7 +354,7 @@ def test_suno_blocked_word_from_theme_or_model_never_reaches_suno(
 
     assert "[Reggae Offbeat Guitar]" in prompt.lyrics
     assert "We dance inna di yard tonight" in prompt.lyrics
-    assert prompt.title == "Dance Night Protocol"
+    assert prompt.title == "Dance Night"
     assert "skank" not in json.dumps(asdict(prompt)).lower()
     assert "skank" not in json.dumps(request.call_args.args[3]).lower()
 

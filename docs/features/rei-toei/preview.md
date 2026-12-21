@@ -34,6 +34,10 @@ joined; deliberate short comma-separated lines may still be combined.
 The selected domain-knowledge `active_profile` controls both stage cues and its
 configured musical `style`: template, initial BPM, arrangement, delivery and
 quality thresholds. Its genre tags replace model-generated genre tags.
+Concept prompts use the selected profile to guide sound without imposing a fixed
+story template. They vary narrative lens and mood, treat technical metaphors as
+optional, and use recent titles to discourage reused imagery and title
+structures across genres.
 `REI_TOEI_DEFAULT_GENRE` is only a fallback for profiles without `style`.
 Lyric density may still raise the finished BPM above the style's initial range.
 Compact Spanish/trilingual drafts and targeted repairs receive this musical

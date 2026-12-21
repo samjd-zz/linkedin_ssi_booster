@@ -151,7 +151,7 @@ def load_recent_rei_themes(output_dir: Path, limit: int = 20) -> List[str]:
 
 def ensure_unique_rei_title(title: str, recent_titles: Optional[List[str]] = None) -> str:
     """Ensure generated title is unique versus recent Rei titles."""
-    cleaned_title = " ".join(title.split()).strip() or "Untitled Protocol"
+    cleaned_title = " ".join(title.split()).strip() or "Untitled Concept"
     if not recent_titles:
         return cleaned_title
 
@@ -159,7 +159,7 @@ def ensure_unique_rei_title(title: str, recent_titles: Optional[List[str]] = Non
     if _normalize_title(cleaned_title) not in normalized_recent:
         return cleaned_title
 
-    suffix_options = ["Signal", "Vector", "Pulse", "Drift", "Phase", "Delta", "Echo"]
+    suffix_options = ["Signal", "Vector", "Pulse", "Drift", "Phase", "Delta"]
     for suffix in suffix_options:
         candidate = f"{cleaned_title} {suffix}"
         if _normalize_title(candidate) not in normalized_recent:

@@ -104,14 +104,24 @@ def test_concept_uses_only_profile_genre_tags(
     theme = Theme(id="room", name="a mysterious room", technical_concepts=["mystery"],
                   evidence_ids=[], frequency=1, recency_score=1)
 
-    generated = generate_song_concept(theme, load_rei_persona(), domain, ollama=ollama)
+    recent_titles = ["Echoes Beneath the Neon", "Whispers in the Protocol"]
+    generated = generate_song_concept(
+        theme, load_rei_persona(), domain, ollama=ollama, recent_titles=recent_titles,
+    )
 
     assert generated.genre_tags == list(style.genre_tags)
     assert style.bpm_range is not None
     assert generated.bpm == style.bpm_range[1]
     system, user = ollama._chat.call_args.args[:2]
-    assert style.arrangement in system
+    assert ", ".join(style.genre_tags) in system
+    assert style.arrangement not in system
     assert ", ".join(style.genre_tags) in user
+    assert "Choose a fresh, genre-aware story lens" in system
+    assert "Technical metaphors are optional" in system
+    assert "Suggested mood (optional starting point)" in user
+    assert "Recent titles to avoid repeating" in user
+    assert "Echoes Beneath the Neon" in user
+    assert "Echoes of..." in user
     if name == "cyberpop":
         assert "playful_technical" in user
         assert "Chiptune Melody" in user

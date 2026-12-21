@@ -60,8 +60,7 @@ def generate_song_concept(
     style_template_key(style, domain_knowledge, "industrial_techno_template")
     genre_direction = ", ".join(style.genre_tags) if style.genre_tags else lyric_config.default_genre
     expertise_genres = list(style.genre_tags) or persona.musical_expertise.get("genres", [])[:5]
-    musical_brief = style.arrangement or "high-energy electronic music"
-    production_brief = style.arrangement or ", ".join(persona.production_knowledge.get("production_techniques", [])[:5])
+    musical_brief = style.energy or genre_direction or "a distinctive energy that fits the story"
     optional_tag_guidance = ""
     if "cyberpop" in {tag.casefold() for tag in style.genre_tags}:
         optional_tag_guidance = (
@@ -89,16 +88,15 @@ Your musical expertise:
 - Genres: {', '.join(expertise_genres)}
 - Genre direction for this project: {genre_direction}
 - Vocal style: {persona.musical_expertise.get('vocal_style', {}).get('type', 'AI vocaloid')} ({', '.join(persona.musical_expertise.get('vocal_style', {}).get('characteristics', [])[:3])})
-- Production techniques: {production_brief}
 
 Your personality:
 {', '.join(persona.personality_traits[:5])}
 
 Communication style: {persona.communication_style.get('tone', 'digital')}
 
-You transform themes into {musical_brief}. You speak in precise, digital language with cryptic technical metaphors.
-Avoid leaning on spelled-out numbers or invented quantities (e.g. "fifteen protocols", "nineteen layers", "seventeen signals") as a stylistic crutch in the narrative arc — ground the concept in texture, motion, and sensation instead of enumerations."""
-    system_prompt += "\n\n" + style.guidance()
+The active profile governs musical sound, not story imagery. Choose a fresh, genre-aware story lens for every concept: a person's decision, an object's journey, a changing place, a communal moment, a sensory or natural event, or an unexpected consequence. Rotate the perspective, setting, emotional result, and title shape across songs.
+Do not default to echo, whisper, signal, pulse, protocol, neon, or glitch as title or story anchors; use them only when directly relevant to the theme. Technical metaphors are optional, not a requirement. Ground the concept in concrete details and avoid invented quantities or lists of technical terms.
+The selected sound is {musical_brief}. Let the theme and story determine the mood and narrative rather than forcing a fixed cyber or technical tone."""
     if patois_probability is not None:
         from services.rei_toei._patois import patois_music_guidance
         system_prompt += (
@@ -112,11 +110,8 @@ Avoid leaning on spelled-out numbers or invented quantities (e.g. "fifteen proto
     if style.bpm_range:
         bpm_low, bpm_high, default_bpm = style.bpm_range
         suggested_bpm = max(bpm_low, min(bpm_high, theme.suggested_bpm or default_bpm))
-    suggested_mood = theme.suggested_mood or "aggressive_technical"
-    
-    # Get mood-to-BPM mapping for context
-    mood_mappings = domain_knowledge.bpm_and_mood.get('mood_to_bpm', {})
-    mood_context = ", ".join([f"{k}: {v[0]}-{v[1]} BPM" for k, v in list(mood_mappings.items())[:3]])
+    suggested_mood = theme.suggested_mood or "none; derive it from the story and genre"
+    fallback_mood = theme.suggested_mood or "curious"
     
     # Get technical metaphors for the concept
     metaphor_examples = []
@@ -127,7 +122,11 @@ Avoid leaning on spelled-out numbers or invented quantities (e.g. "fifteen proto
                 metaphor_examples.extend(metaphors[:2])
                 break
     
-    metaphor_hint = f"\nTechnical metaphor examples: {', '.join(metaphor_examples[:5])}" if metaphor_examples else ""
+    metaphor_hint = (
+        "\nOptional metaphor sparks (use at most one, only if it naturally fits): "
+        + ", ".join(metaphor_examples[:5])
+        if metaphor_examples else ""
+    )
     
     # Build Sam's project context if available
     sam_context = ""
@@ -150,7 +149,8 @@ Avoid leaning on spelled-out numbers or invented quantities (e.g. "fifteen proto
     if recent_titles:
         recent_preview = ", ".join(recent_titles[:8])
         title_guardrail = (
-            "\n\nRecent titles to avoid repeating (do not copy or trivially mutate these): "
+            "\n\nRecent titles to avoid repeating; also avoid reusing their distinctive imagery, "
+            "key nouns, opening words, or title shape: "
             f"{recent_preview}"
         )
     
@@ -163,25 +163,23 @@ Frequency in knowledge base: {theme.frequency} facts
 Recency score: {theme.recency_score} (higher = more recent)
 Lyric language: {lyric_language}{f' (English and {lyric_config.bilingual_language.capitalize()})' if lyric_language == "bilingual" else ""}
 Suggested BPM: {suggested_bpm}
-Suggested mood: {suggested_mood}
+Suggested mood (optional starting point): {suggested_mood}
 Evidence IDs: {len(theme.evidence_ids)} technical facts grounding this theme{metaphor_hint}{sam_context}{title_guardrail}
-
-Mood-to-BPM reference: {mood_context}
 
 Your task: Create a song concept in {genre_direction if style.genre_tags else 'cyberpop industrial techno'}.
 
 Output a JSON object with these fields (output ONLY valid JSON, no markdown):
 {{
-  "title": "Song title (cryptic, technical, 3-6 words)",
-  "mood": "Technical mood (e.g., playful_technical, fun_brooding, bratty_bounce)",
+  "title": "Original 2-6-word title with varied syntax; avoid stock 'Echoes of...' and '[Theme] Protocol' titles",
+  "mood": "A concise, distinctive mood that fits this story and genre",
   "bpm": <integer between {bpm_low}-{bpm_high}>,
   "genre_tags": ["tag1", "tag2", "tag3"] (3-5 genre/style tags),
-  "narrative_arc": "3-4 sentences that name (1) one central metaphor the chorus will be built on, (2) the opening situation, (3) the turning point or crash, and (4) what happens after it: what the new state, code, or connection reveals and how the song resolves. Make each stage different so the verses cannot repeat each other."
+  "narrative_arc": "3-4 sentences: establish a concrete situation, introduce a meaningful change or choice as the turning point, show its consequence and what happens after it, and resolve in a distinct new state. Use a central metaphor or image only when it serves this story; do not force code, connection, or a crash into every concept."
 }}
 
-Be specific to the theme. Use concrete imagery. {musical_brief if style.genre_tags else 'Think cyberpop: catchy hooks, glitchy-cute energy, futuristic charm.'}
+Be specific to the theme. Use concrete imagery. Let {genre_direction} guide the sound and energy ({musical_brief}), not dictate the story's setting or imagery.
 {optional_tag_guidance}
-The arc must move forward: the second half of the song should show consequences or discoveries that the first half could not."""
+The arc must move forward: the second half should show consequences or discoveries that the first half could not. The suggested mood is optional; choose a different one when the story calls for it."""
     
     # Call Ollama LLM with JSON format to ensure structured output
     response_text = rei_chat(ollama, system_prompt, user_prompt, stage="Song concept", max_tokens=512, format="json")
@@ -227,15 +225,20 @@ The arc must move forward: the second half of the song should show consequences 
         song_id = f"rei_suno_{datetime.now().strftime('%Y_%m_%d_%H%M%S')}"
         fallback_concept = SongConcept(
             song_id=song_id,
-            title=ensure_unique_rei_title(f"{theme.name} Protocol", recent_titles),
+            title=ensure_unique_rei_title(theme.name or "Untitled Concept", recent_titles),
             theme=theme.name,
-            mood=suggested_mood,
+            mood=fallback_mood,
             bpm=suggested_bpm,
             genre_tags=(
                 [t.strip() for t in lyric_config.default_genre.split(",") if t.strip()]
                 or ["industrial techno", "cyberpop", "ai vocaloid"]
             ),
-            narrative_arc=f"A relentless exploration of {theme.name}, building from digital whispers to aggressive synthesis, culminating in a breakdown of pure data noise.",
+            narrative_arc=(
+                f"The story begins with a concrete situation shaped by {theme.name}. "
+                "A choice or disruption changes what can happen next. A turning point reveals "
+                "a consequence tied to the theme. The ending shows a changed state rather than "
+                "repeating the opening image."
+            ),
             evidence_ids=theme.evidence_ids,
             generated_at=datetime.now().isoformat(),
             lyric_language=lyric_language,
