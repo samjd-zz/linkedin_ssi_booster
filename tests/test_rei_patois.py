@@ -115,7 +115,7 @@ def test_direct_assembly_preserves_repaired_stage_cues(domain: ReiDomainKnowledg
     ("field", "expected_start"),
     [
         ("intro", "[Intro]\n[Repeat x2]\nThe rhythm brings us together"),
-        ("drop", "[Drop]\n[Repeat x2]\n[Chopped Amen Break]\n[808 Sub Bass]"),
+        ("drop", "[Drop]\n[Repeat x2]\n[Chopped Amen Break Fill]\n[808 Sub Bass]"),
     ],
 )
 def test_whole_section_repeat_precedes_sung_lines_and_required_cues(

@@ -152,6 +152,25 @@ def test_amen_breaks_cue_alias_passes_validation_and_is_canonicalized(ragga) -> 
     assert "[Amen Breaks]" not in prompt.lyrics
 
 
+@pytest.mark.parametrize("cue", ["[Chopped Amen Break]", "Chopped Amen Break"])
+def test_legacy_chopped_amen_break_is_valid_and_not_duplicated(ragga, cue: str) -> None:
+    domain, concept = ragga
+    policy = load_stage_policy(domain.lyrical_structure)
+    for field in ("drop", "outro"):
+        draft = _draft()
+        draft[field] = f"{cue}\nThe speakers shake the crowded yard"
+        validate_patois_text(draft[field], policy)
+
+        prompt = assemble_suno_prompt(concept, Lyrics(evidence_ids=[], **draft), domain)
+        section = prompt.lyrics.split(f"[{field.title()}]", 1)[1]
+        if field == "drop":
+            section = section.split("[Outro]", 1)[0]
+
+        assert section.count("[Chopped Amen Break Fill]") == 1
+        assert "[Chopped Amen Break]" not in prompt.lyrics
+        assert "The speakers shake the crowded yard" in section
+
+
 def test_new_ragga_cues_survive_composition_and_assembly(
     ragga, monkeypatch: pytest.MonkeyPatch,
 ) -> None:

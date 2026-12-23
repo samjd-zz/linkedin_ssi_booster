@@ -34,11 +34,12 @@ lyric-density fitting respects the selected profile's ceiling.
 The separate ragga profile combines 90s rolling Amen breaks, reggae offbeat guitar,
 a gritty Reese bassline over a centered mono sub drone, sirens, rising filters,
 rapid snare rolls and energetic ragga toasting. Its vocal style guidance is
-gender-neutral. Its Intro and Drop can contain sung lyrics. The optional
+gender-neutral. Its required Intro and Drop can contain sung lyrics. The
 Intro can start with just a vocal pickup or a theme-appropriate sound cue; Dub
 Siren and Vinyl Crackle are available but not automatically inserted. A
 standalone `Chopped Amen Break Fill` is formatted as `[Chopped Amen Break Fill]`,
-not sung. Both Jungle profiles also bracket standalone `Amen break crash` as
+not sung; the legacy `Chopped Amen Break` cue maps to the same required Drop cue.
+Both Jungle profiles also bracket standalone `Amen break crash` as
 `[Amen Break Crash]`, leaving sung lines that mention it unchanged. Optional
 `[Reverb-heavy Jamaican MC Toasting]` and `[Gunshot Rimshot]`
 cues are available, along with sub-bass drone and echo, reggae offbeat guitar,

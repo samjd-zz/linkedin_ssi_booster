@@ -819,7 +819,7 @@
             "dense_delivery": "rhythmic ragga MC toasting",             "sparse_delivery": "spacious dub-delay vocals",
             "density": {"base_bpm": 174, "max_bpm": 176},
             "quality": {"min_chorus_lines": 2, "min_bridge_lines": 2, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": false, "remove_bridge_echoes": true},
-            "cue_aliases": {"Amen Breaks": "Amen Break Fill"},
+            "cue_aliases": {"Amen Breaks": "Amen Break Fill", "Chopped Amen Break": "Chopped Amen Break Fill"},
             "exclude_styles": "modern EDM, clean pop vocals, neurofunk, liquid dnb, future bass"
           },
           "intro_verse_label": null,
@@ -832,7 +832,7 @@
             "chorus": {"label": "Chorus", "required": true, "content": "sung", "cues": []},
             "verse_2": {"label": "Verse 2", "required": true, "content": "sung", "cues": []},
             "bridge": {"label": "Bridge", "required": true, "content": "sung", "cues": []},
-            "drop": {"label": "Drop", "required": true, "content": "sung", "cues": ["Chopped Amen Break", "808 Sub Bass"]},
+            "drop": {"label": "Drop", "required": true, "content": "sung", "cues": ["Chopped Amen Break Fill", "808 Sub Bass"]},
             "breakdown": {"label": "Breakdown", "required": false, "content": "instrumental", "cues": ["Reggae Dub Chords"]},
             "outro": {"label": "Outro", "required": true, "content": "sung", "cues": []}
           }
