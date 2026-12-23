@@ -269,19 +269,37 @@ def test_jungle_dnb_profile_has_breakbeat_drop_and_optional_breakdown(
     policy = _select(domain, "jungle_dnb")
 
     assert policy.required_fields == (
-        "verse_1", "chorus", "verse_2", "bridge", "drop", "outro",
+        "intro", "verse_1", "chorus", "verse_2", "bridge", "drop", "outro",
     )
     intro = policy.rule("intro")
     drop = policy.rule("drop")
     breakdown = policy.rule("breakdown")
     assert intro is not None and drop is not None and breakdown is not None
-    assert intro.required is False
+    assert intro.required is True
     assert intro.cues == ("Jungle Breakbeat Intro",)
     assert drop.content == "instrumental"
     assert drop.cues == ("Jungle Breakbeat Drop",)
     assert breakdown.content == "instrumental"
     assert breakdown.required is False
     assert "Amen Break Fill" in policy.prompt_guidance()
+
+
+@pytest.mark.parametrize(
+    ("name", "intro"),
+    [("jungle_dnb", "[Jungle Breakbeat Intro]"), ("jungle_ragga", "The sound wakes up the yard")],
+)
+def test_jungle_intro_is_required_in_prompt_and_draft(
+    domain: ReiDomainKnowledge, name: str, intro: str,
+) -> None:
+    policy = _select(domain, name)
+    draft = dict(_draft(), bridge="The rhythm finds its way", drop="[Bass Drop]\nThe speakers shake")
+
+    assert "intro (required)" in policy.prompt_guidance()
+    assert missing_required_sections(draft, policy) == ["intro"]
+    draft["intro"] = "[Intro]"
+    assert missing_required_sections(draft, policy) == ["intro"]
+    draft["intro"] = intro
+    assert missing_required_sections(draft, policy) == []
 
 
 def test_jungle_dnb_profile_formats_breakbeat_stage_cues(

@@ -32,6 +32,7 @@ def _concept() -> SongConcept:
 
 def _draft() -> dict[str, str]:
     return {
+        "intro": "[Jungle Breakbeat Intro]",
         "verse_1": "We gather beneath the stadium lights\nThe crowd begins to roar",
         "chorus": "LIFT THE TROPHY TO THE SKY\nLET THE WHOLE PARISH SHINE",
         "verse_2": "The players lift their hands together\nThe night belongs to us",

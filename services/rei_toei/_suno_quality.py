@@ -192,7 +192,8 @@ def ensure_suno_quality(text: str, policy: StagePolicy | None = None) -> str:
 
     intro = policy.rule("intro")
     if intro and intro.required and intro.content == "sung" and not any(
-        _is_sung(line) for line in (payload.get("intro", "") + "\n" + opening_verse).splitlines()
+        _is_sung(line) or (policy.name == "jungle_ragga" and is_ragga_adlib(line))
+        for line in (payload.get("intro", "") + "\n" + opening_verse).splitlines()
     ):
         hook = _existing_hook([(FIELD_LABELS[field], body) for field, body in payload.items()])
         opening_verse = "\n".join(filter(None, (opening_verse, hook)))

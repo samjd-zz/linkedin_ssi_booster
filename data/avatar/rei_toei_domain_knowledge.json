@@ -814,7 +814,7 @@
               "gritty Reese bass", "MC toasting", "vinyl texture", "rapid snare rolls", "sound-system energy"
             ],
             "bpm": {"min": 160, "max": 176, "default": 174},
-            "arrangement": "90s ragga jungle and drum and bass with energetic ragga toasting, rapid chatter and vocal stabs. Combine rolling jungle breaks and chopped Amen edits with reggae offbeat guitar, sound-system sirens and a featured Reese bassline over a deep sub drone. Keep the sub centered and mono beneath a gritty bass layer; build energy with rising filters and rapid snare rolls. If writing an Intro, let the theme set the opening: start with an unaccompanied MC pickup or choose one optional sound cue, like Tape Echo for a distant scene, Reggae Dub Chords for a warm entrance, or Amen Break Fill for a sudden start. Dub Siren and Vinyl Crackle are alternatives, not a default pair. Allow short sound-system ad-libs in parentheses on their own lines; use original English or Patois sung lines in the Intro and Drop. Keep instrumental directions bracketed and avoid modern polished DnB",
+            "arrangement": "90s ragga jungle and drum and bass with energetic ragga toasting, rapid chatter and vocal stabs. Combine rolling jungle breaks and chopped Amen edits with reggae offbeat guitar, sound-system sirens and a featured Reese bassline over a deep sub drone. Keep the sub centered and mono beneath a gritty bass layer; build energy with rising filters and rapid snare rolls. For the Intro, let the theme set the opening: start with an unaccompanied MC pickup or choose one optional sound cue, like Tape Echo for a distant scene, Reggae Dub Chords for a warm entrance, or Amen Break Fill for a sudden start. Dub Siren and Vinyl Crackle are alternatives, not a default pair. Allow short sound-system ad-libs in parentheses on their own lines; use original English or Patois sung lines in the Intro and Drop. Keep instrumental directions bracketed and avoid modern polished DnB",
             "energy": "raw oldskool sound-system energy",
             "dense_delivery": "rhythmic ragga MC toasting",             "sparse_delivery": "spacious dub-delay vocals",
             "density": {"base_bpm": 174, "max_bpm": 176},
@@ -826,7 +826,7 @@
           "intro_primer": null,
           "optional_cues": ["Dub Siren", "Vinyl Crackle", "Tape Echo", "808 Sub Bass", "Deep Sub Bass Drone", "Sub Bass Echo", "Amen Break Fill", "Chopped Amen Break Fill", "Amen Break Crash", "Rolling Jungle Breaks", "Timestretched Snare Roll", "Rapid Snare Roll", "Rising Synth Filter", "Reggae Dub Chords", "Reggae Offbeat Guitar", "Pitched-Up Vocal Chop", "MC Toasting", "Rhythmic MC Chatter", "Dub Delay Vocal", "Reverb-heavy Jamaican MC Toasting", "Gunshot Rimshot", "Airhorn", "Rewind"],
           "sections": {
-            "intro": {"label": "Intro", "required": false, "content": "sung", "cues": []},
+            "intro": {"label": "Intro", "required": true, "content": "sung", "cues": []},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
             "pre_chorus": {"label": "Pre-Chorus", "required": false, "content": "sung", "cues": []},
             "chorus": {"label": "Chorus", "required": true, "content": "sung", "cues": []},
@@ -855,7 +855,7 @@
           "intro_primer": null,
           "optional_cues": ["Amen Break Fill", "Amen Break Crash", "Reese Bass Stab", "Half-Time Switch", "Riser", "MC Toasting", "Dub Delay Vocal", "Chopped Breakbeat Switch", "Rising Snare Roll", "Atmospheric Rave Pad", "Sub Drop"],
           "sections": {
-            "intro": {"label": "Intro", "required": false, "content": "instrumental", "cues": ["Jungle Breakbeat Intro"]},
+            "intro": {"label": "Intro", "required": true, "content": "instrumental", "cues": ["Jungle Breakbeat Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
             "pre_chorus": {"label": "Pre-Chorus", "required": false, "content": "sung", "cues": []},
             "chorus": {"label": "Chorus", "required": true, "content": "sung", "cues": []},

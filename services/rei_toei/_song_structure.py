@@ -7,6 +7,7 @@ import logging
 import re
 from typing import Any, Dict, List, Tuple
 
+from services.rei_toei._ragga_adlibs import is_ragga_adlib
 from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
 
 logger = logging.getLogger(__name__)
@@ -108,6 +109,8 @@ def missing_required_sections(
         value = payload.get(field)
         if rule.content == "sung":
             present = bool(sung_line_signatures(value))
+            if not present and policy.name == "jungle_ragga" and field == "intro" and isinstance(value, str):
+                present = any(is_ragga_adlib(line) for line in value.splitlines())
         else:
             present = isinstance(value, str) and bool(headers.sub("", value).strip())
         if not present:
