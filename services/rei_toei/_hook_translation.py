@@ -82,7 +82,8 @@ TRANSLATION_SYSTEM_PROMPT = (
     "Use plain (dictionary) verb forms such as 消える, not polite forms like 消えます, "
     "and translate every English word; do not leave English inside a Japanese line. "
     "Follow the supplied proper-name glossary exactly whenever a listed name occurs in the source; "
-    "never substitute a phonetic split or other reading."
+    "never substitute a phonetic split or other reading. Write other foreign proper nouns in Katakana "
+    "instead of inserting Latin names into Japanese lyrics."
 )
 
 

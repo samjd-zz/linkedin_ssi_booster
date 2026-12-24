@@ -78,6 +78,92 @@ def test_formatted_suno_section_joins_split_verb_endings() -> None:
     assert blocks == [result]
 
 
+@pytest.mark.parametrize("source", [
+    "Fraserの囁きに雨が答える",
+    "Fraserの囁きに雨が答える\n[no sasayaki ni ame ga kotaeru]",
+    "Fraserの囁きに雨が答える [no sasayaki ni ame ga kotaeru]",
+])
+def test_known_latin_name_is_transliterated_before_romaji(source: str) -> None:
+    result = _append_normalized_section([], source, "Verse 1")
+
+    assert "フレーザーの囁きに雨が答える" in result
+    assert "[fureezaa no sasayaki ni ame ga kotaeru]" in result
+    assert "[no sasayaki ni ame ga kotaeru]" not in result
+
+
+@pytest.mark.parametrize(("source", "expected"), [
+    ("雨のFraser Valleyに光る", "雨のフレーザーバレーに光る"),
+    ("Rei Toeiは歌う", "レイ・トーエイは歌う"),
+    ("Yale Roadの雨", "エール通りの雨"),
+])
+def test_configured_proper_names_are_transliterated_inside_japanese(source: str, expected: str) -> None:
+    result = _append_normalized_section([], source, "Verse 1")
+
+    assert f"\n{expected}\n[" in result
+    assert source not in result
+
+
+@pytest.mark.parametrize("source", ["未知のAlderの風", "Alderの風", "Alder Groveの風"])
+def test_unknown_latin_name_is_not_dropped_from_romaji(source: str) -> None:
+    result = _append_normalized_section([], source, "Verse 1")
+
+    lyric, cue = result.splitlines()[1:]
+    assert lyric == source
+    assert "Alder" in cue
+    if "Grove" in source:
+        assert "Grove" in cue
+
+
+def test_known_names_in_english_lines_and_bracketed_cues_are_unchanged() -> None:
+    result = _append_normalized_section(
+        [], "Fraser is calling\n星が光る\n[hoshi ga hikaru] [Fraser glows]", "Verse 1",
+    )
+
+    assert "Fraser is calling" in result
+    assert "星が光る\n[hoshi ga hikaru]" in result
+    assert "Fraser glows" in result
+
+
+def test_english_lead_with_known_name_is_not_transliterated() -> None:
+    result = _append_normalized_section([], "Fraser dances, 星が光る", "Verse 1")
+
+    assert "Fraser dances, 星が光る" in result
+    assert "[hoshi ga hikaru]" in result
+
+
+@pytest.mark.parametrize("source", [
+    "Alderの風\n[no kaze]",
+    "Alderの風 [no kaze]",
+])
+def test_unknown_name_repairs_truncated_romaji(source: str) -> None:
+    result = _append_normalized_section([], source, "Verse 1")
+
+    assert "Alderの風\n[Alder no kaze]" in result
+    assert "[no kaze]" not in result
+
+
+def test_pure_japanese_and_valid_romaji_are_unchanged() -> None:
+    source = "星が光る\n[hoshi ga hikaru]"
+
+    assert _append_normalized_section([], source, "Verse 1") == f"[Verse 1]\n{source}"
+
+
+def test_unknown_name_remains_in_fallback_romaji(monkeypatch: pytest.MonkeyPatch) -> None:
+    from services.rei_toei import _lyric_romaji
+
+    monkeypatch.setattr(_lyric_romaji, "_get_sudachi_dictionary", lambda: None)
+
+    result = _append_normalized_section([], "Alderの風", "Verse 1")
+
+    assert "Alderの風\n[Alder no kaze]" in result
+
+
+def test_accented_unknown_name_is_retained_in_romaji() -> None:
+    result = _append_normalized_section([], "Joséの風", "Verse 1")
+
+    assert "Joséの風\n[José no kaze]" in result
+
+
 def test_backfill_cues_every_uncued_japanese_line() -> None:
     japanese_lines = [
         "データ流れる",

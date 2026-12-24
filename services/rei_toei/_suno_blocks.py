@@ -61,6 +61,7 @@ def _append_normalized_section(
     if instrumental is None:
         instrumental = label.casefold() == "solo"
     if not instrumental:
+        text = canonicalize_japanese_proper_names(text)
         text = normalize_lyric_cues(
             text, section_headers=re.compile(rf"^\s*\[{re.escape(label)}\]", re.IGNORECASE),
         )

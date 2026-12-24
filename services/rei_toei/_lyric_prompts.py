@@ -102,10 +102,10 @@ def build_lyric_prompts(
     ragga_adlibs = patois_mode and policy.name == "jungle_ragga"
     japanese_guidance = (
         dict(domain_knowledge.japanese_lyric_production)
-        if lyric_language in {"japanese", "bilingual"} and not patois_mode
+        if lyric_language in {"japanese", "bilingual", "trilingual"} and not patois_mode
         else {}
     )
-    if japanese_guidance:
+    if lyric_language in {"japanese", "bilingual", "trilingual"} and not patois_mode:
         japanese_guidance["proper_name_glossary"] = {
             "apply_only_when_source_name_appears": True,
             "spellings": JAPANESE_PROPER_NAME_GLOSSARY,
@@ -153,11 +153,25 @@ def build_lyric_prompts(
             spanish_mix_targets,
             domain_knowledge.spanish_lyric_production,
         )
+        if "Japanese" in spanish_mix_targets:
+            language_instruction += (
+                "\nJapanese proper-name glossary: "
+                + json.dumps(JAPANESE_PROPER_NAME_GLOSSARY, ensure_ascii=False)
+            )
     elif translate_mode:
         language_instruction = (
             f"{english_only_instruction} Selected lines will be translated into Japanese afterwards, so keep "
             "the chorus hook short, roughly three to seven words, concrete, and emotionally clear, and keep "
             "lines self-contained rather than splitting one sentence across lines."
+        )
+    if (
+        generation_language in {"japanese", "bilingual", "trilingual"}
+        and not patois_mode and not translate_mode
+        and (not spanish_mix_targets or "Japanese" in spanish_mix_targets)
+    ):
+        language_instruction += (
+            "\nWrite foreign proper nouns in Katakana within Japanese lyric lines; "
+            "use the supplied glossary where available instead of mixing raw Latin names into Japanese phrases."
         )
     chorus_case_rule = (
         "4. THE CHORUS MUST BE ENTIRELY UPPERCASE (ALL-CAPS) for dynamic velocity"

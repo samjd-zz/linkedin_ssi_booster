@@ -269,6 +269,11 @@ For Japanese, bilingual, and trilingual songs, Rei checks inline, bracketed, par
 and recognizable bare Romaji against their Japanese lyric lines. Every uncued
 Japanese line receives a generated Romaji cue, with auxiliary verbs and
 conjunctive particles joined to their verb (`segumentoka sareru`, `hikatte`).
+Known Latin names embedded in Japanese phrases use the proper-name glossary
+before cue generation (for example, `Fraser` becomes `フレーザー`). Unknown
+names are retained in the lyric and its Romaji cue, not guessed into Katakana;
+their pronunciation needs review. English lines and bracketed annotations are
+not transliterated.
 Existing cues that differ only by such splits, like `[segumentoka sa reru]`,
 are re-joined while keeping their macrons and capitalization. Bare Romaji
 written directly under a Japanese line is wrapped in `[]` so Suno does not

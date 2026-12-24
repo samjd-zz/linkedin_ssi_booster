@@ -108,6 +108,7 @@ _SINGLE_CUE_PATTERNS = (
 # A bracketed group, closed or left open at the end of the line.
 _BRACKET_GROUP_RE = re.compile(r"[\(（\[][^()（）\[\]]*(?:[\)）\]]|$)")
 _ACRONYM_PATTERN = r"[A-Z][A-Z0-9]{1,}(?:[-/][A-Z0-9]+)*"
+_LATIN_NAME_END_RE = re.compile(r"(?<!\w)(?:[A-ZÀ-Þ][\w'/-]*[ \t]+)*[^\W\d_][\w'/-]*$")
 _SPLIT_ACRONYM_RE = re.compile(
     rf"(?m)^(?P<acronym>{_ACRONYM_PATTERN})[ \t]*\n[ \t]*"
     r"(?P<continuation>(?:から|まで|で|が|を|は|へ|に|と|の|も)"
@@ -156,12 +157,12 @@ def _split_english_lead_from_japanese(text: str) -> tuple[str, str]:
     if not prefix or not _ENGLISH_CHAR_RE.search(prefix):
         return "", stripped
 
-    acronym = re.search(rf"\b{_ACRONYM_PATTERN}$", prefix)
-    if acronym and (
+    name = _LATIN_NAME_END_RE.search(prefix)
+    if name and (
         not raw_prefix[-1].isspace()
         or japanese.startswith(("から", "まで", "で", "が", "を", "は", "へ", "に", "と", "の", "も"))
     ):
-        return prefix[:acronym.start()].rstrip(" .,!?:;"), stripped[acronym.start():]
+        return prefix[:name.start()].rstrip(" .,!?:;"), stripped[name.start():]
     return prefix.rstrip(" .,!?:;"), japanese
 
 
