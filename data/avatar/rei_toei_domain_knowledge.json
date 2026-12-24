@@ -546,7 +546,7 @@
   },
   "lyrical_structure": {
     "stage_cues": {
-      "active_profile": "jungle_ragga",
+      "active_profile": "cyberpunk",
       "profiles": {
         "cyberpop": {
           "style": {
@@ -585,7 +585,7 @@
               "dark synthwave", "wide atmospheric synths"
             ],
             "bpm": {"min": 125, "max": 150, "default": 140},
-            "arrangement": "Dark synth tension, distorted bass and cinematic release", "energy": "dark cinematic propulsion",
+            "arrangement": "Build a dark cyberpunk narrative from a spacious synth opening into clear story-led verses, a melodic chorus, a contrasting bridge, a focused distorted-bass Drop and a distinct instrumental synth Solo before a deliberate Outro resolution. Let the opening build breathe around its configured vocal line; keep the Drop's bass cue on its own line, separate from sung lyrics, and keep the instrumental Solo free of lyric clutter. Keep other bracketed cues on their own lines and select only a few optional accents when they add contrast instead of stacking every effect. In English/Japanese bilingual lyrics, give each language natural breathing room and its own line; let English and Japanese carry complementary story or emotional beats rather than repeating every thought as a back-to-back translation. Preserve intentional bracketed Romaji cues wherever Japanese pronunciation formatting is configured. Retain theme-provided landmarks, proper names and concrete local details accurately instead of replacing them with generic city imagery. Use gritty, contemporary, natural phrasing; avoid literal loanword artifacts and stiff or mismatched polite register", "energy": "dark cinematic propulsion",
             "dense_delivery": "rhythmic expressive electronic phrasing", "sparse_delivery": "spacious dark melodic phrasing",
             "density": {"base_bpm": 140},
             "quality": {"min_chorus_lines": 2, "min_bridge_lines": 4, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": true, "remove_bridge_echoes": true},

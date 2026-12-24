@@ -423,6 +423,62 @@ def test_cyberpunk_assembly_uses_dark_production_cues(
     assert result.metadata["stage_cue_profile"] == "cyberpunk"
 
 
+def test_cyberpunk_arrangement_guides_landmarks_and_bilingual_spacing(
+    domain: ReiDomainKnowledge, concept: SongConcept,
+) -> None:
+    policy = _select(domain, "cyberpunk")
+    concept.theme = "A courier crosses the Arc de Triomphe during a blackout"
+    concept.narrative_arc = "The courier carries a message through the darkened city"
+
+    system, user = build_lyric_prompts(
+        concept, _loaders.load_rei_persona(), domain, None,
+        lyric_language="bilingual", generation_language="bilingual",
+        translate_mode=False, japanese_target_percent=30,
+    )
+    arrangement = policy.style.arrangement
+
+    for guidance in (
+        "keep the Drop's bass cue on its own line, separate from sung lyrics",
+        "keep the instrumental Solo free of lyric clutter",
+        "select only a few optional accents",
+        "each language natural breathing room and its own line",
+        "complementary story or emotional beats rather than repeating every thought",
+        "Preserve intentional bracketed Romaji cues",
+        "Retain theme-provided landmarks, proper names and concrete local details accurately",
+        "avoid literal loanword artifacts and stiff or mismatched polite register",
+    ):
+        assert guidance in arrangement
+    assert arrangement in system
+    assert "Arc de Triomphe" in user
+
+
+def test_cyberpunk_bilingual_assembly_retains_landmark_and_romaji_format(
+    domain: ReiDomainKnowledge, concept: SongConcept,
+) -> None:
+    _select(domain, "cyberpunk")
+    concept.lyric_language = "bilingual"
+    concept.bilingual_language = "japanese"
+    lyrics = Lyrics(
+        evidence_ids=[],
+        intro="[Dark Synth Pulse]\n(Ahh ahh ahh)\nThe blackout swallows the avenue",
+        verse_1="We guard the Arc de Triomphe\n雨の街に灯りが滲む\n[ame no machi ni akari ga nijimu]",
+        chorus="WE CARRY THE DAWN THROUGH THE STATIC\nTHE OLD STONE HOLDS ITS BREATH",
+        verse_2="A courier slips past the silent gates\nMorning stains the rooftops blue",
+        bridge="No signal tells us where to turn\nThe message warms beneath my coat",
+        drop="[Distorted Bass Drop]\nThe sleeping avenue shakes awake",
+        solo="[Distorted Synth Solo]",
+        outro="The Arc de Triomphe catches the first light",
+    )
+
+    result = assemble_suno_prompt(concept, lyrics, domain)
+
+    assert "We guard the Arc de Triomphe" in result.lyrics
+    assert "雨の街に灯りが滲む\n[ame no machi ni akari ga nijimu]" in result.lyrics
+    assert "THE OLD STONE HOLDS ITS BREATH" in result.lyrics
+    assert "The Arc de Triomphe catches the first light" in result.lyrics
+    assert "(Ahh ahh ahh)" in result.lyrics
+
+
 def test_custom_required_section_changes_gate_and_feedback(domain: ReiDomainKnowledge) -> None:
     settings = domain.lyrical_structure["stage_cues"]["profiles"]["acoustic"]
     settings["sections"]["bridge"]["required"] = True
