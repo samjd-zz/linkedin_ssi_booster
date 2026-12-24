@@ -50,6 +50,14 @@ class LyricRepair:
             + json.dumps(self.spanish_lyric_production, ensure_ascii=False)
             if self.spanish_lyric_production else ""
         )
+        if mode == "trilingual" or (mode == "bilingual" and language == "spanish"):
+            spanish_guidance += (
+                " Keep place names wholly in English or consistently translated into Spanish, "
+                "and match adjectives to their intended referents."
+            )
+        japanese_guidance = (
+            " Use modern Japanese orthography and full Katakana for foreign proper names."
+        )
         if self.generation_language == "english":
             guidance = "Write new sung lyrics in English only; preserve existing lines when explicitly requested."
             if mode == "bilingual" and language == "patois":
@@ -58,16 +66,16 @@ class LyricRepair:
                 return guidance + " Japanese hook translation happens after the English draft is complete."
             return guidance
         if mode == "bilingual" and language == "japanese":
-            return "Use only English and Japanese; do not introduce Spanish or other languages."
+            return "Use only English and Japanese; do not introduce Spanish or other languages." + japanese_guidance
         if mode == "bilingual" and language == "spanish":
             return (
                 "Use only English and Spanish; do not introduce Japanese, Chinese, or Romaji."
                 + spanish_guidance
             )
         if mode == "trilingual":
-            return "Use only English, Japanese, and Spanish." + spanish_guidance
+            return "Use only English, Japanese, and Spanish." + japanese_guidance + spanish_guidance
         if mode == "japanese":
-            return "Write sung lyrics primarily in Japanese, using natural kana and kanji."
+            return "Write sung lyrics primarily in Japanese, using natural kana and kanji." + japanese_guidance
         return ""
 
     def sections(self, draft: dict[str, Any], missing: list[str]) -> None:

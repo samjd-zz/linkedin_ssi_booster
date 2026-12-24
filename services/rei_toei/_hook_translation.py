@@ -83,7 +83,8 @@ TRANSLATION_SYSTEM_PROMPT = (
     "and translate every English word; do not leave English inside a Japanese line. "
     "Follow the supplied proper-name glossary exactly whenever a listed name occurs in the source; "
     "never substitute a phonetic split or other reading. Write other foreign proper nouns in Katakana "
-    "instead of inserting Latin names into Japanese lyrics."
+    "instead of inserting Latin names into Japanese lyrics. Use modern Japanese orthography, "
+    "not historical kana spellings."
 )
 
 

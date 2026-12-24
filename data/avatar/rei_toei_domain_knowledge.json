@@ -1017,6 +1017,7 @@
       "primary_script": "Kana-led Japanese with kanji used selectively for semantic anchors, plus Romaji for vocaloid hooks",
       "romanization": "Incorporate Romaji (Hepburn/standard Japanese romanization) alongside Kana/Kanji for vocaloid pronunciation clarity, bilingual hook singability, and global listener engagement",
       "register": "Contemporary, emotionally direct, naturally phrased, and slightly synthetic rather than formal or archaic",
+      "orthography": "Use modern Japanese orthography, not historical kana spellings. Write foreign proper names in complete Katakana using the supplied glossary; do not combine Katakana and English fragments within a name.",
       "translation_policy": "Preserve the image, emotional temperature, and singability instead of translating word-for-word"
     },
     "prosody": {
@@ -1135,6 +1136,7 @@
     "word_choice_and_grammar": {
       "guidelines": [
         "Use natural Spanish word order, correct gender and number agreement, and idiomatic verb forms.",
+        "Keep a landmark name intact in English or translate it consistently into Spanish; do not mix English and Spanish fragments within one proper name. Match adjectives to their intended referents.",
         "Preserve written accents, punctuation and ñ; do not use phonetic spellings as a pronunciation aid.",
         "Use code-switching on complete line boundaries, with each language advancing the same story.",
         "Choose regional terms only when they fit the song's setting, speaker and established register."

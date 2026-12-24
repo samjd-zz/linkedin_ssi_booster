@@ -33,6 +33,8 @@ def _spanish_mix_instruction(
         "Make each language advance the same story, not translate the same hook. "
         "Switch languages between lines, not midway through a line. Use idiomatic Spanish "
         "with accents and \u00f1 where needed. Write complete, image-rich phrases with room to sing. "
+        "Keep place names wholly in English or translate them consistently into Spanish; "
+        "do not mix parts of both languages in one name. Match adjectives to their intended referents. "
         "Do not label, gloss, or romanize sung lines. "
         + ("Use natural Japanese kana and kanji, never Chinese; Romaji cues are handled separately."
            if has_japanese else "Do not write Japanese, Chinese, or Romaji.")
@@ -170,7 +172,8 @@ def build_lyric_prompts(
         and (not spanish_mix_targets or "Japanese" in spanish_mix_targets)
     ):
         language_instruction += (
-            "\nWrite foreign proper nouns in Katakana within Japanese lyric lines; "
+            "\nUse modern Japanese orthography, not historical kana spellings. "
+            "Write foreign proper nouns in Katakana within Japanese lyric lines; "
             "use the supplied glossary where available instead of mixing raw Latin names into Japanese phrases."
         )
     chorus_case_rule = (

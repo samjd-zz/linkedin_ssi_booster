@@ -231,6 +231,11 @@ echo after each Japanese line is not guaranteed. Unlike English/Japanese
 `translate` mode, trilingual mode does not translate selected English hooks.
 Spanish production guidance from `spanish_lyric_production` is loaded into
 draft and repair prompts whenever Spanish is part of the selected mix.
+It calls for intact English or consistently translated Spanish place names
+and adjective agreement with the intended referent. Recognizable hybrids
+such as `Canada Educación Park` and possible `parque`/`rodeada` agreement
+issues generate review warnings without changing the lyrics. This limited
+heuristic is not a comprehensive Spanish grammar checker.
 The composer retries drafts
 that omit a language or stray too far from the mix. It checks the formatted
 song again so stage directions and pronunciation cues cannot supply the mix.
@@ -248,7 +253,8 @@ proper-name glossary: `Rei Toei` → `レイ・トーエイ`, `Chilliwack` → `
 `Woolly Dog Alley` → `ウーリー・ドッグ・アレイ`,
 `Thunderbird Lane` → `サンダーバード・レーン`,
 `District 1881` → `ディストリクト1881`, and
-`Sasquatch Alley` → `サスカッチ・アレイ`. The glossary is used only when a
+`Sasquatch Alley` → `サスカッチ・アレイ`, and `Sardis Ridge` →
+`サーディス・リッジ`. The glossary is used only when a
 source name appears; known incorrect readings such as `レイトオトギ` and
 `レール通り` are repaired before preview assembly, then adjacent bracketed
 Romaji is refreshed from the corrected Japanese.
@@ -272,7 +278,10 @@ conjunctive particles joined to their verb (`segumentoka sareru`, `hikatte`).
 Known Latin names embedded in Japanese phrases use the proper-name glossary
 before cue generation (for example, `Fraser` becomes `フレーザー`). Unknown
 names are retained in the lyric and its Romaji cue, not guessed into Katakana;
-their pronunciation needs review. English lines and bracketed annotations are
+recognized unresolved names generate a pronunciation-review warning. Known
+historical verb forms such as `溶け合ふ` are modernized to `溶け合う` before
+Romaji is refreshed; other suspect forms are preserved and may be flagged.
+These checks do not recognize every name or historical spelling. English lines and bracketed annotations are
 not transliterated.
 Existing cues that differ only by such splits, like `[segumentoka sa reru]`,
 are re-joined while keeping their macrons and capitalization. Bare Romaji

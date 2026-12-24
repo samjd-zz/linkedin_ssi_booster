@@ -1,6 +1,16 @@
 """Canonical Japanese spellings for Rei Toei and Chilliwack proper nouns."""
 
+import logging
 import re
+
+from services.rei_toei._lyric_romaji import (
+    _generate_hepburn_romaji,
+    _is_adjacent_romaji_cue,
+    _japanese_lyric_phrase,
+    _match_inline_romaji_cue,
+)
+
+logger = logging.getLogger(__name__)
 
 JAPANESE_PROPER_NAME_GLOSSARY = {
     "Rei Toei": "レイ・トーエイ",
@@ -14,6 +24,7 @@ JAPANESE_PROPER_NAME_GLOSSARY = {
     "Fraser Valley": "フレーザーバレー",
     "Fraser River": "フレーザー川",
     "Fraser": "フレーザー",
+    "Sardis Ridge": "サーディス・リッジ",
 }
 
 _JAPANESE_SCRIPT_RE = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]")
@@ -30,6 +41,19 @@ _JAPANESE_PROPER_NAME_REPAIRS = {
     "Chilliwack": {"チリワク": "チリワック"},
     "Yale Road": {"レール通り": "エール通り"},
 }
+_SARDIS_HYBRID_RE = re.compile(r"サリス[ \t・]*Ridge\b", re.IGNORECASE)
+_ARCHAIC_VERBS = {
+    "合ふ": "合う", "思ふ": "思う", "言ふ": "言う", "歌ふ": "歌う",
+    "笑ふ": "笑う", "買ふ": "買う", "逢ふ": "逢う", "問ふ": "問う",
+    "誓ふ": "誓う", "見へる": "見える", "消へる": "消える",
+}
+_UNKNOWN_NAME_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?P<before>[A-Z][A-Za-zÀ-ž'-]+(?:[ \t]+[A-Z][A-Za-zÀ-ž'-]+)*)"
+    r"(?=[ \t]*[\u3040-\u30ff\u3400-\u9fff])"
+    r"|[\u3040-\u30ff\u3400-\u9fff][ \t]+(?P<after>[A-Z][A-Za-zÀ-ž'-]+)"
+)
+_SUSPECT_ARCHAIC_RE = re.compile(r"[\u3400-\u9fff]ふ(?=$|[、。！？\s])|[\u3400-\u9fff]へる")
+_BRACKETED_READING_RE = re.compile(r"^(?P<lead>\s*\[)(?P<reading>[^\[\]]+)(?P<tail>\].*)$")
 
 
 def _transliterate_embedded_names(segment: str) -> str:
@@ -69,13 +93,51 @@ def canonicalize_japanese_proper_names(text: str, source_text: str | None = None
             for mapping in _JAPANESE_PROPER_NAME_REPAIRS.values()
             for incorrect, canonical in mapping.items()
         }
-    for incorrect, canonical in repairs.items():
-        text = text.replace(incorrect, canonical)
-    lines = []
-    for line in text.splitlines(keepends=True):
+    lines: list[str] = []
+    pending: tuple[str, str] | None = None
+    for raw_line in text.splitlines(keepends=True):
+        line = raw_line.rstrip("\r\n")
+        ending = raw_line[len(line):]
+        if pending and _is_adjacent_romaji_cue(pending[0], line):
+            match = _BRACKETED_READING_RE.fullmatch(line)
+            reading = _generate_hepburn_romaji(_japanese_lyric_phrase(pending[1]))
+            if match and reading:
+                line = f"{match['lead']}{reading}{match['tail']}"
+        pending = None
+        original = line
         pieces = _ANNOTATION_RE.split(line)
         if _JAPANESE_SCRIPT_RE.search("".join(pieces[::2])):
             for index in range(0, len(pieces), 2):
-                pieces[index] = _transliterate_embedded_names(pieces[index])
-        lines.append("".join(pieces))
+                part = pieces[index]
+                for incorrect, canonical in repairs.items():
+                    part = part.replace(incorrect, canonical)
+                part = _SARDIS_HYBRID_RE.sub(JAPANESE_PROPER_NAME_GLOSSARY["Sardis Ridge"], part)
+                for old, modern in _ARCHAIC_VERBS.items():
+                    part = part.replace(old, modern)
+                part = _transliterate_embedded_names(part)
+                for match in _UNKNOWN_NAME_RE.finditer(part):
+                    name = match["before"] or match["after"]
+                    if not name.isupper():
+                        logger.warning("Unresolved Latin name %r in Japanese lyric; review its pronunciation.", name)
+                if _SUSPECT_ARCHAIC_RE.search(part):
+                    logger.warning("Possibly historical Japanese spelling in lyric; review: %s", part.strip())
+                pieces[index] = part
+        line = "".join(pieces)
+        if line != original:
+            inline = _match_inline_romaji_cue(original)
+            if inline:
+                reading = _generate_hepburn_romaji(_japanese_lyric_phrase(line))
+                old_reading = inline.group("romaji")
+                if reading:
+                    for left, right in (("[", "]"), ("(", ")"), ("（", "）")):
+                        cue = f"{left}{old_reading}{right}"
+                        if cue in line:
+                            line = line.replace(cue, f"{left}{reading}{right}", 1)
+                            break
+                    else:
+                        if line.startswith(old_reading):
+                            line = reading + line[len(old_reading):]
+            else:
+                pending = (original, line)
+        lines.append(line + ending)
     return "".join(lines)

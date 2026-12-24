@@ -11,6 +11,7 @@ from services.rei_toei._lyric_romaji import _verify_and_correct_romaji_lines
 from services.rei_toei._japanese_glossary import canonicalize_japanese_proper_names
 from services.rei_toei._models import Lyrics, SongConcept
 from services.rei_toei._romaji_brackets import bracket_bare_romaji_lines
+from services.rei_toei._spanish_review import warn_spanish_lyric_review
 from services.rei_toei._suno_cleanup import (
     split_inline_glosses,
     split_intro_block,
@@ -62,6 +63,7 @@ def _append_normalized_section(
         instrumental = label.casefold() == "solo"
     if not instrumental:
         text = canonicalize_japanese_proper_names(text)
+        warn_spanish_lyric_review(text)
         text = normalize_lyric_cues(
             text, section_headers=re.compile(rf"^\s*\[{re.escape(label)}\]", re.IGNORECASE),
         )

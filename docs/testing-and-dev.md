@@ -64,13 +64,14 @@ also confirms that `app` requires successful Argos initialization.
 
 The latest offline full-suite run deselected the two live Buffer tests and set
 `REI_LYRIC_LANGUAGE=bilingual` and `REI_BILINGUAL_LANGUAGE=japanese` to
-isolate it from local language settings. It collected 2,451 tests, of which
-2,449 were selected and passed, including cross-profile Outro fade placement,
-Japanese proper-name transliteration, and Romaji preservation.
+isolate it from local language settings. It collected 2,475 tests, of which
+2,473 were selected and passed, including Japanese orthography, name and Romaji
+regressions, and Spanish lyric-review warnings.
 
 | Collected | Passed | Skipped | Failed | Deselected | Source Coverage | Status |
 | --------- | ------ | ------- | ------ | ---------- | --------------- | ------ |
-| **2451** | **2449** | **0** | **0** | **2** | Not measured | Latest offline full-suite run, including Japanese proper-name and Romaji regressions; one terminal capability warning |
+| **2475** | **2473** | **0** | **0** | **2** | Not measured | Latest offline full-suite run, including multilingual lyric review; one terminal capability warning |
+| **2451** | **2449** | **0** | **0** | **2** | Not measured | Earlier offline full-suite run, including Japanese proper-name and Romaji regressions; one terminal capability warning |
 | **2361** | **2359** | **0** | **0** | **2** | Not measured | Earlier offline full-suite run; one terminal capability warning |
 | **2347** | **2345** | **0** | **0** | **2** | Not measured | Earlier offline full-suite run; one terminal capability warning |
 | **192** | **192** | **0** | **0** | **0** | Not measured | Optional shamanic vocal and instrumental cues, stage policy, chants and lyric layout |
@@ -152,14 +153,14 @@ Japanese proper-name transliteration, and Romaji preservation.
 - **Previous Fix:** Intro vocalizations are always parenthesized (`[Ahh ahh ahh]` → `(Ahh ahh ahh)`), while parenthesized production directions such as `(Start with glitchy synth tones)` under `[Instrumental Build]` become bracketed. Echoed `(Instrumental Build)`/`Intro Verse` labels inside intro lines are removed, and duplicate intro vocalizations are dropped, so the `[Intro Verse]` holds only sung lyrics.
 - **Previous Fix:** Standalone sung `Heavy Bass Drop` and `Bass Drop` cues, recognized Japanese translations, and their Romaji are removed before hook selection and during final formatting, while the bracketed drop cue and real lyrics remain. Exact chaos cues become `[Chaos]`, including parenthetical or standalone forms. 43 stage-cue cases plus one console-parity case cover both paths, prompt instructions, and preservation of sung lyrics and instrumental tags.
 - **Previous Fix:** Rei lyrics no longer carry emoji such as `📐` into Suno output. Hook translations that contain emoji are rejected so Argos or the English line is used, hook text reaches the translators without emoji, the draft tidy pass strips emoji and drops emoji-only lines, and Suno assembly strips any remaining emoji before Romaji cues are generated; Japanese marks such as `ー`, `〜`, and `・` are kept. 24 cases cover the stripping rules, rejected translations with Argos fallback, the tidy pass, and emoji-free assembled sections and cues. The earlier fix routed bare `/rei` in `--console` through the same structured pipeline as `--rei-generate` with an auto-selected theme and replaced chat replies containing song sheets with structured songs (16 cases). 31 solo-palette regressions cover the loaded persona-aligned options, structured and console prompts, model-selected solos, custom and missing options, explicit invalid-configuration errors, stage-cue handling, preserved vocal parentheses, and structured/freeform cleanup. 4 prior Drop/Outro regressions cover parenthetical production directions and vocal ad-libs; 16 required-section/Solo regressions cover automatic repairs and instrumental formatting.
-- **Latest Run Scope:** Entire suite except the two live Buffer API tests, explicitly deselected to avoid account/network access: **2,449 passed, 0 failed, 2 deselected**, with English/Japanese test settings. One non-terminal `term_image` warning remains.
+- **Latest Run Scope:** Entire suite except the two live Buffer API tests, explicitly deselected to avoid account/network access: **2,473 passed, 0 failed, 2 deselected**, with English/Japanese test settings. One non-terminal `term_image` warning remains.
 - **Environment Specs:** Python 3.12.3, pytest 9.0.3, pytest-cov 7.1.0, coverage 7.17.0
 - **Coverage Scope:** `services`, `agents`, `main`, `cli`, and `scheduler` measured with pytest-cov. `content_calendar` was also requested but never imported, producing a coverage warning; it is not included in the reported denominator.
 - **Persona retrieval regression fix:** `test_persona_graph_retrieval.py` no longer hard-codes a private persona's project count. It compares loaded project IDs/order with the configured source JSON and verifies one evidence fact per project, including IDs, names, details, years, and skills. Fixture path overrides are restored even if loading fails. All 12 tests in that module pass; no persona data or production normalization behavior was changed.
 
 ### What These Results Measure
 
-The latest run executed **2,449 of 2,451 collected tests**, all passing.
+The latest run executed **2,473 of 2,475 collected tests**, all passing.
 The two live Buffer tests were explicitly deselected, not skipped or counted as passing;
 live API behavior was not verified by this run.
 
@@ -204,7 +205,7 @@ private graph is not configured, those checks retain their existing skip behavio
 - **25** console/CLI lyric-parity cases (bare `/rei` auto-theme songs, rerouted freeform chat replies, theme selection, bilingual batching and retries, language modes, unsung stage cues, fallbacks, and error reporting)
 - **51** Rei stage-cue cleanup cases (intro vocalizations normalized to `(Ahh ahh ahh)`, parenthesized production directions bracketed, echoed `(Instrumental Build)` labels and duplicates removed, English and Japanese bass-drop echoes, associated Romaji, preserved instrumental tags and real lyrics, bracketed chaos cues, prompt instructions, and structured/freeform output)
 - **68** Rei lyric-cue regression cases (including parameterized reading and formatting cases)
-- **23** Rei Romaji-coverage cases (joined verb endings, re-joined split cues, simplified-Chinese word replacement, and every-line cue backfill)
+- **49** Rei Romaji-coverage cases (joined verb endings, proper-name and orthography repairs, pronunciation cue refresh and backfill, and review warnings)
 - **25** Rei Romaji-bracket cases (bare Romaji/pinyin wrapped in `[]`, extra guesses after a cue kept but bracketed, nested English glosses ignored, single-pass idempotent formatting, English lyrics and stage cues untouched)
 - **57** Rei hook-translation cases (English-first bilingual songs: ratio-driven hook selection led by the chorus with several lines per section, content-free batch progress after lyric composition with no progress for empty or skipped batches, numbered-JSON translation with partial salvage, misaligned, Chinese, emoji, or mixed-English replies rejected, emoji removed from translator input, plain-form endings for Ollama and Argos output, Rei Toei name glossary with deterministic correction of the phonetic split, Argos fallback, Japanese inserted above its English echo)
 - **55** Rei Suno-cleanup cases (`(Blank Line)` placeholders removed, Chinese-grammar detection such as `在空中` → `が空に舞う` with a refreshed Romaji cue, parenthetical Japanese glosses moved to their own line without a Romaji duplicate, traditional-Chinese characters and syntax converted, `(bass drop)` turned into `[Heavy Bass Drop]`, sung intro lines tagged `[Intro Verse]`, emoji stripped while Japanese marks stay, emoji-only lines dropped, and assembled sections and Romaji cues kept emoji-free)
@@ -517,7 +518,8 @@ The architecture is fully modularized into dedicated Python packages containing 
 | Targeted Test File Vector                                 | Detailed Functional Coverage Matrix                                                                                                                                                                                                                                                                   |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tests/test_rei_lyric_cue_repair.py`                      | Contextual Japanese readings, cue verification, safe fallbacks, prompt cleanup, technical acronyms, and structured/freeform song formatting.                                                                                                                                                                  |
-| `tests/test_rei_romaji_coverage.py`                       | Joined verb-ending Romaji, re-joined split cues, and cue backfill for every uncued Japanese line.                                                                                                                                                                                                                            |
+| `tests/test_rei_romaji_coverage.py`                       | Joined verb-ending Romaji, cue backfill, known name and historical-verb repairs, fallback readings, and warnings for unresolved forms. |
+| `tests/test_rei_multilingual_review.py`                    | Spanish landmark-hybrid and possible agreement warnings in structured and freeform lyrics, with valid lines preserved. |
 | `tests/test_rei_romaji_brackets.py`                       | Bare Romaji and extra guesses bracketed, English and stage cues untouched.                                                                                                                                                                                                                                             |
 | `tests/test_rei_suno_cleanup.py`                         | Gloss lines split without Romaji, Chinese fixed, emoji stripped, cue tags, intro verse, and leaked intro placement instructions removed without losing real lyrics or stage cues. |
 | `tests/test_rei_suno_quality.py`                         | Required section and instrumental Solo formatting, structured/freeform assembly, and removal of translated intro instructions with their Romaji cues. |

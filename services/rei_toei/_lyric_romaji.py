@@ -234,7 +234,7 @@ def _pykakasi_reading(text: str, kakasi: Any, line: str = "", warn: bool = True)
             _warn_unreadable(unreadable or source_chars, line or text)
         return ""
     words = [str(chunk["hepburn"]) for chunk in chunks if chunk.get("hepburn")]
-    return re.sub(r"\s+([,.!?])", r"\1", " ".join(words)).strip()
+    return re.sub(r"\s*・\s*", " ", re.sub(r"\s+([,.!?])", r"\1", " ".join(words))).strip()
 
 
 def _generate_hepburn_romaji(japanese_text: str) -> str:
@@ -267,7 +267,7 @@ def _generate_hepburn_romaji(japanese_text: str) -> str:
         surface = morpheme.surface()
         if not surface or surface.isspace():
             continue
-        if not _JAPANESE_CHAR_RE.search(surface):
+        if surface == "・" or not _JAPANESE_CHAR_RE.search(surface):
             entries.append((False, punctuation.get(surface, surface)))
             continue
 
@@ -298,7 +298,7 @@ def _generate_hepburn_romaji(japanese_text: str) -> str:
             return ""
         words.append(romanized.replace(" ", ""))
 
-    return re.sub(r"\s+([,.!?])", r"\1", " ".join(words)).strip()
+    return re.sub(r"\s*・\s*", " ", re.sub(r"\s+([,.!?])", r"\1", " ".join(words))).strip()
 
 
 def _strip_cue_noise(line: str) -> str:

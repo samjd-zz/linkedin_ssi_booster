@@ -164,6 +164,69 @@ def test_accented_unknown_name_is_retained_in_romaji() -> None:
     assert "Joséの風\n[José no kaze]" in result
 
 
+@pytest.mark.parametrize("source", [
+    "サリス Ridge\n[sarisu Ridge]",
+    "サリス Ridge [sarisu Ridge]",
+    "サリス Ridge (sarisu Ridge) [Sardis Ridge]",
+    "Sardis Ridgeの風\n[sarisu Ridge no kaze]",
+])
+def test_sardis_ridge_is_normalized_and_its_stale_romaji_refreshed(source: str) -> None:
+    result = _append_normalized_section([], source, "Verse 1")
+
+    assert "サーディス・リッジ" in result
+    assert "[saadisu rijji" in result
+    assert "Ridge" not in result
+    assert "sarisu" not in result
+
+
+def test_archaic_compound_verb_is_modernized_before_romaji() -> None:
+    source = "山の輪郭が溶け合ふ\n[yama no rinkaku ga toke gou fu]"
+
+    result = _append_normalized_section([], source, "Verse 1")
+
+    assert result == "[Verse 1]\n山の輪郭が溶け合う\n[yama no rinkaku ga tokeau]"
+
+
+def test_modern_japanese_particle_and_ordinary_word_remain_unchanged() -> None:
+    result = _append_normalized_section([], "公園へ行こう\n毛布を抱く", "Verse 1")
+
+    assert "公園へ行こう" in result
+    assert "毛布を抱く" in result
+
+
+def test_unknown_name_is_preserved_and_flagged_for_review(caplog: pytest.LogCaptureFixture) -> None:
+    result = _append_normalized_section([], "Alderの風", "Verse 1")
+
+    assert "Alderの風\n[Alder no kaze]" in result
+    assert "Alder" in caplog.text
+    assert "review" in caplog.text.lower()
+
+
+def test_sardis_middle_dot_is_omitted_from_fallback_reading(monkeypatch: pytest.MonkeyPatch) -> None:
+    from services.rei_toei import _lyric_romaji
+
+    monkeypatch.setattr(_lyric_romaji, "_get_sudachi_dictionary", lambda: None)
+    result = _append_normalized_section([], "サリス Ridge\n[sarisu Ridge]", "Verse 1")
+    assert "[saadisu rijji]" in result
+
+
+def test_modernization_keeps_unrelated_annotation_and_english_gloss() -> None:
+    result = _append_normalized_section(
+        [], "山の輪郭が溶け合ふ\n[soft whisper]\nThe mountains melt together", "Verse 1",
+    )
+    assert "山の輪郭が溶け合う" in result
+    assert "[soft whisper]" in result
+    assert "The mountains melt together" in result
+
+
+def test_unrecognized_historical_spelling_is_preserved_and_flagged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    result = _append_normalized_section([], "夜に漂ふ", "Verse 1")
+    assert "夜に漂ふ" in result
+    assert "historical Japanese" in caplog.text
+
+
 def test_backfill_cues_every_uncued_japanese_line() -> None:
     japanese_lines = [
         "データ流れる",

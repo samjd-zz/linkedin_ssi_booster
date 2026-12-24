@@ -184,6 +184,21 @@ def test_translation_prompt_requests_katakana_for_other_proper_names() -> None:
     assert "foreign proper nouns in Katakana" in _hook_translation.TRANSLATION_SYSTEM_PROMPT
 
 
+@pytest.mark.parametrize(("language", "targets"), [
+    ("japanese", None),
+    ("bilingual", None),
+    ("trilingual", {"English": 0.5, "Japanese": 0.25, "Spanish": 0.25}),
+])
+def test_japanese_generation_prompts_request_modern_orthography(language, targets) -> None:
+    system, prompt = build_lyric_prompts(
+        _concept(), _persona(), load_rei_domain_knowledge(), None,
+        lyric_language=language, generation_language=language, translate_mode=False,
+        japanese_target_percent=25, spanish_mix_targets=targets,
+    )
+
+    assert "modern Japanese orthography" in system + prompt
+
+
 def test_translation_repairs_latin_name_in_japanese_line() -> None:
     translated = parse_batched_translations(
         json.dumps({"1": "Fraserの囁きに雨が答える"}, ensure_ascii=False),
