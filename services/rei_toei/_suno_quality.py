@@ -25,6 +25,10 @@ logger = logging.getLogger(__name__)
 
 _SOLO_HEADER_RE = re.compile(r"^\s*\[Solo\][ \t]*\n?", re.IGNORECASE)
 _BRACKETED_DIRECTIONS_RE = re.compile(r"(?:\[[^\[\]]+\]\s*)+")
+_FADE_CUE_RE = re.compile(
+    r"\[(?P<cue>[^\[\]\n]*\bfade(?:[\s-]+out\b|(?=\s*\]))[^\[\]\n]*)\]",
+    re.IGNORECASE,
+)
 _PRESERVED_LYRIC_MARKERS = {
     "chant", "mc toasting", "dub delay vocal", "pulsing", "repeat", "repeat x2",
 }
@@ -101,6 +105,44 @@ def remove_required_cues(text: str, cues: tuple[str, ...]) -> str:
     return "\n".join(line.rstrip() for line in text.splitlines()).strip()
 
 
+def order_outro_fades(body: str) -> str:
+    """Keep distinct fade cues after vocals, or first in an instrumental outro."""
+    fades: dict[str, str] = {}
+
+    def collect(match: re.Match[str]) -> str:
+        cue = match["cue"].strip()
+        fades.setdefault(cue.casefold(), f"[{cue}]")
+        return ""
+
+    lines: list[str] = []
+    for line in body.splitlines():
+        cleaned, count = _FADE_CUE_RE.subn(collect, line)
+        if count:
+            cleaned = cleaned.strip()
+        if cleaned or not count:
+            lines.append(cleaned.rstrip())
+    if not fades:
+        return body
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    remaining = "\n".join(lines)
+    sung = False
+    for line in lines:
+        lyric = re.sub(r"\[[^\[\]]+\]", "", line).strip()
+        if _is_sung(lyric) or is_ragga_adlib(lyric):
+            sung = True
+            break
+        if lyric.startswith(("(", "（")) and lyric.endswith((")", "）")):
+            words = lyric.strip("()（）").strip()
+            if _is_sung(words) and not is_production_direction(words) and not _is_stage_cue_phrase(words):
+                sung = True
+                break
+    parts = (remaining, *fades.values()) if sung else (*fades.values(), remaining)
+    return "\n".join(part for part in parts if part)
+
+
 def normalize_profile_cues(
     text: str, field: str, policy: StagePolicy, *, strict: bool = False,
 ) -> str:
@@ -153,8 +195,14 @@ def normalize_profile_cues(
     source_lines = text.splitlines()
 
     def cue_for(name: str) -> str | None:
-        key = name.strip().rstrip(";；").strip().casefold()
-        return aliases.get(key) or known.get(key)
+        cue = name.strip().rstrip(";；").strip()
+        key = cue.casefold()
+        configured = aliases.get(key) or known.get(key)
+        if configured:
+            return configured
+        if field == "outro" and _FADE_CUE_RE.fullmatch(f"[{cue}]"):
+            return cue
+        return None
 
     required_cues = {cue.casefold() for cue in rule.cues}
 
@@ -335,6 +383,8 @@ def ensure_suno_quality(text: str, policy: StagePolicy | None = None) -> str:
         if rule.content == "sung" and (body == "[Repeat x2]" or body.startswith("[Repeat x2]\n")):
             repeat, _, body = body.partition("\n")
         body = "\n".join(filter(None, (repeat, *(f"[{cue}]" for cue in rule.cues), body))).strip()
+        if rule.field == "outro":
+            body = order_outro_fades(body)
         if rule.content == "instrumental":
             block = bracket_solo_directions(body, label=rule.label)
         else:

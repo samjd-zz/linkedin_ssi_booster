@@ -48,7 +48,8 @@ retaining both repetitions and their commas rather than treating `Pulse` as a
 production direction. It doesn't
 split every comma: `Vuela, vuela, medicina divina,` stays together. Instrumental
 sections keep only cues configured for that section or in `optional_cues`;
-unknown cues and visual directions are removed. Add a custom sound label to
+unknown cues and visual directions are removed, except fade-out cues in an
+Outro. Add a custom sound label to
 `optional_cues` to keep it. Solo and Breakdown sections allow at most two cues;
 profile validation rejects more than two configured required cues. Keep genre,
 instrumentation, mix, and BPM descriptors primarily in the style tags; avoid cue
@@ -191,7 +192,10 @@ rename it, then edit its sections. This example defines a compact acoustic song:
   it does not generate translations or Romaji for that section.
 - **`cues`**: Mandatory directions whenever this section is present, in listed
   order, without brackets in JSON. Final formatting inserts them at the start
-  of the body and removes duplicate occurrences, including inline copies.
+  of the body and removes duplicate occurrences, including inline copies. In
+  the Outro, fade-out cues instead follow all sung lines; if there are no sung
+  lines, they appear directly after the heading. Distinct fade cues are kept,
+  but duplicate fade cues are removed.
   These cues are deterministic formatting repairs, not extra model retries.
 - **`optional_cues`**: Optional direction vocabulary sent to the lyric model.
   These cues are accepted when emitted but are not injected.
@@ -257,7 +261,7 @@ Add `style` inside a profile to make that profile the musical authority:
   `[Amen Break Crash]` as an optional drum cue.
 - Cue aliases map to configured required or optional cues. Known bracketed cues
   with trailing semicolons are canonicalized; required cues appear exactly once.
-  Unknown stage cues are removed. Bracketed Romaji remains available next to
+  Unknown stage cues are removed, except Outro fade-out cues. Bracketed Romaji remains available next to
   Japanese sung lines, but unconfigured directions are not retained.
 - Schema-leakage, JSON, emoji and Japanese/Romaji safety cleanup remain enabled.
   Invalid musical settings fail before generation. Omitting `style` preserves

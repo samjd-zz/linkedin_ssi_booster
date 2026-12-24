@@ -50,6 +50,104 @@ def _select(domain: ReiDomainKnowledge, name: str) -> StagePolicy:
     return load_stage_policy(domain.lyrical_structure)
 
 
+def test_sung_outro_fades_follow_lyrics_across_profiles(domain: ReiDomainKnowledge) -> None:
+    profiles = domain.lyrical_structure["stage_cues"]["profiles"]
+    for name in profiles:
+        policy = _select(domain, name)
+        rule = policy.rule("outro")
+        if rule is None or rule.content != "sung":
+            continue
+        raw = (
+            "[Verse 1]\nThe morning arrives\n"
+            "[Outro]\n[Instrumental Fade Out]\n星が光る\n[hoshi ga hikaru]\n"
+            "The night is over\n[Instrumental Fade Out]"
+        )
+
+        result = ensure_suno_quality(raw, policy)
+        outro = result.split(f"[{rule.label}]\n", 1)[1]
+
+        assert outro.count("[Instrumental Fade Out]") == 1, name
+        assert "星が光る\n[hoshi ga hikaru]" in outro, name
+        trailing = outro.split("The night is over\n", 1)[1].splitlines()
+        assert "[Instrumental Fade Out]" in trailing, name
+        assert all(line.startswith("[") and "fade" in line.casefold() for line in trailing), name
+        assert ensure_suno_quality(result, policy) == result, name
+
+
+@pytest.mark.parametrize("profile", ["cyberpunk", "shamanic_psytrance", "progressive_psytrance", "ambient"])
+def test_outro_required_fade_is_last_or_below_header_without_lyrics(
+    domain: ReiDomainKnowledge, profile: str,
+) -> None:
+    policy = _select(domain, profile)
+    rule = policy.rule("outro")
+    assert rule is not None
+    fade = next(cue for cue in rule.cues if "fade" in cue.casefold())
+    lyrics = "\nThe night is over" if rule.content == "sung" else ""
+    raw = f"[Verse 1]\nMorning arrives\n[Outro]\n[{fade}]{lyrics}\n[{fade}]"
+
+    result = ensure_suno_quality(raw, policy)
+
+    assert result.split(f"[{rule.label}]\n", 1)[1] == (
+        f"The night is over\n[{fade}]" if lyrics else f"[{fade}]"
+    )
+
+
+def test_freeform_outro_without_other_sections_moves_fade(domain: ReiDomainKnowledge) -> None:
+    policy = _select(domain, "cyberpunk")
+    raw = "[Outro]\n[Fade Out]\nThe night is over\n[Fade Out]"
+
+    assert _normalize_freeform_suno_reply(raw, policy) == (
+        "[Outro]\nThe night is over\n[Fade Out]"
+    )
+
+
+def test_outro_prompt_guides_fades_after_vocals(domain: ReiDomainKnowledge) -> None:
+    policy = _select(domain, "cyberpunk")
+
+    prompt = policy.prompt_guidance()
+
+    assert "place fade-out cues after all sung lines" in prompt
+    assert "Start with [Outro] [Fade Out]" not in prompt
+    assert "Include configured cues: [Fade Out]" in prompt
+
+
+@pytest.mark.parametrize("profile", ["cyberpunk", "shamanic_psytrance", "progressive_psytrance"])
+def test_suno_assembly_places_required_outro_fade_after_lyrics(
+    domain: ReiDomainKnowledge, concept: SongConcept, profile: str,
+) -> None:
+    policy = _select(domain, profile)
+    rule = policy.rule("outro")
+    assert rule is not None
+    fade = next(cue for cue in rule.cues if "fade" in cue.casefold())
+    lyrics = Lyrics(
+        verse_1="Morning arrives", chorus="We carry on\nThe light returns",
+        verse_2="The sun is rising", bridge="The shadows leave",
+        outro=f"[{fade}]\n[Instrumental Fade Out]\nThe night is over\n"
+              f"[{fade}]\n[Instrumental Fade Out]",
+        evidence_ids=[],
+    )
+
+    formatted = assemble_suno_prompt(concept, lyrics, domain).lyrics
+
+    assert formatted.split("[Outro]\n", 1)[1] == (
+        f"The night is over\n[{fade}]\n[Instrumental Fade Out]"
+    )
+
+
+def test_suno_assembly_keeps_instrumental_outro_fades_under_header(
+    domain: ReiDomainKnowledge, concept: SongConcept,
+) -> None:
+    _select(domain, "ambient")
+    lyrics = Lyrics(
+        verse_1="Morning arrives", chorus="", verse_2="", bridge="", evidence_ids=[],
+        outro="[Instrumental Fade Out]\n[Fade Out]\n[Instrumental Fade Out]",
+    )
+
+    formatted = assemble_suno_prompt(concept, lyrics, domain).lyrics
+
+    assert formatted.split("[Outro]\n", 1)[1] == "[Fade Out]\n[Instrumental Fade Out]"
+
+
 def _draft() -> dict[str, str]:
     return {
         "verse_1": "[Verse 1]\nRain taps against the window\nA candle waits",

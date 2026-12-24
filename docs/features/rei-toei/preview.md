@@ -129,7 +129,9 @@ uses guitar cues and has no forced Drop. Required directions are repaired
 without another model call; a required sung intro can reuse an existing lyric
 hook while retaining its adjacent pronunciation cues. Optional sections are
 not invented. Known cue aliases and semicolon variants are normalized so each
-required cue appears exactly once. Exact standalone `Heavy Bass Drop` or `Bass Drop` lyric
+required cue appears exactly once. Across profiles, fade-out cues are placed
+after sung Outro lines, or directly below the heading if there are no sung
+lines; duplicate fade cues are removed. Exact standalone `Heavy Bass Drop` or `Bass Drop` lyric
 lines are removed before hook translation and during final formatting; so are
 recognized Japanese cue-only translations such as `重低音ドロップ` and their
 adjacent Romaji. Descriptive lyrics about a bass drop remain sung. Exact

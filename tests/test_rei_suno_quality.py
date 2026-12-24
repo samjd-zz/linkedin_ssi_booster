@@ -4,7 +4,7 @@ import pytest
 
 from services.rei_toei._models import Lyrics, ReiDomainKnowledge, SongConcept
 from services.rei_toei._song_tidy import tidy_song_sections
-from services.rei_toei._suno_quality import ensure_suno_quality
+from services.rei_toei._suno_quality import ensure_suno_quality, order_outro_fades
 from services.rei_toei._suno_pipeline import (
     _append_normalized_section,
     _normalize_freeform_suno_reply,
@@ -12,6 +12,19 @@ from services.rei_toei._suno_pipeline import (
 )
 
 pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
+
+
+@pytest.mark.parametrize(("body", "expected"), [
+    ("[Fade Out] Night falls [Fade Out]", "Night falls\n[Fade Out]"),
+    ("[Fade Out]\n[Chant]\n(Sana sana)", "[Chant]\n(Sana sana)\n[Fade Out]"),
+    ("[Fade In]\n[Fade Out]\n[Long Fade Out]\n[fade out]",
+     "[Fade Out]\n[Long Fade Out]\n[Fade In]"),
+    ("[Fade Out]\nNight falls\n[Long Fade Out]\n[fade out]",
+     "Night falls\n[Fade Out]\n[Long Fade Out]"),
+    ("[Fade In]\nNight falls", "[Fade In]\nNight falls"),
+])
+def test_outro_fade_ordering_keeps_lyrics_and_distinct_cues(body: str, expected: str) -> None:
+    assert order_outro_fades(body) == expected
 
 
 @pytest.fixture

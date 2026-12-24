@@ -102,6 +102,9 @@ class SectionRule:
     def guidance(self) -> str:
         cues = " ".join(f"[{cue}]" for cue in self.cues)
         body = "sung lines" if self.content == "sung" else "bracketed instrumental directions only"
+        if self.field == "outro" and self.content == "sung":
+            required = f" Include configured cues: {cues}." if cues else ""
+            return f"Start with [{self.label}]. Write {body}, one per line.{required}"
         markers = f"[{self.label}] {cues}".strip()
         return f"Start with {markers}. Write {body}, one per line."
 
@@ -165,7 +168,10 @@ class StagePolicy:
             "Required fields: " + ", ".join(self.required_fields) + ".",
             "Optional fields may be omitted or empty. Do not invent disabled sections.",
             "Never sing or translate an instrumental cue.",
-            "Use only configured section cues or optional cues. Limit Solo and Breakdown to two cues total; "
+            "In the Outro, place fade-out cues after all sung lines; "
+            "if there are no sung lines, place them directly after the header.",
+            "Use only configured section cues or optional cues, except Outro fade-out cues. "
+            "Limit Solo and Breakdown to two cues total; "
             "if required cues already exceed that limit, use only those required cues.",
         ]
         for rule in self.sections:

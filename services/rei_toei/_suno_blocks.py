@@ -24,7 +24,7 @@ from services.rei_toei._suno_cleanup import (
 )
 from services.rei_toei._suno_json import _normalize_serialized_lyric_text, strip_lyric_metadata
 from services.rei_toei._suno_lyric_cues import format_suno_chants
-from services.rei_toei._suno_quality import bracket_solo_directions, ensure_suno_quality
+from services.rei_toei._suno_quality import bracket_solo_directions, ensure_suno_quality, order_outro_fades
 from services.rei_toei._suno_quality import remove_required_cues, normalize_profile_cues
 from services.rei_toei._stage_policy import (
     FIELD_LABELS, StagePolicy, load_stage_policy, normalize_lyric_cues, normalize_section_chant_cues,
@@ -155,6 +155,10 @@ def _normalize_freeform_suno_reply(reply: str, policy: StagePolicy | None = None
             preserve_ragga_adlibs=policy.name == "jungle_ragga",
         ):
             blocks.append(f"[{label}]")
+        if field == "outro":
+            header, _, outro = blocks[-1].partition("\n")
+            ordered = order_outro_fades(outro)
+            blocks[-1] = f"{header}\n{ordered}".rstrip()
 
     formatted = "\n\n".join(blocks)
     if any(policy.aliases()[header["label"].casefold()] in {"chorus", "verse_1", "verse_2"}
