@@ -43,6 +43,8 @@ MAX_TRANSLATION_CHARS = 48
 TOKENS_PER_TRANSLATED_LINE = 64
 # Lines per Ollama translation call; smaller batches keep a 7B model aligned.
 TRANSLATION_BATCH_SIZE = 10
+JAPANESE_TRANSLATION_GLOSSARY = {"Rei Toei": "レイ・トーエイ"}
+_JAPANESE_GLOSSARY_REPAIRS = {"レイトオトギ": "レイ・トーエイ"}
 
 _LATIN_RE = re.compile(r"[A-Za-z]")
 _KANA_RE = re.compile(r"[\u3040-\u30ff\uff66-\uff9f]")
@@ -75,7 +77,9 @@ TRANSLATION_SYSTEM_PROMPT = (
     "kana with Japanese grammar and particles (が, を, に, の, へ). Never use emoji, Chinese "
     "characters, Chinese grammar (在, 了, 们), pinyin, Romaji, or explanations. "
     "Use plain (dictionary) verb forms such as 消える, not polite forms like 消えます, "
-    "and translate every English word; do not leave English inside a Japanese line."
+    "and translate every English word; do not leave English inside a Japanese line. "
+    "Follow the supplied proper-name glossary exactly: when the source includes "
+    "Rei Toei, write レイ・トーエイ and never substitute a phonetic split or other reading."
 )
 
 
@@ -193,6 +197,8 @@ def clean_translation(text: Any) -> Optional[str]:
     line = _NUMBER_PREFIX_RE.sub("", line)
     line = _TRAILING_ANNOTATION_RE.sub("", line).strip().rstrip("。.、，, ")
     line = line.strip(_WRAPPING_QUOTES).strip()
+    for incorrect, canonical in _JAPANESE_GLOSSARY_REPAIRS.items():
+        line = line.replace(incorrect, canonical)
     raw = line
     line = to_plain_form(replace_chinese_phrasing(line).rstrip("。.、，, "))
     if not line or not _JAPANESE_CHAR_RE.search(line) or len(line) > MAX_TRANSLATION_CHARS:
@@ -217,8 +223,18 @@ def clean_translation(text: Any) -> Optional[str]:
 def build_translation_prompt(lines: Sequence[str], context: str = "") -> str:
     numbered = "\n".join(f"{i}. {_translation_source(line)}" for i, line in enumerate(lines, 1))
     about = f"Song context: {context}\n\n" if context else ""
+    names = [
+        f"{source} -> {translation}"
+        for source, translation in JAPANESE_TRANSLATION_GLOSSARY.items()
+        if any(source.casefold() in line.casefold() for line in lines)
+    ]
+    glossary = (
+        "\nProper-name glossary: " + "; ".join(names)
+        + ". Preserve the listed Japanese spelling exactly; do not use a phonetic alternative.\n"
+        if names else ""
+    )
     return (
-        f"{about}Translate each numbered English lyric line into Japanese.\n"
+        f"{about}Translate each numbered English lyric line into Japanese.{glossary}\n"
         'Return only a JSON object mapping each line number to its Japanese line, '
         f'e.g. {{"1": "...", "2": "..."}}, with all {len(lines)} numbers.\n\n'
         f"{numbered}"

@@ -64,7 +64,7 @@ def test_ragga_patois_draft_revoice_and_format_preserve_adlibs(
     def respond(system: str, user: str, **kwargs: object) -> str:
         if "Rewrite these lines:" not in user:
             assert "sound-system ad-libs may appear in parentheses" in system
-            assert "let the theme set the opening" in system
+            assert "required vocal Intro theme-led" in system
             assert "avoid malformed phrases such as 'fii thrilling'" in system.lower()
             assert "[reverb-heavy jamaican mc toasting]" in system.lower()
             assert "[gunshot rimshot]" in system.lower()

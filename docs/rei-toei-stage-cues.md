@@ -90,7 +90,12 @@ The default remains `cyberpop`.
 | `ambient` | Instrumental Intro, sung Verse 1, instrumental Interlude, instrumental Outro | `[Atmospheric Pads]`, `[Ambient Interlude]`, `[Fade Out]`; optional `[Refrain]`; no drop or primer |
 
 These are editable starter arrangements, not rules defining an entire genre.
-All 14 shipped profiles now have a curated `style.optional_tags` palette and optional stage cues.
+All 14 shipped profiles now have detailed, genre-specific arrangement guidance
+for section pacing, instrumental/vocal roles, cue restraint, natural phrasing,
+and preserving theme-provided names and concrete details. Bilingual profiles
+request complementary English/Japanese phrases instead of forced translation
+echoes, while retaining configured bracketed Romaji cues. Each profile also has
+a curated `style.optional_tags` palette and optional stage cues.
 The selected profile's genre tags remain authoritative; model-generated tags cannot change them.
 For shamanic and progressive psytrance, Rei restores missing required instrumental sections from configured cues when available.
 Missing sung sections still require model-generated lyrics. `REI_TOEI_DEFAULT_GENRE` is a fallback only for profiles

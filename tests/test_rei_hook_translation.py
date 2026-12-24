@@ -123,6 +123,26 @@ def test_select_hook_lines_skips_cues_japanese_short_and_duplicate_lines():
     assert hooks[0].index == 4
 
 
+def test_translation_prompt_locks_rei_toei_to_fixed_japanese_glossary() -> None:
+    prompt = _hook_translation.build_translation_prompt(
+        ["Rei Toei walks beneath the lights", "The city wakes"],
+    )
+
+    assert "Rei Toei -> レイ・トーエイ" in prompt
+    assert "Preserve the listed Japanese spelling exactly" in prompt
+    assert "レイトオトギ" not in prompt
+    assert "Follow the supplied proper-name glossary exactly" in _hook_translation.TRANSLATION_SYSTEM_PROMPT
+
+
+def test_translation_normalizes_wrong_rei_toei_phonetic_split() -> None:
+    translated = parse_batched_translations(
+        json.dumps({"1": "レイトオトギが光を運ぶ"}, ensure_ascii=False),
+        expected=1,
+    )
+
+    assert translated == ["レイ・トーエイが光を運ぶ"]
+
+
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [

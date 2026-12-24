@@ -240,6 +240,9 @@ The combined draft is checked again. Repairs share the existing five-attempt
 limit; a failed check still prevents the song from being returned or submitted.
 The draft prompt assigns languages to sections when available. With Ollama
 structured output enabled, the active profile also supplies the JSON schema.
+English-to-Japanese hook translation uses a fixed proper-name glossary:
+`Rei Toei` must be written `レイ・トーエイ`. Known incorrect phonetic splits
+are normalized to this canonical spelling before translated lines are accepted.
 
 Bilingual mode also pairs English with Jamaican Patois for the `jungle_dnb`
 and `jungle_ragga` profiles: select `bilingual`, `patois` and either profile.

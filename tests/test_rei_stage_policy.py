@@ -153,6 +153,31 @@ def test_shipped_profiles_validate(domain: ReiDomainKnowledge, name: str) -> Non
     assert any(rule.required and rule.content == "sung" for rule in policy.sections)
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "cyberpop", "cyberpunk", "dubstep", "acoustic", "rock", "psytrance",
+        "shamanic_psytrance", "progressive_psytrance", "jungle_ragga", "jungle_dnb",
+        "psychedelic_rock", "progressive_rock", "hip_hop", "ambient",
+    ],
+)
+def test_every_profile_has_detailed_arrangement_guidance_in_lyric_prompt(
+    domain: ReiDomainKnowledge, concept: SongConcept, name: str,
+) -> None:
+    policy = _select(domain, name)
+    arrangement = policy.style.arrangement
+
+    system, _ = build_lyric_prompts(
+        concept, _loaders.load_rei_persona(), domain, None,
+        lyric_language="english", generation_language="english",
+        translate_mode=False, japanese_target_percent=30,
+    )
+
+    assert len(arrangement) >= 700
+    assert arrangement.count(".") >= 4
+    assert arrangement in system
+
+
 def test_psytrance_profile_is_optional_and_uses_psychedelic_rock_cues(
     domain: ReiDomainKnowledge,
 ) -> None:
