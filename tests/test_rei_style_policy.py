@@ -288,9 +288,10 @@ def test_shamanic_psytrance_profile_formats_spanish_bilingual_song(
     assert result.metadata["concept_bpm"] == 138
     assert result.metadata["bilingual_language"] == "spanish"
     assert all(term in result.suno_prompt.lower() for term in (
-        "138 bpm", "tribal psytrance", "cyberpop", "extended mix", "shamanic vocal chants",
-        "deep bassline", "atmospheric synths",
+        "138 bpm", "shamanic tribal psytrance", "deep wooden didgeridoo drone",
+        "extended mix", "shamanic vocal chants", "deep bassline", "atmospheric synths",
     ))
+    assert "cyberpop hooks" not in result.suno_prompt.lower()
     assert "[Deep Bass Drop]" in result.lyrics
     assert "Mi corazón vuelve a latir bajo la lluvia" in result.lyrics
     assert "Rain taps against the window" in result.lyrics

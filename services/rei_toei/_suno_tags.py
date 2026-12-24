@@ -114,8 +114,7 @@ def _build_rich_suno_tags(
 ) -> str:
     """Build richer, bounded Suno style tags from templates + concept + production hints.
 
-    ``delivery`` is a vocal-phrasing descriptor fitted to the finished lyrics; it
-    sits right after the BPM tag so the item cap never drops it.
+    ``delivery`` is a vocal-phrasing descriptor fitted to the finished lyrics.
     """
     if style is not None:
         apply_song_style(concept, style)
@@ -127,14 +126,28 @@ def _build_rich_suno_tags(
     except (KeyError, ValueError):
         rendered_template = str(template_value)
 
+    descriptors = _split_csv_descriptors(rendered_template)
+    shamanic = template_key == "shamanic_psytrance_template"
     priority = [f"{concept.bpm} bpm"]
+    if shamanic and descriptors:
+        genre = style.genre_tags[0] if style and style.genre_tags else next(
+            (tag for tag in descriptors if "psytrance" in tag.lower()), descriptors[0],
+        )
+        priority.insert(0, genre)
+        didgeridoo = next((tag for tag in descriptors if "didgeridoo" in tag.lower()), "")
+        if didgeridoo:
+            priority.append(didgeridoo)
     if delivery:
         priority.append(_clean_style_descriptor(delivery))
+    optional: List[str] = []
     if style and style.optional_tags:
         # Keep explicit tags like "1/16th" intact and stable across reassembly.
         count = min(_OPTIONAL_TAG_LIMIT, len(style.optional_tags))
-        priority.extend(random.Random(concept.song_id).sample(style.optional_tags, count))
-    descriptors = _split_csv_descriptors(rendered_template)
+        optional = random.Random(concept.song_id).sample(style.optional_tags, count)
+    if shamanic:
+        descriptors.extend(optional)
+    else:
+        priority.extend(optional)
     descriptors.extend(concept.genre_tags[:4])
     descriptors.append(concept.mood.replace("_", " "))
 
@@ -166,6 +179,15 @@ def _build_rich_suno_tags(
     descriptors.extend(metaphor_hits[:4])
 
     canonical_bpm_tag = f"{concept.bpm} bpm"
+    if shamanic:
+        descriptors = [
+            "subtle cyberpop vocal echoes" if d.strip().casefold() == "cyberpop"
+            else re.sub(r"\bcyberpop hooks?\b", "subtle cyberpop vocal echoes", d, flags=re.IGNORECASE)
+            for d in descriptors
+        ]
+        descriptors = [d for d in descriptors if "cyberpop" not in d.lower()] + [
+            d for d in descriptors if "cyberpop" in d.lower()
+        ]
     deduped_clean = _dedupe_keep_order(priority + [_clean_style_descriptor(d) for d in descriptors])
 
     # Keep a single canonical BPM tag and drop conflicting BPM phrases.

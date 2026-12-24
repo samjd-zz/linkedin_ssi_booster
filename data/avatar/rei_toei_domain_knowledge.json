@@ -546,7 +546,7 @@
   },
   "lyrical_structure": {
     "stage_cues": {
-      "active_profile": "progressive_psytrance",
+      "active_profile": "shamanic_psytrance",
       "profiles": {
         "cyberpop": {
           "style": {
@@ -735,13 +735,13 @@
         },
         "shamanic_psytrance": {
           "style": {
-            "genre_tags": ["tribal psytrance", "cyberpop"], "template": "shamanic_psytrance_template",
+            "genre_tags": ["shamanic tribal psytrance"], "template": "shamanic_psytrance_template",
             "optional_tags": [
               "didgeridoo solo", "hand drums", "circular breathing", "layered chants", "rolling bass",
-              "atmospheric pads", "sub-bass pulse", "cyberpop hooks", "vocal echoes", "tribal percussion"
+              "atmospheric pads", "sub-bass pulse", "subtle cyberpop vocal echoes", "vocal echoes", "tribal percussion"
             ],
             "bpm": {"min": 138, "max": 138, "default": 138},
-            "arrangement": "Develop an extended tribal psytrance journey with deep rolling bass, atmospheric synths, organic percussion and restrained shamanic vocal chants against cyberpop hooks. Use a resonant wooden didgeridoo drone with sub-bass harmonics, circular breathing, rhythmic tongue articulation and percussive overtones; vary its prominence between an exposed passage and a pulse within the build, leaving space instead of burying it under synths and drums. Choose only a few optional whispers, layered or distant chants, percussion and effects for each song rather than stacking every cue. Keep the Intro, Build-Up, Drop and Solo instrumental, with their configured directions on separate lines and no lyric clutter. Let the Intro and Solo evolve over multiple phrases; use the sung Pre-Chorus to create breathing room, then place the gradual instrumental Build-Up immediately before the Drop for a clear release. Give bilingual lines full natural phrases, rests and space between language changes; let languages carry complementary story or emotional beats rather than forced translation echoes, and preserve intentional bracketed Romaji when configured. Retain theme-provided names, landmarks and cultural details accurately, keep spiritual imagery grounded and respectful, extend the song through evolving instrumental passages rather than filler lyrics, and finish with a long fade",
+            "arrangement": "Develop an extended shamanic tribal psytrance journey led by a wooden didgeridoo drone, deep rolling bass, organic percussion and restrained ritual vocal chants, with atmospheric synths and only subtle cyberpop vocal echoes as secondary accents. Use a resonant wooden didgeridoo drone with sub-bass harmonics, circular breathing, rhythmic tongue articulation and percussive overtones; vary its prominence between an exposed passage and a pulse within the build, leaving space instead of burying it under synths and drums. Choose only a few optional whispers, layered or distant chants, percussion and effects for each song rather than stacking every cue. Keep the Intro, Build-Up, Drop and Solo instrumental, with their configured directions on separate lines and no lyric clutter. Let the Intro and Solo evolve over multiple phrases; use the sung Pre-Chorus to create breathing room, then place the gradual instrumental Build-Up immediately before the Drop for a clear release. Give bilingual lines full natural phrases, rests and space between language changes; let languages carry complementary story or emotional beats rather than forced translation echoes, and preserve intentional bracketed Romaji when configured. Retain theme-provided names, landmarks and cultural details accurately, keep spiritual imagery grounded and respectful, extend the song through evolving instrumental passages rather than filler lyrics, and finish with a long fade",
             "energy": "hypnotic tribal trance groove",
             "dense_delivery": "unhurried rhythmic vocal chants", "sparse_delivery": "spacious atmospheric vocal chants",
             "density": {"base_bpm": 138},
@@ -1240,7 +1240,7 @@
     "jungle_ragga_template": "90s ragga jungle, {bpm} bpm, ragga toasting, fast chatter, vocal stabs, rolling chopped amen break, offbeat guitar, dub siren, gritty Reese bass, sub drone, rising filter, rapid snare rolls",
     "dubstep_template": "Dubstep bass music, {bpm} BPM, syncopated half-time groove, deep controlled sub-bass, modulated mid-bass, punchy kick and snare, dynamic instrumental drops, spacious melodic vocals",
     "progressive_psytrance_template": "Progressive psytrance, {bpm} bpm, rolling offbeat bass, steady four-on-the-floor kick, gradual layered builds, evolving arpeggios, atmospheric breakdowns",
-    "shamanic_psytrance_template": "Tribal psytrance, cyberpop, extended mix, {bpm} bpm, deep wooden didgeridoo drone, circular breathing rhythm, shamanic vocal chants, deep bassline, atmospheric synths, organic percussion, gradual build-up",
+    "shamanic_psytrance_template": "Shamanic tribal psytrance, {bpm} bpm, deep wooden didgeridoo drone, circular breathing rhythm, shamanic vocal chants, deep bassline, organic percussion, atmospheric synths, extended mix, gradual build-up, subtle cyberpop vocal echoes",
     "psychedelic_rock_template": "Psychedelic rock, {bpm} bpm, expressive fuzz guitar, tape echo, phasing, organic live drums, dreamlike atmosphere",
     "progressive_rock_template": "Progressive rock, {bpm} bpm, evolving guitar motifs, dynamic live drums, changing meters, extended instrumental passages",
     "romaji_cyberpop_template": "{bpm} bpm, cyberpop vocaloid, Romaji and Japanese hooks, {mood} AI vocals, synthwave vibes, catchy J-pop electropop"
