@@ -87,8 +87,8 @@ Samは日本語の知識パックを統合し、**ローマ字 → ひらがな 
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB.svg" alt="License MIT"></a>
-  <a href="docs/testing-and-dev.md"><img src="https://img.shields.io/badge/tests-2377%20passed%20%7C%202%20deselected-16A34A.svg" alt="Tests: 2377 passed, 0 failed, 2 live API tests deselected"></a>
-  <a href="docs/testing-and-dev.md"><img src="https://img.shields.io/badge/coverage-79%25-yellow.svg" alt="Source statement coverage: 79% (12833 of 16182 statements), measured December 10, 2026"></a>
+  <a href="docs/testing-and-dev.md"><img src="https://img.shields.io/badge/tests-2478%20passed%20%7C%202%20deselected-16A34A.svg" alt="Tests: 2478 passed, 0 failed, 2 live API tests deselected"></a>
+  <a href="docs/testing-and-dev.md"><img src="https://img.shields.io/badge/coverage-80%25-green.svg" alt="Source statement coverage: 80% (13805 of 17203 statements), measured December 24, 2026"></a>
 </p>
 
 <p align="center">
@@ -452,7 +452,7 @@ The schema covers 17 tables across avatar intelligence, selection learning, trut
 - [SSI strategy](docs/ssi-and-strategy.md) — SSI model, content mapping, scheduler behavior, and reporting
 - [AI backend](docs/ai-backend-and-models.md) — Ollama setup and model recommendations
 - [NLP writing principles](docs/nlp-basics.md) — pattern interrupts, presupposition, anchoring, and ethical content guidelines
-- [Testing and development](docs/testing-and-dev.md) — 2,379 collected; 2,377 passed, 0 failed, 2 live Buffer tests deselected. Historical source coverage: **79% of statements** (16,182 statements; 3,349 missed; December 10, 2026). See the testing guide for configuration, scope and exclusions.
+- [Testing and development](docs/testing-and-dev.md) — 2,480 collected; 2,478 passed, 0 failed, 2 live Buffer tests deselected. Source coverage: **80% of statements** (17,203 statements; 3,398 missed; December 24, 2026). See the testing guide for configuration, scope and exclusions.
 
 ## 🐳 Docker via `run.sh` (Recommended)
 

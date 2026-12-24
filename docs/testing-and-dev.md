@@ -70,7 +70,7 @@ regressions alongside multilingual lyric review.
 
 | Collected | Passed | Skipped | Failed | Deselected | Source Coverage | Status |
 | --------- | ------ | ------- | ------ | ---------- | --------------- | ------ |
-| **2480** | **2478** | **0** | **0** | **2** | Not measured | Latest offline full-suite run, including shamanic tag priority; one terminal capability warning |
+| **2480** | **2478** | **0** | **0** | **2** | **80%** | Latest offline full-suite coverage run; terminal and unimported-module warnings |
 | **2475** | **2473** | **0** | **0** | **2** | Not measured | Earlier offline full-suite run, including multilingual lyric review; one terminal capability warning |
 | **202** | **202** | **0** | **0** | **0** | Not measured | Shamanic tag priority, legacy hook softening, cue preservation, and cross-profile style and tempo regressions |
 | **2451** | **2449** | **0** | **0** | **2** | Not measured | Earlier offline full-suite run, including Japanese proper-name and Romaji regressions; one terminal capability warning |
@@ -155,7 +155,7 @@ regressions alongside multilingual lyric review.
 - **Previous Fix:** Intro vocalizations are always parenthesized (`[Ahh ahh ahh]` → `(Ahh ahh ahh)`), while parenthesized production directions such as `(Start with glitchy synth tones)` under `[Instrumental Build]` become bracketed. Echoed `(Instrumental Build)`/`Intro Verse` labels inside intro lines are removed, and duplicate intro vocalizations are dropped, so the `[Intro Verse]` holds only sung lyrics.
 - **Previous Fix:** Standalone sung `Heavy Bass Drop` and `Bass Drop` cues, recognized Japanese translations, and their Romaji are removed before hook selection and during final formatting, while the bracketed drop cue and real lyrics remain. Exact chaos cues become `[Chaos]`, including parenthetical or standalone forms. 43 stage-cue cases plus one console-parity case cover both paths, prompt instructions, and preservation of sung lyrics and instrumental tags.
 - **Previous Fix:** Rei lyrics no longer carry emoji such as `📐` into Suno output. Hook translations that contain emoji are rejected so Argos or the English line is used, hook text reaches the translators without emoji, the draft tidy pass strips emoji and drops emoji-only lines, and Suno assembly strips any remaining emoji before Romaji cues are generated; Japanese marks such as `ー`, `〜`, and `・` are kept. 24 cases cover the stripping rules, rejected translations with Argos fallback, the tidy pass, and emoji-free assembled sections and cues. The earlier fix routed bare `/rei` in `--console` through the same structured pipeline as `--rei-generate` with an auto-selected theme and replaced chat replies containing song sheets with structured songs (16 cases). 31 solo-palette regressions cover the loaded persona-aligned options, structured and console prompts, model-selected solos, custom and missing options, explicit invalid-configuration errors, stage-cue handling, preserved vocal parentheses, and structured/freeform cleanup. 4 prior Drop/Outro regressions cover parenthetical production directions and vocal ad-libs; 16 required-section/Solo regressions cover automatic repairs and instrumental formatting.
-- **Latest Run Scope:** Entire suite except the two live Buffer API tests, explicitly deselected to avoid account/network access: **2,478 passed, 0 failed, 2 deselected**, with English/Japanese test settings. One non-terminal `term_image` warning remains.
+- **Latest Run Scope:** Entire suite except the two live Buffer API tests, explicitly deselected to avoid account/network access: **2,478 passed, 0 failed, 2 deselected**, with English/Japanese test settings. The run emitted a non-terminal `term_image` warning and an unimported `content_calendar` coverage warning.
 - **Environment Specs:** Python 3.12.3, pytest 9.0.3, pytest-cov 7.1.0, coverage 7.17.0
 - **Coverage Scope:** `services`, `agents`, `main`, `cli`, and `scheduler` measured with pytest-cov. `content_calendar` was also requested but never imported, producing a coverage warning; it is not included in the reported denominator.
 - **Persona retrieval regression fix:** `test_persona_graph_retrieval.py` no longer hard-codes a private persona's project count. It compares loaded project IDs/order with the configured source JSON and verifies one evidence fact per project, including IDs, names, details, years, and skills. Fixture path overrides are restored even if loading fails. All 12 tests in that module pass; no persona data or production normalization behavior was changed.
@@ -166,13 +166,13 @@ The latest run executed **2,478 of 2,480 collected tests**, all passing.
 The two live Buffer tests were explicitly deselected, not skipped or counted as passing;
 live API behavior was not verified by this run.
 
-The **79% source-coverage figure was measured December 10, 2026 (local time)**:
-16,182 executable statements, 3,349 missed, and 12,833 executed (rounded to 79%).
+The **80% source-coverage figure was measured December 24, 2026 (local time)**:
+17,203 executable statements, 3,398 missed, and 13,805 executed (80.25%, rounded to 80%).
 It measures statement coverage, not branch coverage or live API correctness.
 `content_calendar` was requested but not imported by the suite, so coverage
 reported it as a warning and excluded it from the total.
-Entry-point coverage was 55% for `main.py`, 66% for the `cli/` handlers split
-out of it (61% combined), and 68% for `scheduler.py`.
+Entry-point coverage was 55% for `main.py`, 67% for the `cli/` handlers split
+out of it (62% combined), and 68% for `scheduler.py`.
 
 The recent performance work added **90 regression tests**:
 
@@ -189,7 +189,8 @@ contracts using mocks. They do not measure real GPU latency or live publishing.
 To remeasure source coverage while excluding the two live Buffer tests:
 
 ```bash
-source .venv/bin/activate && python -m pytest -q tests/ \
+source .venv/bin/activate && REI_LYRIC_LANGUAGE=bilingual REI_BILINGUAL_LANGUAGE=japanese \
+  python -m pytest -q -p no:cacheprovider tests/ \
   --deselect=tests/test_buffer_service.py::test_get_scheduled_posts \
   --deselect=tests/test_buffer_service.py::test_get_published_posts \
   --cov=services --cov=agents --cov=main --cov=cli --cov=scheduler --cov=content_calendar \
