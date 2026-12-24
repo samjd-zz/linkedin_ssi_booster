@@ -59,7 +59,7 @@ def test_missing_sections_are_repaired_from_existing_hook(
     lyrics = Lyrics(
         verse_1="The night opens", chorus="Tokyo skyline, you are mine",
         verse_2="The morning arrives\n朝が来る", bridge="We rise together", evidence_ids=[],
-        intro=intro, solo="Synth lead rises", outro="The lights fade",
+        intro=intro, solo="[Glitch Noise]", outro="The lights fade",
     )
     result = assemble_suno_prompt(concept, lyrics, domain)
     assert "[Intro Verse]\nTokyo skyline, you are mine" in result.lyrics
@@ -134,7 +134,7 @@ def test_freeform_song_repairs_sections_and_keeps_surrounding_metadata(
     assert result.endswith("Style Tags: cyberpop, 142 bpm")
     assert "[Intro Verse]\nStay on this frequency" in result
     assert "[Drop]\n[Heavy Bass Drop]" in result
-    assert "[Solo]\n[Synthesizer whispers in the mix]" in result
+    assert "[Synthesizer whispers in the mix]" not in result
     caplog.clear()
     assert _normalize_freeform_suno_reply(result) == result
     assert "Suno quality repair" not in caplog.text
@@ -171,7 +171,8 @@ def test_reused_japanese_hook_keeps_its_existing_pronunciation_cue() -> None:
 def test_empty_intro_verse_uses_a_verse_hook_and_canonical_labels() -> None:
     source = "[intro verse]\n[Whisper]\n[Verse 1]\nCity lights\n[Chorus]\n..."
     result = ensure_suno_quality(source)
-    assert "[Intro Verse]\n[Whisper]\nCity lights" in result
+    assert "[Intro Verse]\nCity lights" in result
+    assert "[Whisper]" not in result
     assert "[intro verse]" not in result
     assert "[Drop]\n[Heavy Bass Drop]" in result
 

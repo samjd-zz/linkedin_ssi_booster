@@ -165,6 +165,8 @@ class StagePolicy:
             "Required fields: " + ", ".join(self.required_fields) + ".",
             "Optional fields may be omitted or empty. Do not invent disabled sections.",
             "Never sing or translate an instrumental cue.",
+            "Use only configured section cues or optional cues. Limit Solo and Breakdown to two cues total; "
+            "if required cues already exceed that limit, use only those required cues.",
         ]
         for rule in self.sections:
             lines.append(f"- {rule.field} ({'required' if rule.required else 'optional'}): {rule.guidance()}")
@@ -211,6 +213,8 @@ def _parse_profile(name: str, raw: Any) -> StagePolicy:
         parsed_cues = tuple(_label(cue, f"{section_path}.cues") for cue in cues)
         if len(set(cue.casefold() for cue in parsed_cues)) != len(parsed_cues):
             raise ValueError(f"{section_path}.cues contains duplicate labels")
+        if field in {"solo", "breakdown"} and content == "instrumental" and len(parsed_cues) > 2:
+            raise ValueError(f"{section_path}.cues may contain at most two required cues")
         sections.append(SectionRule(field, label, required, content, parsed_cues))
     intro_verse = raw.get("intro_verse_label")
     if intro_verse is not None:
@@ -250,9 +254,13 @@ def load_stage_policy(lyrical_structure: Mapping[str, Any] | None = None) -> Sta
     legacy = lyrical_structure is not None and "stage_cues" not in lyrical_structure
     if lyrical_structure is None or legacy:
         with _DEFAULT_KNOWLEDGE.open(encoding="utf-8") as handle:
-            settings = json.load(handle).get("lyrical_structure", {}).get("stage_cues")
+            configured_structure = json.load(handle).get("lyrical_structure", {})
+        settings = configured_structure.get("stage_cues")
+        if legacy:
+            configured_structure = lyrical_structure
     else:
         settings = lyrical_structure["stage_cues"]
+        configured_structure = lyrical_structure
     if not isinstance(settings, Mapping) or not isinstance(settings.get("profiles"), Mapping):
         raise ValueError("lyrical_structure.stage_cues must contain a profiles object")
     profiles = {}
@@ -263,4 +271,26 @@ def load_stage_policy(lyrical_structure: Mapping[str, Any] | None = None) -> Sta
     active = settings.get("active_profile")
     if not isinstance(active, str) or active not in profiles:
         raise ValueError("lyrical_structure.stage_cues.active_profile must name a configured profile")
-    return replace(profiles[active], style=StylePolicy()) if legacy else profiles[active]
+    selected = replace(profiles[active], style=StylePolicy()) if legacy else profiles[active]
+    solo_rule = selected.rule("solo")
+    solo = configured_structure.get("solo") if isinstance(configured_structure, Mapping) else None
+    if solo is not None:
+        if not isinstance(solo, Mapping):
+            raise ValueError("lyrical_structure.solo must be an object")
+        options = solo.get("instrumental_options", [])
+        if not isinstance(options, list):
+            raise ValueError("lyrical_structure.solo.instrumental_options must be a list")
+        configured_options = tuple(
+            _label(option, f"lyrical_structure.solo.instrumental_options[{index}]")
+            for index, option in enumerate(options)
+        )
+        fixed_profile_solo = bool(
+            solo_rule and solo_rule.content == "instrumental"
+            and solo_rule.cues and selected.style.genre_tags
+        )
+        if solo_rule and solo_rule.content == "instrumental" and not fixed_profile_solo:
+            selected = replace(
+                selected,
+                optional_cues=tuple(dict.fromkeys((*selected.optional_cues, *configured_options))),
+            )
+    return selected

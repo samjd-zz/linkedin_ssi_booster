@@ -82,7 +82,8 @@ def test_composition_keeps_instrumental_direction_lines_separate(cyberpop_domain
     lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=ollama)
     formatted = assemble_suno_prompt(concept, lyrics, domain).lyrics
 
-    assert "[Drums echo,]\n[pulse intensifies.]" in formatted
+    assert "[Drums echo,]" not in formatted
+    assert "[pulse intensifies.]" not in formatted
 
 
 def test_bilingual_translation_receives_separate_model_lines(

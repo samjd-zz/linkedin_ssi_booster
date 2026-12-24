@@ -73,7 +73,7 @@ _BARE_PRODUCTION_DIRECTION_RE = re.compile(
 _PERSONAL_LYRIC_RE = re.compile(r"\b(?:i|we|you|my|our|your|us|me|she|he|they|their)\b", re.IGNORECASE)
 _DIRECTION_PREFIX = re.compile(
     r"^(?:ambient|atmospheric|bright|chill|dark|deep|distorted|glitchy|heavy|"
-    r"pulsing|soft|start with|slow|sweeping)\b", re.IGNORECASE,
+    r"pulsing|soft|start with|slow|sweeping|blinking)\b", re.IGNORECASE,
 )
 
 

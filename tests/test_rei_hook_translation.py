@@ -20,7 +20,13 @@ from services.rei_toei._hook_translation import (
     to_plain_form,
     translate_hook_texts,
 )
-from services.rei_toei._models import ReiDomainKnowledge, ReiPersonaGraph, SongConcept
+from services.rei_toei._japanese_glossary import JAPANESE_PROPER_NAME_GLOSSARY
+from services.rei_toei._lyric_romaji import _generate_hepburn_romaji
+from services.rei_toei._lyric_prompts import build_lyric_prompts
+from services.rei_toei._loaders import load_rei_domain_knowledge
+from services.rei_toei._models import Lyrics, ReiDomainKnowledge, ReiPersonaGraph, SongConcept
+from services.rei_toei._stage_policy import load_stage_policy
+from services.rei_toei._suno_blocks import _build_suno_lyric_blocks
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
 
 pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
@@ -42,7 +48,7 @@ SONG = {
         "Where the binary meets the fall\nOne last bloom outlives it all"
     ),
     "drop": "[Drop]\n(bass drop)\nElectron sparks in the air\nBattle rages, codes give voice",
-    "solo": "[Solo]\nGlitch patterns, neon dreams",
+    "solo": "[Solo]\n[Chiptune Arpeggio]",
     "outro": "[Outro]\nData seeds at a brand-new dawn\nNew networks, reborn and strong",
 }
 
@@ -134,6 +140,29 @@ def test_translation_prompt_locks_rei_toei_to_fixed_japanese_glossary() -> None:
     assert "Follow the supplied proper-name glossary exactly" in _hook_translation.TRANSLATION_SYSTEM_PROMPT
 
 
+def test_translation_prompt_includes_all_local_and_persona_names() -> None:
+    prompt = _hook_translation.build_translation_prompt(
+        list(JAPANESE_PROPER_NAME_GLOSSARY),
+    )
+
+    for source, japanese in JAPANESE_PROPER_NAME_GLOSSARY.items():
+        assert f"{source} -> {japanese}" in prompt
+
+
+def test_japanese_generation_prompt_receives_proper_name_glossary() -> None:
+    domain = load_rei_domain_knowledge()
+    system, prompt = build_lyric_prompts(
+        _concept(), _persona(), domain, None,
+        lyric_language="bilingual", generation_language="bilingual",
+        translate_mode=False, japanese_target_percent=25,
+    )
+
+    combined_prompt = f"{system}\n{prompt}"
+    for source, japanese in JAPANESE_PROPER_NAME_GLOSSARY.items():
+        assert source in combined_prompt
+        assert japanese in combined_prompt
+
+
 def test_translation_normalizes_wrong_rei_toei_phonetic_split() -> None:
     translated = parse_batched_translations(
         json.dumps({"1": "レイトオトギが光を運ぶ"}, ensure_ascii=False),
@@ -141,6 +170,42 @@ def test_translation_normalizes_wrong_rei_toei_phonetic_split() -> None:
     )
 
     assert translated == ["レイ・トーエイが光を運ぶ"]
+
+
+@pytest.mark.parametrize(
+    ("source", "incorrect", "canonical"),
+    [
+        ("Rei Toei crosses town", "レイトオトギが歩く", "レイ・トーエイが歩く"),
+        ("We meet in Chilliwack", "チリワクで会う", "チリワックで会う"),
+        ("We walk on Yale Road", "レール通りを歩く", "エール通りを歩く"),
+    ],
+)
+def test_translation_repairs_source_name_mistranslations(source, incorrect, canonical) -> None:
+    translated = parse_batched_translations(
+        json.dumps({"1": incorrect}, ensure_ascii=False),
+        expected=1,
+        sources=[source],
+    )
+
+    assert translated == [canonical]
+
+
+def test_final_lyrics_repair_names_before_refreshing_bracketed_romaji() -> None:
+    lyrics = Lyrics(
+        verse_1="レイトオトギはチリワクへ向かう\n[rei totei wa chiriwaku e mukau]",
+        chorus="夜明けまで歩く",
+        verse_2="",
+        bridge="",
+        evidence_ids=[],
+    )
+
+    formatted = "\n".join(_build_suno_lyric_blocks(_concept(), lyrics, load_stage_policy()))
+
+    assert "レイ・トーエイはチリワックへ向かう" in formatted
+    assert "レイトオトギ" not in formatted
+    assert "チリワク" not in formatted
+    expected_romaji = _generate_hepburn_romaji("レイ・トーエイはチリワックへ向かう")
+    assert f"[{expected_romaji}]" in formatted
 
 
 @pytest.mark.parametrize(
@@ -349,7 +414,10 @@ def test_compose_lyrics_translate_mode_writes_english_then_adds_japanese_hooks(
     song_system_prompt = ollama._chat.call_args_list[0].args[0]
     assert "natural English only" in song_system_prompt
     assert "Target:" not in song_system_prompt
-    assert lyrics.chorus.splitlines()[1:3] == ["データの種から咲け", "BLOSSOM FROM DATA SEEDS"]
+    chorus_lines = lyrics.chorus.splitlines()
+    if chorus_lines and chorus_lines[0].casefold() == "[chorus]":
+        chorus_lines = chorus_lines[1:]
+    assert chorus_lines[:2] == ["データの種から咲け", "BLOSSOM FROM DATA SEEDS"]
     assert "データの種から咲け\n[deeta no" in prompt.lyrics
     assert "グリッチが流れを乱す\n[guritchi ga nagare o midasu]\nA glitch disrupts the flow" in prompt.lyrics
 

@@ -44,8 +44,9 @@ def test_shamanic_didgeridoo_survives_suno_style_and_instrumental_cues() -> None
         chorus="The light returns\nWe carry it home",
         verse_2="A shadow opens to the dawn",
         bridge="The morning calls us home\nWe leave the night behind",
-        breakdown="[Didgeridoo Breakdown]\n[Circular Breathing Rhythm]",
-        drop="[Didgeridoo and Percussion Drop]", solo="[Didgeridoo Solo]",
+        breakdown="",
+        drop="[Didgeridoo and Percussion Drop]\n[Didgeridoo Breakdown]\n[Circular Breathing Rhythm]\n[Didgeridoo Solo]",
+        solo="",
         outro="The house is warm again", evidence_ids=[],
     )
 
@@ -88,8 +89,10 @@ def test_shamanic_optional_vocal_and_psytrance_cues_reach_suno() -> None:
         chorus="[Layered Vocal Chants]\nThe light returns\nWe carry it home",
         verse_2="[Atmospheric Vocals]\nA shadow opens to the dawn",
         bridge="[Deep Vocal Chants]\nThe morning calls us home\nWe leave the night behind",
-        breakdown="[Tribal Drums]", drop="[Rolling Psytrance Bass]",
-        solo="[Hypnotic Synths]", outro="[Distant Vocal Chants]\nThe house is warm again",
+        breakdown="[Gradual Percussion Rise]\n[Brief Silence]",
+        drop="[Tribal Drums]\n[Hypnotic Synths]\n[Rolling Psytrance Bass]",
+        solo="[Atmospheric Synth Solo]\n[Extended Instrumental Passage]",
+        outro="[Distant Vocal Chants]\nThe house is warm again",
         evidence_ids=[],
     )
 

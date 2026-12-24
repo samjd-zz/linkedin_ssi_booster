@@ -6,9 +6,11 @@ import logging
 import re
 
 from services.rei_toei._lyric_repetition import expand_word_count_markers
-from services.rei_toei._lyric_romaji import _is_stage_cue_phrase
+from services.rei_toei._lyric_romaji import (
+    _is_explicit_romaji_cue,
+    _is_stage_cue_phrase,
+)
 from services.rei_toei._ragga_adlibs import is_ragga_adlib
-from services.rei_toei._suno_lyric_cues import is_production_direction
 from services.rei_toei._suno_cleanup import (
     _is_vocalization,
     bracket_chaos_cues,
@@ -16,12 +18,16 @@ from services.rei_toei._suno_cleanup import (
     strip_sung_bass_drop_cues,
     tag_instrument_cues,
 )
+from services.rei_toei._suno_lyric_cues import is_production_direction
 from services.rei_toei._stage_policy import FIELD_LABELS, StagePolicy, load_stage_policy
 
 logger = logging.getLogger(__name__)
 
 _SOLO_HEADER_RE = re.compile(r"^\s*\[Solo\][ \t]*\n?", re.IGNORECASE)
 _BRACKETED_DIRECTIONS_RE = re.compile(r"(?:\[[^\[\]]+\]\s*)+")
+_PRESERVED_LYRIC_MARKERS = {
+    "chant", "mc toasting", "dub delay vocal", "pulsing", "repeat", "repeat x2",
+}
 
 
 def bracket_solo_directions(text: str | None, *, label: str = "Solo") -> str:
@@ -95,7 +101,9 @@ def remove_required_cues(text: str, cues: tuple[str, ...]) -> str:
     return "\n".join(line.rstrip() for line in text.splitlines()).strip()
 
 
-def normalize_profile_cues(text: str, field: str, policy: StagePolicy) -> str:
+def normalize_profile_cues(
+    text: str, field: str, policy: StagePolicy, *, strict: bool = False,
+) -> str:
     """Canonicalize cues, preserving pronunciation brackets in sung sections."""
     rule = policy.rule(field)
     if rule is None:
@@ -106,37 +114,145 @@ def normalize_profile_cues(text: str, field: str, policy: StagePolicy) -> str:
         for alias, target in policy.style.cue_aliases.items()
         if target.casefold() in known
     }
+    if not strict:
+        def replace(match: re.Match[str]) -> str:
+            key = match["cue"].strip().rstrip(";；").strip().casefold()
+            canonical = aliases.get(key) or known.get(key)
+            return f"[{canonical}]" if canonical else match[0]
 
-    def replace(match: re.Match[str]) -> str:
-        key = match["cue"].strip().rstrip(";；").strip().casefold()
-        canonical = known.get(key, aliases.get(key))
-        return f"[{canonical}]" if canonical else match[0]
+        text = re.sub(r"\[(?P<cue>[^\[\]]+)\]", replace, text)
+        if aliases or known:
+            text = "\n".join(
+                f"[{cue}]" if (cue := aliases.get(line.strip().casefold()) or known.get(line.strip().casefold())) else line
+                for line in text.split("\n")
+            )
+        if field != "drop" or rule.content != "instrumental":
+            return text
 
-    text = re.sub(r"\[(?P<cue>[^\[\]]+)\]", replace, text)
-    if aliases or known:
-        text = "\n".join(
-            f"[{cue}]" if (cue := aliases.get(line.strip().casefold()) or known.get(line.strip().casefold())) else line
-            for line in text.split("\n")
-        )
-    if field != "drop" or rule.content != "instrumental":
-        return text
+        allowed = {**known, **aliases, "drop": "Drop", rule.label.casefold(): rule.label}
+        lines: list[str] = []
+        for line in text.splitlines():
+            if _BRACKETED_DIRECTIONS_RE.fullmatch(line.strip()):
+                names = re.findall(r"\[([^\[\]]+)\]", line)
+            else:
+                names = [line.strip().removeprefix("(").removesuffix(")")]
+            for name in names:
+                name = name.strip()
+                if cue := allowed.get(name.casefold()):
+                    lines.append(f"[{cue}]")
+                elif not re.search(r"[\[\]()（）]", name) and is_production_direction(name):
+                    lines.append(f"[{name}]")
+                elif name:
+                    logger.debug("Omitting non-direction text from instrumental Drop: %s", name)
+        return "\n".join(lines)
 
-    # Don't let an instrumental Drop turn leftover sung words into directions.
-    allowed = {**known, **aliases, "drop": "Drop", rule.label.casefold(): rule.label}
+    label = rule.label.casefold()
+    cue_limit = 2 if field in {"solo", "breakdown"} else None
+    kept_cues: set[str] = set()
     lines: list[str] = []
-    for line in text.splitlines():
-        if _BRACKETED_DIRECTIONS_RE.fullmatch(line.strip()):
-            names = re.findall(r"\[([^\[\]]+)\]", line)
+    source_lines = text.splitlines()
+
+    def cue_for(name: str) -> str | None:
+        key = name.strip().rstrip(";；").strip().casefold()
+        return aliases.get(key) or known.get(key)
+
+    required_cues = {cue.casefold() for cue in rule.cues}
+
+    def add_cue(name: str) -> str:
+        cue = cue_for(name)
+        if not cue:
+            return ""
+        key = cue.casefold()
+        if key in kept_cues:
+            return ""
+        projected = kept_cues | {key}
+        if cue_limit is not None and len(projected | required_cues) > cue_limit:
+            return ""
+        kept_cues.add(key)
+        return f"[{cue}]"
+
+    for index, line in enumerate(source_lines):
+        stripped = line.strip()
+        if not stripped:
+            if rule.content == "sung":
+                lines.append(line)
+            continue
+        if stripped.casefold() == label:
+            lines.append(f"[{rule.label}]")
+            continue
+        chant = re.fullmatch(r"\[chant\s*:\s*(?P<words>.+)\]", stripped, re.IGNORECASE)
+        if rule.content == "sung" and chant:
+            lines.extend(("[Chant]", chant["words"].strip()))
+            continue
+
+        bracketed = list(re.finditer(r"\[(?P<cue>[^\[\]]+)\]", line))
+        if bracketed:
+            rebuilt = line
+            for match in reversed(bracketed):
+                name = match["cue"].strip().rstrip(";；").strip()
+                cue = cue_for(name)
+                if cue and rule.content == "sung":
+                    replacement = f"[{cue}]"
+                elif cue:
+                    replacement = add_cue(name)
+                elif rule.content == "sung":
+                    if name.casefold() in _PRESERVED_LYRIC_MARKERS:
+                        replacement = f"[{name.title()}]"
+                        if name.casefold() == "mc toasting":
+                            replacement = "[MC Toasting]"
+                        elif name.casefold() == "dub delay vocal":
+                            replacement = "[Dub Delay Vocal]"
+                        elif name.casefold() == "repeat x2":
+                            replacement = "[Repeat x2]"
+                    else:
+                        preceding = next(
+                            (candidate.strip() for candidate in reversed(source_lines[:index])
+                             if candidate.strip()),
+                            "",
+                        )
+                        same_line_japanese = bool(
+                            re.search(r"[\u3040-\u30ff\u3400-\u9fff]", line[:match.start()])
+                        )
+                        prior_line_japanese = bool(
+                            re.search(r"[\u3040-\u30ff\u3400-\u9fff]", preceding)
+                        )
+                        is_learning_cue = (
+                            (same_line_japanese or prior_line_japanese)
+                            and _is_explicit_romaji_cue(name)
+                            and not is_production_direction(name)
+                            and not _is_stage_cue_phrase(name)
+                        )
+                        preceding_romaji = any(
+                            _is_explicit_romaji_cue(previous["cue"].strip())
+                            and not is_production_direction(previous["cue"].strip())
+                            and not _is_stage_cue_phrase(previous["cue"].strip())
+                            for previous in re.finditer(r"\[(?P<cue>[^\[\]]+)\]", line[:match.start()])
+                        )
+                        is_english_gloss = (
+                            (same_line_japanese or prior_line_japanese)
+                            and preceding_romaji
+                            and is_learning_cue
+                        )
+                        replacement = f"\n{name}" if is_english_gloss else match[0] if is_learning_cue else ""
+                    if not replacement:
+                        logger.debug("Omitting non-schema cue from %s: %s", rule.label, name)
+                else:
+                    replacement = ""
+                rebuilt = rebuilt[:match.start()] + replacement + rebuilt[match.end():]
+            rebuilt = re.sub(r"[ \t]{2,}", " ", rebuilt).strip()
+            if rebuilt and (rule.content == "sung" or "[" in rebuilt):
+                lines.append(rebuilt)
+            continue
+
+        cue = cue_for(stripped.removeprefix("(").removesuffix(")"))
+        if cue:
+            rendered = add_cue(cue)
+            if rendered:
+                lines.append(rendered)
+        elif rule.content == "sung":
+            lines.append(line)
         else:
-            names = [line.strip().removeprefix("(").removesuffix(")")]
-        for name in names:
-            name = name.strip()
-            if cue := allowed.get(name.casefold()):
-                lines.append(f"[{cue}]")
-            elif not re.search(r"[\[\]()（）]", name) and is_production_direction(name):
-                lines.append(f"[{name}]")
-            elif name:
-                logger.debug("Omitting non-direction text from instrumental Drop: %s", name)
+            logger.debug("Omitting non-schema cue from %s: %s", rule.label, stripped)
     return "\n".join(lines)
 
 
@@ -178,7 +294,7 @@ def ensure_suno_quality(text: str, policy: StagePolicy | None = None) -> str:
         if rule is None:
             continue
         body = normalize_profile_cues(
-            bracket_chaos_cues(text[header.end():end].strip()), rule.field, policy,
+            bracket_chaos_cues(text[header.end():end].strip()), rule.field, policy, strict=True,
         )
         body = expand_word_count_markers(body, sung=rule.content == "sung")
         if rule.content != "instrumental":
@@ -208,7 +324,7 @@ def ensure_suno_quality(text: str, policy: StagePolicy | None = None) -> str:
         if not body and not (rule.required and rule.cues) and not (rule.field == "intro" and opening_verse):
             continue
         body = tag_instrument_cues(body)
-        body = normalize_profile_cues(body, rule.field, policy)
+        body = normalize_profile_cues(body, rule.field, policy, strict=True)
         for cue in rule.cues:
             if f"[{cue}]".casefold() not in body.casefold():
                 logger.warning("Suno quality repair: added [%s] in %s", cue, rule.label)

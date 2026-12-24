@@ -125,7 +125,7 @@ def missing_required_sections(
 def prepare_required_sections(
     payload: Dict[str, Any], policy: StagePolicy,
 ) -> tuple[Dict[str, Any], List[str]]:
-    """Evaluate the tidied draft and restore configured extended-mix instrumental cues."""
+    """Evaluate the tidied draft and restore configured cues for emptied required instrumentals."""
     from services.rei_toei._song_tidy import tidy_song_sections
 
     gate_view = dict(payload)

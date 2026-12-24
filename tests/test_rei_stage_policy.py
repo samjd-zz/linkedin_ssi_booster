@@ -19,7 +19,7 @@ from services.rei_toei._solo_options import build_solo_style_guidance
 from services.rei_toei._stage_policy import StagePolicy, load_stage_policy
 from services.rei_toei._suno_blocks import _normalize_freeform_suno_reply
 from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics
-from services.rei_toei._suno_quality import ensure_suno_quality
+from services.rei_toei._suno_quality import ensure_suno_quality, normalize_profile_cues
 from services.rei_toei._suno_tags import (
     _build_rich_suno_tags,
     _select_genre_techniques,
@@ -89,7 +89,8 @@ def test_instrumental_breakdown_lyrics_move_to_sung_outro_before_validation(
     formatted = assemble_suno_prompt(concept, lyrics, domain).lyrics
 
     assert ollama._chat.call_count == 1
-    assert "[Glitch Breakdown]" in formatted and "[Soft synth swell]" in formatted
+    assert "[Glitch Breakdown]" in formatted
+    assert "[Soft synth swell]" not in formatted
     breakdown = formatted.split("[Breakdown]", 1)[1].split("[Outro]", 1)[0]
     for line in ("Raw pulse, digital surge", "Neural code, new curse",
                  "Legibility lost, risks high", "Audit fail, AI's key"):
@@ -446,6 +447,53 @@ def test_cyberpunk_assembly_uses_dark_production_cues(
         assert result.lyrics.count(f"[{cue}]") == 1
     assert "[Heavy Bass Drop]" not in result.lyrics
     assert result.metadata["stage_cue_profile"] == "cyberpunk"
+
+
+@pytest.mark.parametrize("field", ["solo", "breakdown"])
+def test_instrumental_cues_are_allowlisted_and_capped(
+    domain: ReiDomainKnowledge, field: str,
+) -> None:
+    policy = _select(domain, "cyberpunk")
+    rule = policy.rule(field)
+    assert rule is not None
+    cues = (*rule.cues, *policy.optional_cues)
+    raw = f"[{rule.label}]\n" + "\n".join(f"[{cue}]" for cue in cues)
+    raw += "\n[Blinking Lights]"
+
+    normalized = normalize_profile_cues(raw, field, policy, strict=True)
+    cues_out = [
+        line.strip("[]")
+        for line in normalized.splitlines()
+        if line.startswith("[") and line.strip("[]").casefold() != rule.label.casefold()
+    ]
+
+    assert len(cues_out) <= 2
+    assert set(cues_out).issubset(set(cues))
+    assert "Blinking Lights" not in normalized
+
+
+def test_sung_sections_reject_unconfigured_directions_but_keep_romaji(
+    domain: ReiDomainKnowledge,
+) -> None:
+    policy = _select(domain, "cyberpunk")
+    raw = "[Verse 1]\n星が光る [Blinking Lights] [hoshi ga hikaru]"
+
+    normalized = normalize_profile_cues(raw, "verse_1", policy, strict=True)
+
+    assert "[hoshi ga hikaru]" in normalized
+    assert "[Blinking Lights]" not in normalized
+
+
+def test_instrumental_section_rejects_more_than_two_required_cues(
+    domain: ReiDomainKnowledge,
+) -> None:
+    profile = domain.lyrical_structure["stage_cues"]["profiles"]["cyberpunk"]
+    profile["sections"]["breakdown"]["cues"] = [
+        "Glitch Breakdown", "Static Burst", "Silence",
+    ]
+
+    with pytest.raises(ValueError, match="at most two required cues"):
+        load_stage_policy(domain.lyrical_structure)
 
 
 def test_cyberpunk_arrangement_guides_landmarks_and_bilingual_spacing(

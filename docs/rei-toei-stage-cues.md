@@ -46,10 +46,11 @@ or long clause breaks before checking the Chorus and language mix. A repeated
 phrase such as `Pulse de vida, (Pulse de vida),` becomes two plain sung lines,
 retaining both repetitions and their commas rather than treating `Pulse` as a
 production direction. It doesn't
-split every comma: `Vuela, vuela, medicina divina,` stays together. An
-instrumental Drop keeps profile cues and recognizable sound directions, not
-stray lyric lines. Add a custom sound label to `optional_cues` to keep it.
-Keep genre,
+split every comma: `Vuela, vuela, medicina divina,` stays together. Instrumental
+sections keep only cues configured for that section or in `optional_cues`;
+unknown cues and visual directions are removed. Add a custom sound label to
+`optional_cues` to keep it. Solo and Breakdown sections allow at most two cues;
+profile validation rejects more than two configured required cues. Keep genre,
 instrumentation, mix, and BPM descriptors primarily in the style tags; avoid cue
 overload.
 
@@ -193,7 +194,7 @@ rename it, then edit its sections. This example defines a compact acoustic song:
   of the body and removes duplicate occurrences, including inline copies.
   These cues are deterministic formatting repairs, not extra model retries.
 - **`optional_cues`**: Optional direction vocabulary sent to the lyric model.
-  These cues are not injected or enforced.
+  These cues are accepted when emitted but are not injected.
 - **`intro_verse_label`**: Separate heading for sung opening lines, such as
   `Intro Verse`; `null` disables the split opening layout.
 - **`intro_primer`**: Parenthesized vocalization, such as `(Ahh ahh ahh)` or
@@ -256,7 +257,8 @@ Add `style` inside a profile to make that profile the musical authority:
   `[Amen Break Crash]` as an optional drum cue.
 - Cue aliases map to configured required or optional cues. Known bracketed cues
   with trailing semicolons are canonicalized; required cues appear exactly once.
-  Unrelated directions, sung lyrics and pronunciation brackets are preserved.
+  Unknown stage cues are removed. Bracketed Romaji remains available next to
+  Japanese sung lines, but unconfigured directions are not retained.
 - Schema-leakage, JSON, emoji and Japanese/Romaji safety cleanup remain enabled.
   Invalid musical settings fail before generation. Omitting `style` preserves
   legacy independent genre selection and existing quality defaults.

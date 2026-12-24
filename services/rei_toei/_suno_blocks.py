@@ -8,6 +8,7 @@ from services.rei_toei._lyric_checks import _backfill_missing_romaji_cues
 from services.rei_toei._lyric_layout import normalize_sung_layout
 from services.rei_toei._lyric_repetition import expand_word_count_markers
 from services.rei_toei._lyric_romaji import _verify_and_correct_romaji_lines
+from services.rei_toei._japanese_glossary import canonicalize_japanese_proper_names
 from services.rei_toei._models import Lyrics, SongConcept
 from services.rei_toei._romaji_brackets import bracket_bare_romaji_lines
 from services.rei_toei._suno_cleanup import (
@@ -144,7 +145,9 @@ def _normalize_freeform_suno_reply(reply: str, policy: StagePolicy | None = None
         if rule is None:
             continue
         label = "Intro Verse" if field == "intro_verse" else FIELD_LABELS[field]
-        body = normalize_profile_cues(reply[header.end():next_start].strip("\r\n"), rule.field, policy)
+        body = normalize_profile_cues(
+            reply[header.end():next_start].strip("\r\n"), rule.field, policy, strict=True,
+        )
         if not _append_normalized_section(
             blocks, body, label,
             instrumental=rule.content == "instrumental",
@@ -171,8 +174,12 @@ def _build_suno_lyric_blocks(
     language = concept.lyric_language.strip().lower()
     for rule in policy.sections:
         text = getattr(lyrics, rule.field)
+        if text:
+            text = canonicalize_japanese_proper_names(text)
         _append_normalized_section(
-            lyric_blocks, normalize_profile_cues(policy.canonicalize(text), rule.field, policy) if text else text,
+            lyric_blocks,
+            normalize_profile_cues(policy.canonicalize(text), rule.field, policy, strict=True)
+            if text else text,
             FIELD_LABELS[rule.field],
             uppercase_body=rule.field == "chorus" and policy.style.uppercase_chorus
             and language == "english",

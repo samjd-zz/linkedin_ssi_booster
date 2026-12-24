@@ -103,7 +103,7 @@ _INSTRUMENT_CUE_TAGS = {
 _PARENTHETICAL_DIRECTION_CUES = frozenset({"fade", "fade out", "fadeout", "chill"})
 _PRODUCTION_DIRECTION_RE = re.compile(
     r"\b(?:ambient|bass|beat|beats|build|distort(?:ed|ion)?|drum|"
-    r"fade|filter|frequency|glitch|guitar|mix|noise|pad|pads|"
+    r"fade|filter|frequency|glitch|guitar|light|lights|mix|noise|pad|pads|"
     r"percussion|pulse|pulsing|release|reverb|rhythm|signal|"
     r"static|strings|surge|sustain(?:ed)?|swell|synth|synthesizer|"
     r"tempo|texture|vocal)\b",

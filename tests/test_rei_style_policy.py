@@ -353,11 +353,12 @@ def test_freeform_uses_same_cue_cleanup_and_keeps_real_lyrics(
     assert _normalize_freeform_suno_reply(formatted, policy) == formatted
 
 
-def test_cue_cleanup_preserves_unknown_directions_and_pronunciation(domain: ReiDomainKnowledge) -> None:
+def test_sung_cue_cleanup_preserves_romaji_and_allowlists_stage_cues(domain: ReiDomainKnowledge) -> None:
     policy = load_stage_policy(domain.lyrical_structure)
-    text = "[hoshi no hikari]\n[Hammond Organ]\n[Psychedelic Guitar Intro ;]"
-    result = normalize_profile_cues(text, "intro", policy)
-    assert result == "[hoshi no hikari]\n[Hammond Organ]\n[Psychedelic Guitar Intro]"
+    allowed_cue = policy.optional_cues[0]
+    text = f"星が光る\n[hoshi no hikari]\n[Hammond Organ]\n[Blinking Lights]\n[{allowed_cue}]"
+    result = normalize_profile_cues(text, "verse_1", policy, strict=True)
+    assert result == f"星が光る\n[hoshi no hikari]\n[{allowed_cue}]"
 
 
 def test_style_quality_drives_prompt_retry_and_preserves_english_casing(

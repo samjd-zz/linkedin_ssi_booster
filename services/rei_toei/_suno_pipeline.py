@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
 from services.rei_toei._config import JAPANESE_LYRIC_MODES, ReiToeiConfig
 from services.rei_toei._hook_translation import apply_bilingual_hooks
+from services.rei_toei._japanese_glossary import canonicalize_japanese_proper_names
 from services.rei_toei._lyric_checks import (
     _backfill_missing_romaji_cues as _backfill_missing_romaji_cues,
     _bilingual_mix_ok,
@@ -379,6 +380,7 @@ def compose_lyrics(
         if uses_japanese:
             for field, value in response_data.items():
                 if isinstance(value, str):
+                    value = canonicalize_japanese_proper_names(value)
                     response_data[field] = _join_split_japanese_acronyms(value)
             # Backfill Romaji only after final section normalization.
             cues_ok, cue_summary = _learning_annotations_ok(response_data, lyric_language)

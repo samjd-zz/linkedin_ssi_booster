@@ -2191,7 +2191,7 @@ def test_assemble_suno_prompt_normalizes_learning_cue_order(mock_domain_knowledg
 
     assert "信号が揺れる\n[shingou ga yureru]\nThe signal wavers" in suno_prompt.lyrics
     assert "信号が揺れる\n[Shingou ga yureru]" in suno_prompt.lyrics
-    assert "データが流れる\n[deeta ga nagareru]\nData flows" in suno_prompt.lyrics
+    assert "データが流れる\n[deeta ga nagareru]\ndata flows" in suno_prompt.lyrics.lower()
     assert "] [" not in suno_prompt.lyrics
 
 

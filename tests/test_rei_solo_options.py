@@ -91,7 +91,8 @@ def test_model_choice_survives_suno_assembly_without_forcing_guitar(
     rei: tuple[ReiPersonaGraph, ReiDomainKnowledge], solo: str,
 ) -> None:
     _, ollama, result = _compose(*rei, solo)
-    assert f"[Solo]\n[{solo}]\n[A bright melodic passage]" in result
+    assert f"[Solo]\n[{solo}]" in result
+    assert "[A bright melodic passage]" not in result
     if solo != "Epic Guitar Solo":
         assert "[Epic Guitar Solo]" not in result
     assert ollama._chat.call_count == 1
@@ -122,7 +123,8 @@ def test_missing_or_empty_optional_palette_keeps_existing_generation_working(
     persona, domain = rei
     domain.lyrical_structure = structure
     _, ollama, result = _compose(persona, domain, "Synth Solo")
-    assert "[Synth Solo]" in result
+    assert "[Synth Solo]" not in result
+    assert "A bright melodic passage" not in result
     assert "[Epic Guitar Solo]" not in ollama._chat.call_args.args[1]
     assert "[Epic Guitar Solo]" not in _build_rei_system_prompt(persona, domain)
 
@@ -165,7 +167,10 @@ def test_solo_tags_are_stage_cues_not_copied_into_intro(solo: str) -> None:
     intro = result.split("[Chorus]", 1)[0]
     assert "[Intro Verse]\nBurning brighter" in intro
     assert f"[{solo}]" not in intro
-    assert f"[Chorus]\nBurning brighter\n[{solo}]" in result
+    if solo in SOLO_OPTIONS:
+        assert f"[Chorus]\nBurning brighter\n[{solo}]" in result
+    else:
+        assert f"[{solo}]" not in result
 
 
 @pytest.mark.parametrize(
@@ -181,5 +186,6 @@ def test_solo_cues_survive_structured_and_freeform_cleanup(solo: str) -> None:
     assert _append_normalized_section([], block, "Solo") == block
     source = f"[Verse 1]\nThe road opens\n[Chorus]\nBurning brighter\n{block}"
     result = _normalize_freeform_suno_reply(source)
-    assert block in result
+    assert f"[Solo]\n[{solo}]" in result
+    assert "[An evolving instrumental phrase]" not in result
     assert _normalize_freeform_suno_reply(result) == result

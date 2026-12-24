@@ -94,7 +94,7 @@ def _english_response(verse_2: str) -> Dict[str, Any]:
         "verse_2": verse_2,
         "drop": "(bass drop)\nJump the gap",
         "bridge": "Then the walls fall open\nI can see the sky\nEvery error was a door\nAnd I walk through",
-        "solo": "Synth lead climbs",
+        "solo": "[Glitch Noise]",
         "outro": "The screen goes soft and warm",
     }
 

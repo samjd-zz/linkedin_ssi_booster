@@ -749,7 +749,7 @@
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Shamanic", "Organic Percussion", "Atmospheric Synths", "Vocal Chants", "Deep Bass Pulse", "Solo Didgeridoo Intro", "Deep Didgeridoo Drone Intro", "Circular Breathing Rhythm", "Didgeridoo Breaks", "Didgeridoo Breakdown", "Didgeridoo and Percussion Drop", "Heavy Didgeridoo Bassline", "Didgeridoo Solo", "Atmospheric Whispers", "Atmospheric Vocals", "Deep Vocal Chants", "Layered Vocal Chants", "Distant Vocal Chants", "Tribal Drums", "Hypnotic Synths", "Rolling Psytrance Bass", "Pre-Drop Riser"],
+          "optional_cues": ["Shamanic", "Organic Percussion", "Atmospheric Synths", "Vocal Chants", "Deep Bass Pulse", "Filter Sweep", "Solo Didgeridoo Intro", "Deep Didgeridoo Drone Intro", "Circular Breathing Rhythm", "Didgeridoo Breaks", "Didgeridoo Breakdown", "Didgeridoo and Percussion Drop", "Heavy Didgeridoo Bassline", "Didgeridoo Solo", "Atmospheric Whispers", "Atmospheric Vocals", "Deep Vocal Chants", "Layered Vocal Chants", "Distant Vocal Chants", "Tribal Drums", "Hypnotic Synths", "Rolling Psytrance Bass", "Pre-Drop Riser"],
           "sections": {
             "intro": {"label": "Intro", "required": true, "content": "instrumental", "cues": ["Atmospheric Synths", "Extended Tribal Intro"]},
             "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
@@ -757,7 +757,7 @@
             "chorus": {"label": "Chorus", "required": true, "content": "sung", "cues": []},
             "verse_2": {"label": "Verse 2", "required": true, "content": "sung", "cues": []},
             "bridge": {"label": "Bridge", "required": true, "content": "sung", "cues": []},
-            "breakdown": {"label": "Build-Up", "required": true, "content": "instrumental", "cues": ["Gradual Percussion Rise", "Filter Sweep", "Brief Silence"]},
+            "breakdown": {"label": "Build-Up", "required": true, "content": "instrumental", "cues": ["Gradual Percussion Rise", "Brief Silence"]},
             "drop": {"label": "Drop", "required": true, "content": "instrumental", "cues": ["Deep Bass Drop"]},
             "solo": {"label": "Solo", "required": true, "content": "instrumental", "cues": ["Atmospheric Synth Solo", "Extended Instrumental Passage"]},
             "outro": {"label": "Outro", "required": true, "content": "sung", "cues": ["Long Fade Out"]}

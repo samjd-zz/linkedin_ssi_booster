@@ -18,6 +18,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Sequence, Tuple
 
 from services.rei_toei._argos_fallback import get_argos_translator
+from services.rei_toei._japanese_glossary import (
+    JAPANESE_PROPER_NAME_GLOSSARY,
+    canonicalize_japanese_proper_names,
+)
 from services.rei_toei._lyric_romaji import _JAPANESE_CHAR_RE, is_readable_japanese
 from services.rei_toei._prompt_log import rei_chat
 from services.rei_toei._suno_cleanup import (
@@ -43,8 +47,7 @@ MAX_TRANSLATION_CHARS = 48
 TOKENS_PER_TRANSLATED_LINE = 64
 # Lines per Ollama translation call; smaller batches keep a 7B model aligned.
 TRANSLATION_BATCH_SIZE = 10
-JAPANESE_TRANSLATION_GLOSSARY = {"Rei Toei": "レイ・トーエイ"}
-_JAPANESE_GLOSSARY_REPAIRS = {"レイトオトギ": "レイ・トーエイ"}
+JAPANESE_TRANSLATION_GLOSSARY = JAPANESE_PROPER_NAME_GLOSSARY
 
 _LATIN_RE = re.compile(r"[A-Za-z]")
 _KANA_RE = re.compile(r"[\u3040-\u30ff\uff66-\uff9f]")
@@ -78,8 +81,8 @@ TRANSLATION_SYSTEM_PROMPT = (
     "characters, Chinese grammar (在, 了, 们), pinyin, Romaji, or explanations. "
     "Use plain (dictionary) verb forms such as 消える, not polite forms like 消えます, "
     "and translate every English word; do not leave English inside a Japanese line. "
-    "Follow the supplied proper-name glossary exactly: when the source includes "
-    "Rei Toei, write レイ・トーエイ and never substitute a phonetic split or other reading."
+    "Follow the supplied proper-name glossary exactly whenever a listed name occurs in the source; "
+    "never substitute a phonetic split or other reading."
 )
 
 
@@ -189,7 +192,7 @@ def to_plain_form(line: str) -> str:
     return line
 
 
-def clean_translation(text: Any) -> Optional[str]:
+def clean_translation(text: Any, source_text: str = "") -> Optional[str]:
     """Normalize one translated line; ``None`` if it is not usable Japanese."""
     if not isinstance(text, str) or not text.strip():
         return None
@@ -197,8 +200,7 @@ def clean_translation(text: Any) -> Optional[str]:
     line = _NUMBER_PREFIX_RE.sub("", line)
     line = _TRAILING_ANNOTATION_RE.sub("", line).strip().rstrip("。.、，, ")
     line = line.strip(_WRAPPING_QUOTES).strip()
-    for incorrect, canonical in _JAPANESE_GLOSSARY_REPAIRS.items():
-        line = line.replace(incorrect, canonical)
+    line = canonicalize_japanese_proper_names(line, source_text)
     raw = line
     line = to_plain_form(replace_chinese_phrasing(line).rstrip("。.、，, "))
     if not line or not _JAPANESE_CHAR_RE.search(line) or len(line) > MAX_TRANSLATION_CHARS:
@@ -260,7 +262,9 @@ def _extract_items(data: Any, expected: int) -> Optional[List[Any]]:
     return None
 
 
-def parse_batched_translations(text: str, expected: int) -> List[Optional[str]]:
+def parse_batched_translations(
+    text: str, expected: int, sources: Sequence[str] | None = None,
+) -> List[Optional[str]]:
     """Parse the batch reply; an unnumbered list with the wrong count is rejected."""
     empty: List[Optional[str]] = [None] * expected
     try:
@@ -277,10 +281,11 @@ def parse_batched_translations(text: str, expected: int) -> List[Optional[str]]:
     if items is None:
         return empty
     results: List[Optional[str]] = []
-    for item in items:
+    for index, item in enumerate(items):
         if isinstance(item, dict):
             item = item.get("ja") or item.get("japanese") or item.get("translation")
-        results.append(clean_translation(item))
+        source = sources[index] if sources and index < len(sources) else ""
+        results.append(clean_translation(item, source))
     return results
 
 
@@ -313,7 +318,7 @@ def translate_hook_texts(
                 max_tokens=TOKENS_PER_TRANSLATED_LINE * (len(batch) + 1),
                 format="json",
             )
-            translations.extend(parse_batched_translations(reply, len(batch)))
+            translations.extend(parse_batched_translations(reply, len(batch), batch))
         except RuntimeError as exc:
             logger.warning(
                 "Batched hook translation failed; skipping remaining Ollama batches "
@@ -329,7 +334,7 @@ def translate_hook_texts(
         if argos is not None:
             fallback = argos.translate([_translation_source(lines[i]) for i in missing])
             for i, raw in zip(missing, fallback):
-                cleaned = clean_translation(raw)
+                cleaned = clean_translation(raw, lines[i])
                 if cleaned:
                     translations[i] = cleaned
                     counts["argos"] += 1

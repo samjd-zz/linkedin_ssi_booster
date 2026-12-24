@@ -8,6 +8,7 @@ if TYPE_CHECKING:
     from services.avatar_intelligence._models import PersonaGraph
 
 from services.rei_toei._lyric_mix import MIN_MIX_LINES
+from services.rei_toei._japanese_glossary import JAPANESE_PROPER_NAME_GLOSSARY
 from services.rei_toei._models import ReiDomainKnowledge, ReiPersonaGraph, SongConcept
 from services.rei_toei._solo_options import build_solo_style_guidance
 from services.rei_toei._ragga_adlibs import RAGGA_ADLIB_GUIDANCE
@@ -100,10 +101,15 @@ def build_lyric_prompts(
     patois_mode = concept.lyric_language == "bilingual" and concept.bilingual_language == "patois"
     ragga_adlibs = patois_mode and policy.name == "jungle_ragga"
     japanese_guidance = (
-        domain_knowledge.japanese_lyric_production
+        dict(domain_knowledge.japanese_lyric_production)
         if lyric_language in {"japanese", "bilingual"} and not patois_mode
         else {}
     )
+    if japanese_guidance:
+        japanese_guidance["proper_name_glossary"] = {
+            "apply_only_when_source_name_appears": True,
+            "spellings": JAPANESE_PROPER_NAME_GLOSSARY,
+        }
     english_only_instruction = (
         "Write every lyric line in natural English only: no Japanese, Romaji, or other languages."
     )

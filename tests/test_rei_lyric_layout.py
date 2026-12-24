@@ -99,12 +99,12 @@ def test_packed_draft_passes_the_chorus_and_language_gates_as_it_will_be_sung(
         "Vuela, vuela, medicina divina,\nIlumina el camino que viene."
     )
     assert result.lyrics == (
-        "[Verse 1]\n[Whispered]\nLlamando la luz...\ncalling the signal...\nEn el viento...\nin the stream...\n\n"
+        "[Verse 1]\nLlamando la luz...\ncalling the signal...\nEn el viento...\nin the stream...\n\n"
         f"[Chorus]\n{lyrics.chorus}\n\n"
         "[Verse 2]\nLike the condor in the high sky,\nCircling through the open air.\n\n"
         "[Bridge]\nHeal, heal, cleanse the body,\nElevando la conciencia.\n[Chant]\nSana, sana\n\n"
         "[Drop]\n[Deep Bass Drop]\n\n"
-        "[Outro]\nPor el camino de la luz...\nCuraciones esta noche...\n[Whispered]\nClear signal.\nOpen road."
+        "[Outro]\nPor el camino de la luz...\nCuraciones esta noche...\nClear signal.\nOpen road."
     )
     assert result.metadata["bpm"] == 138
 
