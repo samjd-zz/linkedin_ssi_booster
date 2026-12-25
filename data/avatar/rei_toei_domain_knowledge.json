@@ -1,5 +1,18 @@
 {
   "schemaVersion": "1.0",
+  "artist_presence": {
+    "status": "Live virtual musical artist; releases available going into 2027.",
+    "official_channels": {
+      "youtube": "https://www.youtube.com/@ReiToei42",
+      "spotify": "https://open.spotify.com/artist/61qhPQ9qo0eemMuXCk8kbi"
+    },
+    "linkedin_framing": "Present Rei Toei as applied AI engineering in production. Connect the live releases to the multi-avatar, knowledge-graph-grounded lyric and style-routing pipeline, including truth-gated RAG, selective lyric repair, and multilingual NLP. Invite people to visit the official YouTube channel and streaming catalog.",
+    "style_routing_showcase": [
+      "1994 UK ragga jungle with Jamaican Patois and English routing",
+      "Shamanic psytrance",
+      "Dark cyberpunk"
+    ]
+  },
   "music_theory": {
     "scales": {
       "minor": {
