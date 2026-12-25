@@ -24,8 +24,9 @@ Restart a running process after changing environment settings.
 Patois mode pairs English with Jamaican Patois only, and
 `REI_PATOIS_LYRIC_PROBABILITY` is the only setting that controls its Patois
 share. Other language modes, including trilingual, keep their existing rules.
-All existing stage profiles are unchanged, including shamanic's 138 BPM default
-and cyberpop.
+Both jungle profiles guide natural English/Patois phrasing when selected;
+`jungle_dnb` retains its instrumental Intro and Drop, and other selected
+languages still follow their own rules. Patois remains opt-in.
 
 Jungle/DnB starts at **170 BPM**, with a **160-176 BPM** range. Ragga jungle
 starts at **174 BPM**, with a **160-176 BPM** range. In Patois mode,

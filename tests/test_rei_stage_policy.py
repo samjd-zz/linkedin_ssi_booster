@@ -277,6 +277,25 @@ def test_every_profile_has_detailed_arrangement_guidance_in_lyric_prompt(
     assert arrangement in system
 
 
+@pytest.mark.parametrize(("language", "generation"), [("patois", "english"), ("japanese", "bilingual")])
+def test_jungle_dnb_guidance_respects_selected_bilingual_language(
+    domain: ReiDomainKnowledge, concept: SongConcept, language: str, generation: str,
+) -> None:
+    _select(domain, "jungle_dnb")
+    concept.lyric_language = "bilingual"
+    concept.bilingual_language = language
+    system, prompt = build_lyric_prompts(
+        concept, _loaders.load_rei_persona(), domain, None,
+        lyric_language="bilingual", generation_language=generation,
+        translate_mode=False, japanese_target_percent=30,
+    )
+
+    assert "When English/Patois is selected" in system
+    assert "keep the initial draft in English" in system
+    assert "For other selected languages" in system
+    assert ("English only" if language == "patois" else "Japanese lines") in system + prompt
+
+
 def test_psytrance_profile_is_optional_and_uses_psychedelic_rock_cues(
     domain: ReiDomainKnowledge,
 ) -> None:

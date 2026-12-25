@@ -381,7 +381,7 @@
         "processing": "Use filtered sweeps, dub echoes and restrained distortion to create motion"
       },
       "vocals": {
-        "type": "Rhythmic, concise sung hooks that leave room for the breakbeat",
+        "type": "Rhythmic, concise sung hooks and optional MC toasting that leave room for the breakbeat; when configured, blend natural English and Jamaican Patois without forced slang",
         "processing": "Keep vocals clear above dense drums; use short delay throws at phrase endings"
       },
       "arrangement": "Build from a sparse breakbeat intro through vocal verses into a full rolling bass drop, a half-time breakdown and a final break-led release",
@@ -846,7 +846,7 @@
               "ragga vocal chops", "timestretched snare fills", "old-school jungle energy"
             ],
             "bpm": {"min": 160, "max": 176, "default": 170},
-            "arrangement": "Start with the required instrumental Jungle Breakbeat Intro: establish the chopped break pattern and low-end pulse with a concise cue, then leave room for the first sung verse. Build through distinct vocal verses and a memorable Chorus, using syncopated edits and rolling Reese bass to increase movement without crowding the lyric rhythm. Keep the required Drop instrumental and clearly separated from sung lines; use the optional half-time Breakdown as a deliberate contrast, not a second competing climax, then return to the break-led groove before the vocal Outro resolves. Keep sub-bass and mid-bass distinct, choose only a few break fills, risers or vocal chops where they mark transitions, and do not stack every optional sound. For English/Japanese bilingual lines, preserve natural phrasing and separate language lines with breathing room rather than redundant translation echoes; retain configured bracketed Romaji. Keep names and concrete theme details intact, and avoid generic rave slogans or awkward loanword phrasing",
+            "arrangement": "Start with the required instrumental Jungle Breakbeat Intro: establish the chopped break pattern and low-end pulse with a concise cue, then leave room for the first sung verse. Build through distinct vocal verses and a memorable Chorus, using syncopated edits and rolling Reese bass to increase movement without crowding the lyric rhythm. Keep the required Drop instrumental and clearly separated from sung lines; use the optional half-time Breakdown as a deliberate contrast, not a second competing climax, then return to the break-led groove before the vocal Outro resolves. Keep sub-bass and mid-bass distinct, choose only a few break fills, risers or vocal chops where they mark transitions, and do not stack every optional sound. When English/Patois is selected, use natural English and Jamaican Patois code-switching in the final performance without caricature or forced slang; keep the initial draft in English for the configured Patois revoicing stage. For other selected languages, follow their configured phrasing and pronunciation rules, giving lines room to breathe without redundant translation echoes. Keep names and concrete theme details intact, and avoid generic rave slogans or awkward loanword phrasing",
             "dense_delivery": "tight syncopated rhythmic vocals", "sparse_delivery": "spacious breakbeat hooks",
             "density": {"base_bpm": 170, "max_bpm": 190},
             "quality": {"min_chorus_lines": 2, "min_bridge_lines": 2, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": true, "remove_bridge_echoes": true}
