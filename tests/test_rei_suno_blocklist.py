@@ -52,6 +52,10 @@ def test_shipped_rei_song_data_has_no_blocked_words(name: str) -> None:
 def test_suno_http_payload_never_contains_blocked_words(
     monkeypatch: pytest.MonkeyPatch, lyrics: str, expected_prompt: str,
 ) -> None:
+    async def inline_to_thread(func, /, *args, **kwargs):
+        return func(*args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "to_thread", inline_to_thread)
     request = MagicMock(return_value=(200, {"code": 200, "data": {"taskId": "task"}}))
     monkeypatch.setattr(_suno_client, "_request_json", request)
     prompt = SunoPrompt(

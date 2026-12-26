@@ -21,6 +21,10 @@ from services.rei_toei._suno_themes import load_recent_rei_themes
 
 @pytest.fixture
 def preview(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> SimpleNamespace:
+    async def inline_to_thread(func, /, *args, **kwargs):
+        return func(*args, **kwargs)
+
+    monkeypatch.setattr("asyncio.to_thread", inline_to_thread)
     ai = Mock()
     constructor = Mock(return_value=ai)
     github = Mock(return_value="unused GitHub context")

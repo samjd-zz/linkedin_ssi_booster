@@ -19,6 +19,11 @@ from services.rei_toei._suno_submission import submit_to_suno
 
 @pytest.fixture
 def ragga(monkeypatch: pytest.MonkeyPatch):
+    async def inline_to_thread(func, /, *args, **kwargs):
+        """Avoid executor lifecycle waits in these mocked request tests."""
+        return func(*args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "to_thread", inline_to_thread)
     monkeypatch.setattr("services.rei_toei._patois_quality.review_patois_quality", lambda *args: None)
     monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
     monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "patois")
@@ -332,6 +337,7 @@ def test_ragga_exclusions_reach_suno_http_payload(ragga, monkeypatch: pytest.Mon
 
     domain, concept = ragga
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
+
     model = MagicMock()
     model._chat.return_value = json.dumps(_draft())
     lyrics = compose_lyrics(concept, load_rei_persona(), domain, ollama=model)
@@ -456,6 +462,10 @@ def test_existing_quality_warning_survives_assembly_and_blocks_submission(
 def test_suno_omits_exclusions_when_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     from services.rei_toei import _suno_client
 
+    async def inline_to_thread(func, /, *args, **kwargs):
+        return func(*args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "to_thread", inline_to_thread)
     request = MagicMock(return_value=(200, {"code": 200, "data": {"taskId": "task"}}))
     monkeypatch.setattr(_suno_client, "_request_json", request)
     asyncio.run(_suno_client.generate_music_api("Title", "style", "description", api_key="test-key"))

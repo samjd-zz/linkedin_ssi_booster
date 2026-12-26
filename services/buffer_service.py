@@ -10,6 +10,7 @@ import logging
 import re
 from typing import Any, Optional
 from services.performance import timed_stage
+from services.shared import X_CHAR_LIMIT, X_URL_CHARS
 
 logger = logging.getLogger(__name__)
 
@@ -286,7 +287,15 @@ class BufferService:
     def _apply_channel_text_limit(text: str, channel: str) -> str:
         """Fit text to supported platform limits while preserving complete X URLs."""
         channel = (channel or "").lower()
-        limits = {"x": 280, "twitter": 280, "bluesky": 300}
+        # Leave the standard 23-character X URL allowance unused for scheduled
+        # standalone posts. Buffer's validation has rejected bodies at exactly
+        # 280 effective characters, so keep the final outbound body at the
+        # same 257-character budget used by our X generators and curator.
+        limits = {
+            "x": X_CHAR_LIMIT - X_URL_CHARS,
+            "twitter": X_CHAR_LIMIT - X_URL_CHARS,
+            "bluesky": 300,
+        }
         limit = limits.get(channel)
         if limit is None:
             return text

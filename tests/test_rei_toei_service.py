@@ -59,6 +59,15 @@ from services.avatar_intelligence._models import ExtractedEvidenceFact
 pytestmark = pytest.mark.usefixtures("cyberpop_stage_defaults")
 
 
+@pytest.fixture(autouse=True)
+def inline_mocked_async_io(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep mocked HTTP and stdio tests out of executor shutdown waits."""
+    async def inline_to_thread(func, /, *args, **kwargs):
+        return func(*args, **kwargs)
+
+    monkeypatch.setattr("asyncio.to_thread", inline_to_thread)
+
+
 # ============================================================================
 # Test Fixtures
 # ============================================================================

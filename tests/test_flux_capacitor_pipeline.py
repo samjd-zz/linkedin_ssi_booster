@@ -382,7 +382,8 @@ class TestPipelineDisabledPaths:
 
         # Patch the module-level symbol to None (ImportError branch) and
         # redirect storage to tmp_path so no real filesystem writes occur.
-        with patch("services.flux_capacitor._pipeline._generate_flux_image", new=None), \
+        with patch.dict("os.environ", {"FLUX_SERVICE_URL": ""}), \
+             patch("services.flux_capacitor._pipeline._generate_flux_image", new=None), \
              patch(
                  "services.flux_capacitor._storage.get_generated_content_dir",
                  return_value=tmp_path,
@@ -447,7 +448,7 @@ class TestPipelineRenderSizing:
         orch = GPUOrchestrator(policy)
         req = _minimal_request(max_wait_seconds=5)
 
-        with patch(
+        with patch.dict("os.environ", {"FLUX_SERVICE_URL": ""}), patch(
             "services.flux_capacitor._storage.get_generated_content_dir",
             return_value=tmp_path,
         ), patch(

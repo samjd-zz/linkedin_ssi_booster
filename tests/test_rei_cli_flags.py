@@ -134,6 +134,11 @@ def _run_main_with_rei_mocks(
     )
 
     with ExitStack() as stack:
+        async def _inline_to_thread(func, /, *args, **kwargs):
+            """Run sync mocks inline so CLI tests don't depend on executor threads."""
+            return func(*args, **kwargs)
+
+        stack.enter_context(patch("asyncio.to_thread", new=_inline_to_thread))
         stack.enter_context(patch("sys.argv", argv))
         if env is not None:
             stack.enter_context(patch.dict(os.environ, env))
@@ -148,6 +153,10 @@ def _run_main_with_rei_mocks(
         )
         stack.enter_context(
             patch("services.ollama_service.OllamaService", return_value=MagicMock())
+        )
+        # main imported this class directly, so patch its binding as well.
+        stack.enter_context(
+            patch("main.OllamaService", return_value=MagicMock())
         )
         # Avatar intelligence mocks
         stack.enter_context(

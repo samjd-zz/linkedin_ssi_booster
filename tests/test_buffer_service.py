@@ -90,6 +90,39 @@ def test_create_scheduled_post_x_preserves_full_url(monkeypatch):
     assert BufferService._x_effective_length(sent_text) <= 280
 
 
+def test_create_post_x_applies_safe_body_budget(monkeypatch):
+    """The schedule command's create_post path must fit Buffer's X validator."""
+    service = BufferService("test-token")
+    captured: dict = {}
+
+    def fake_query(_query, variables=None):
+        captured["text"] = (variables or {})["input"]["text"]
+        return {"createPost": {"post": {"id": "1", "text": captured["text"], "status": "scheduled"}}}
+
+    monkeypatch.setattr(service, "_query", fake_query)
+
+    service.create_post("chan-1", "A grounded post. " * 30, channel="x")
+
+    assert BufferService._x_effective_length(captured["text"]) <= 257
+
+
+def test_create_post_x_preserves_complete_urls_with_safe_body_budget(monkeypatch):
+    service = BufferService("test-token")
+    captured: dict = {}
+    url = "https://example.com/a/long/catalog/path"
+
+    def fake_query(_query, variables=None):
+        captured["text"] = (variables or {})["input"]["text"]
+        return {"createPost": {"post": {"id": "1", "text": captured["text"], "status": "scheduled"}}}
+
+    monkeypatch.setattr(service, "_query", fake_query)
+
+    service.create_post("chan-1", ("A" * 280) + " " + url, channel="x")
+
+    assert url in captured["text"]
+    assert BufferService._x_effective_length(captured["text"]) <= 257
+
+
 def test_x_effective_length_counts_url_as_fixed_length():
     url = "https://example.com/some/very/long/url/that/would/otherwise/be/large"
     text = f"hello {url} world"

@@ -115,6 +115,10 @@ def test_generate_strudel_code_replaces_runtime_invalid_output_with_safe_fallbac
 async def test_execute_strudel_pattern_uses_safe_fallback_for_runtime_invalid_construct(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    async def inline_to_thread(func, /, *args, **kwargs):
+        return func(*args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "to_thread", inline_to_thread)
     pattern = StrudelPattern(
         pattern_id="p1",
         title="invalid",

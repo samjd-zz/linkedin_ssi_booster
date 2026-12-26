@@ -465,6 +465,10 @@ def test_cli_saves_patois_track_without_suno_key(
     from cli import _rei_suno
     from services import rei_toei_service
 
+    async def inline_to_thread(func, /, *args, **kwargs):
+        return func(*args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "to_thread", inline_to_thread)
     monkeypatch.setenv("SUNO_API_KEY", "")
     monkeypatch.setenv("REI_TOEI_DOT_VALIDATION_ENABLED", "false")
     monkeypatch.setattr(_rei_suno, "get_rei_toei_dir", lambda **kwargs: tmp_path)
