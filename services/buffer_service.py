@@ -204,6 +204,11 @@ class BufferService:
           }
         }
         """
+        # Schedule uses create_post (not create_scheduled_post), so apply the
+        # same platform limits here before sending content to Buffer. This is
+        # especially important for generated X posts, which can exceed the
+        # prompt's requested limit after generation and cleanup.
+        text = self._apply_channel_text_limit(text, channel)
         post_input: dict[str, Any] = {
             "channelId": channel_id,
             "text": text,
@@ -253,23 +258,7 @@ class BufferService:
           }
         }
         """
-        # Per-platform character limits — truncate before sending to avoid API rejection.
-        # X/Twitter URLs count as a fixed length and should not be cut mid-link.
-        _CHAR_LIMITS: dict[str, int] = {"x": 280, "twitter": 280, "bluesky": 300}
-        limit = _CHAR_LIMITS.get(channel)
-        if limit:
-            if channel in {"x", "twitter"}:
-                original_effective_len = self._x_effective_length(text)
-                if original_effective_len > limit:
-                    text = self._truncate_x_preserving_urls(text, limit=limit)
-                    logger.warning(
-                        "X post truncated using URL-aware logic: effective_len=%d -> %d.",
-                        original_effective_len,
-                        self._x_effective_length(text),
-                    )
-            elif len(text) > limit:
-                text = text[: limit - 1] + "…"
-                logger.warning("Post truncated to %d chars for channel '%s'.", limit, channel)
+        text = self._apply_channel_text_limit(text, channel)
 
         post_input: dict = {
             "channelId": channel_id,
@@ -292,6 +281,32 @@ class BufferService:
         post = result.get("post", {})
         logger.info(f"Scheduled post: id={post.get('id')} status={post.get('status')}")
         return post
+
+    @staticmethod
+    def _apply_channel_text_limit(text: str, channel: str) -> str:
+        """Fit text to supported platform limits while preserving complete X URLs."""
+        channel = (channel or "").lower()
+        limits = {"x": 280, "twitter": 280, "bluesky": 300}
+        limit = limits.get(channel)
+        if limit is None:
+            return text
+
+        if channel in {"x", "twitter"}:
+            original_effective_len = BufferService._x_effective_length(text)
+            if original_effective_len > limit:
+                fitted = BufferService._truncate_x_preserving_urls(text, limit=limit)
+                logger.warning(
+                    "X post truncated using URL-aware logic: effective_len=%d -> %d.",
+                    original_effective_len,
+                    BufferService._x_effective_length(fitted),
+                )
+                return fitted
+            return text
+
+        if len(text) > limit:
+            logger.warning("Post truncated to %d chars for channel '%s'.", limit, channel)
+            return text[: limit - 1] + "…"
+        return text
 
     @staticmethod
     def _x_effective_length(text: str, url_chars: int = 23) -> int:
