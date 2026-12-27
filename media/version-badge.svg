@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="157" height="20" role="img" aria-label="Version beta-v0.0.4.5">
+  <title>Version beta-v0.0.4.5</title>
+  <rect width="157" height="20" rx="3" fill="#555"/>
+  <path fill="#F97316" d="M48 0h106a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H48z"/>
+  <text x="24" y="14" fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">version</text>
+  <text x="102" y="14" fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">beta-v0.0.4.5</text>
+</svg>
