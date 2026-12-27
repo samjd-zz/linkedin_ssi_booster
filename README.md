@@ -68,7 +68,7 @@ Samは日本語の知識パックを統合し、**ローマ字 → ひらがな 
 ##### <u>— Persona-Grounded Truth-Gated Adaptive-Continual-Learning Hybrid-RAG Multi-Avatar Content-Creation platform with Domain-Knowledge-Graph. Not your average [llm-wiki · GitHub](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) 🤪
 
 <p align="center">
-  <a href="#"><img src="https://img.shields.io/badge/version-beta--v0.0.4.4-F97316.svg" alt="Version beta-v0.0.4.4"></a>
+  <a href="#"><img src="https://img.shields.io/badge/version-beta--v0.0.4.5-F97316.svg" alt="Version beta-v0.0.4.5"></a>
   <a href="https://developer.nvidia.com/cuda-toolkit"><img src="https://img.shields.io/badge/CUDA-13.2.0-76B900.svg?logo=nvidia" alt="CUDA 13.2.0"></a>
   <a href="QUICKSTART.md#windows-wsl-2-nvidia-first-install"><img src="https://img.shields.io/badge/NVIDIA-WSL2%20%2F%20Docker-76B900.svg?logo=nvidia&logoColor=white" alt="NVIDIA GPU with Windows WSL 2 and Docker setup"></a>
   <a href="docs/amd-linux-quickstart.md"><img src="media/amd-radeon-vulkan.svg" alt="AMD Radeon Vulkan support on Linux"></a>
