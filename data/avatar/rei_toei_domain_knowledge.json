@@ -559,7 +559,7 @@
   },
   "lyrical_structure": {
     "stage_cues": {
-      "active_profile": "shamanic_psytrance",
+      "active_profile": "jungle_dnb",
       "profiles": {
         "cyberpop": {
           "style": {
@@ -852,31 +852,118 @@
         },
         "jungle_dnb": {
           "style": {
-            "genre_tags": ["jungle", "drum and bass"], "template": "jungle_dnb_template",
+            "genre_tags": ["jungle", "drum and bass", "liquid jungle"],
+            "template": "jungle_dnb_template",
             "optional_tags": [
-              "chopped breakbeats", "rolling Reese bass", "sub-heavy low end", "syncopated drum edits",
-              "atmospheric rave pads", "liquid chord stabs", "dark warehouse textures",
-              "ragga vocal chops", "timestretched snare fills", "old-school jungle energy"
+              "chopped breakbeats",
+              "rolling Reese bass",
+              "sub-heavy low end",
+              "syncopated drum edits",
+              "atmospheric rave pads",
+              "liquid chord stabs",
+              "dark warehouse textures",
+              "ragga vocal chops",
+              "timestretched snare fills",
+              "old-school jungle energy",
+              "liquid funk",
+              "warm Rhodes chords",
+              "gliding sub-bass",
+              "rolling breakbeats",
+              "soulful vocal hooks"
             ],
-            "bpm": {"min": 160, "max": 176, "default": 170},
-            "arrangement": "Start with the required instrumental Jungle Breakbeat Intro: establish the chopped break pattern and low-end pulse with a concise cue, then leave room for the first sung verse. Build through distinct vocal verses and a memorable Chorus, using syncopated edits and rolling Reese bass to increase movement without crowding the lyric rhythm. Keep the required Drop instrumental and clearly separated from sung lines; use the optional half-time Breakdown as a deliberate contrast, not a second competing climax, then return to the break-led groove before the vocal Outro resolves. Keep sub-bass and mid-bass distinct, choose only a few break fills, risers or vocal chops where they mark transitions, and do not stack every optional sound. When English/Patois is selected, use natural English and Jamaican Patois code-switching in the final performance without caricature or forced slang; keep the initial draft in English for the configured Patois revoicing stage. For other selected languages, follow their configured phrasing and pronunciation rules, giving lines room to breathe without redundant translation echoes. Keep names and concrete theme details intact, and avoid generic rave slogans or awkward loanword phrasing",
-            "dense_delivery": "tight syncopated rhythmic vocals", "sparse_delivery": "spacious breakbeat hooks",
-            "density": {"base_bpm": 170, "max_bpm": 190},
-            "quality": {"min_chorus_lines": 2, "min_bridge_lines": 2, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": true, "remove_bridge_echoes": true}
+            "bpm": {
+              "min": 160,
+              "max": 176,
+              "default": 170
+            },
+            "arrangement": "Start with the required instrumental Jungle Breakbeat Intro: establish the chopped break or rolling liquid groove and low-end pulse with a concise cue, then leave room for the first sung verse. Build through distinct vocal verses and a memorable Chorus, using syncopated edits, warm Rhodes/pad textures, or rolling Reese bass to increase movement without crowding the lyric rhythm. Keep the required Drop instrumental and clearly separated from sung lines; use the optional half-time Breakdown as a deliberate contrast, not a second competing climax, then return to the break-led groove before the vocal Outro resolves. Keep sub-bass and mid-bass distinct, choose only a few break fills, liquid transitions, risers, or vocal chops where they mark transitions, and do not stack every optional sound. When English/Patois is selected, use natural English and Jamaican Patois code-switching in the final performance without caricature or forced slang; keep the initial draft in English for the configured Patois revoicing stage. For other selected languages, follow their configured phrasing and pronunciation rules, giving lines room to breathe without redundant translation echoes. Keep names and concrete theme details intact, and avoid generic rave slogans or awkward loanword phrasing",
+            "dense_delivery": "tight syncopated rhythmic vocals",
+            "sparse_delivery": "spacious breakbeat and liquid hooks",
+            "density": {
+              "base_bpm": 170,
+              "max_bpm": 190
+            },
+            "quality": {
+              "min_chorus_lines": 2,
+              "min_bridge_lines": 2,
+              "max_borrowed_lines": 1,
+              "verse_repeat_threshold": 0.5,
+              "uppercase_chorus": true,
+              "remove_bridge_echoes": true
+            }
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Amen Break Fill", "Amen Break Crash", "Reese Bass Stab", "Half-Time Switch", "Riser", "MC Toasting", "Dub Delay Vocal", "Chopped Breakbeat Switch", "Rising Snare Roll", "Atmospheric Rave Pad", "Sub Drop"],
+          "optional_cues": [
+            "Amen Break Fill",
+            "Amen Break Crash",
+            "Reese Bass Stab",
+            "Half-Time Switch",
+            "Riser",
+            "MC Toasting",
+            "Dub Delay Vocal",
+            "Chopped Breakbeat Switch",
+            "Rising Snare Roll",
+            "Atmospheric Rave Pad",
+            "Sub Drop",
+            "Liquid Pad Swell",
+            "Rhodes Breakdown"
+          ],
           "sections": {
-            "intro": {"label": "Intro", "required": true, "content": "instrumental", "cues": ["Jungle Breakbeat Intro"]},
-            "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
-            "pre_chorus": {"label": "Pre-Chorus", "required": false, "content": "sung", "cues": []},
-            "chorus": {"label": "Chorus", "required": true, "content": "sung", "cues": []},
-            "verse_2": {"label": "Verse 2", "required": true, "content": "sung", "cues": []},
-            "bridge": {"label": "Bridge", "required": true, "content": "sung", "cues": []},
-            "drop": {"label": "Drop", "required": true, "content": "instrumental", "cues": ["Jungle Breakbeat Drop"]},
-            "breakdown": {"label": "Breakdown", "required": false, "content": "instrumental", "cues": ["Half-Time Breakdown"]},
-            "outro": {"label": "Outro", "required": true, "content": "sung", "cues": []}
+            "intro": {
+              "label": "Intro",
+              "required": true,
+              "content": "instrumental",
+              "cues": ["Jungle Breakbeat Intro"]
+            },
+            "verse_1": {
+              "label": "Verse 1",
+              "required": true,
+              "content": "sung",
+              "cues": []
+            },
+            "pre_chorus": {
+              "label": "Pre-Chorus",
+              "required": false,
+              "content": "sung",
+              "cues": []
+            },
+            "chorus": {
+              "label": "Chorus",
+              "required": true,
+              "content": "sung",
+              "cues": []
+            },
+            "verse_2": {
+              "label": "Verse 2",
+              "required": true,
+              "content": "sung",
+              "cues": []
+            },
+            "bridge": {
+              "label": "Bridge",
+              "required": true,
+              "content": "sung",
+              "cues": []
+            },
+            "drop": {
+              "label": "Drop",
+              "required": true,
+              "content": "instrumental",
+              "cues": ["Jungle Breakbeat Drop"]
+            },
+            "breakdown": {
+              "label": "Breakdown",
+              "required": false,
+              "content": "instrumental",
+              "cues": ["Half-Time Breakdown"]
+            },
+            "outro": {
+              "label": "Outro",
+              "required": true,
+              "content": "sung",
+              "cues": []
+            }
           }
         },
         "psychedelic_rock": {
