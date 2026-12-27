@@ -6,6 +6,10 @@ tests, and documentation before changing behavior. The more detailed
 architecture and feature workflows; [Testing and Development](docs/testing-and-dev.md)
 covers the current test suite and known coverage limits.
 
+The canonical project version is `services.shared.__version__`. Keep version
+badges and other intentionally versioned documentation synchronized when
+releasing; do not add independent version constants to agent guidance.
+
 ## Project purpose
 
 LinkedIn SSI Booster is a local-first Python application for grounded content
