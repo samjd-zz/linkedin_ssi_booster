@@ -562,7 +562,7 @@
   },
   "lyrical_structure": {
     "stage_cues": {
-      "active_profile": "jungle_dnb",
+      "active_profile": "shamanic_psytrance",
       "profiles": {
         "cyberpop": {
           "style": {
@@ -751,32 +751,145 @@
         },
         "shamanic_psytrance": {
           "style": {
-            "genre_tags": ["shamanic tribal psytrance"], "template": "shamanic_psytrance_template",
-            "optional_tags": [
-              "didgeridoo solo", "hand drums", "circular breathing", "layered chants", "rolling bass",
-              "atmospheric pads", "sub-bass pulse", "subtle cyberpop vocal echoes", "vocal echoes", "tribal percussion"
+            "genre_tags": [
+              "shamanic tribal psytrance",
+              "heavy wooden didgeridoo drone"
             ],
-            "bpm": {"min": 138, "max": 138, "default": 138},
-            "arrangement": "Develop an extended shamanic tribal psytrance journey led by a wooden didgeridoo drone, deep rolling bass, organic percussion and restrained ritual vocal chants, with atmospheric synths and only subtle cyberpop vocal echoes as secondary accents. Use a resonant wooden didgeridoo drone with sub-bass harmonics, circular breathing, rhythmic tongue articulation and percussive overtones; vary its prominence between an exposed passage and a pulse within the build, leaving space instead of burying it under synths and drums. Choose only a few optional whispers, layered or distant chants, percussion and effects for each song rather than stacking every cue. Keep the Intro, Build-Up, Drop and Solo instrumental, with their configured directions on separate lines and no lyric clutter. Let the Intro and Solo evolve over multiple phrases; use the sung Pre-Chorus to create breathing room, then place the gradual instrumental Build-Up immediately before the Drop for a clear release. For the en/es English/Spanish lane, give both languages complete natural phrases with rests and breathing room; let them carry complementary story or emotional beats rather than forcing line-by-line translations. Retain theme-provided names, landmarks and cultural details accurately, keep spiritual imagery grounded and respectful, extend the song through evolving instrumental passages rather than filler lyrics, and finish with a long fade",
+            "template": "shamanic_psytrance_template",
+            "optional_tags": [
+              "eucalyptus didgeridoo lead",
+              "didgeridoo solo",
+              "didgeridoo overtones",
+              "circular breathing",
+              "hand drums",
+              "layered chants",
+              "rolling bass",
+              "sub-bass pulse",
+              "vocal echoes",
+              "tribal percussion"
+            ],
+            "bpm": {
+              "min": 138,
+              "max": 138,
+              "default": 138
+            },
+            "arrangement": "Develop an extended shamanic tribal psytrance journey heavily driven by a prominent, raw wooden didgeridoo lead, deep rolling bass, organic hand percussion, and restrained ritual vocal chants, keeping synths strictly minimal and atmospheric in the background. Feature a deep, resonant eucalyptus didgeridoo throughout the track with sub-bass harmonics, continuous circular breathing, rhythmic tongue articulation, and percussive overtones; anchor the intro, drop, and solo directly around the didgeridoo so it dominates the mix rather than getting buried under drums or synths. Choose only a few optional whispers, layered or distant chants, and percussion cues per song rather than stacking every cue. Keep the Intro, Build-Up, Drop, and Solo instrumental, with their configured directions on separate lines and no lyric clutter. Let the Intro and Solo evolve over multiple didgeridoo-led phrases; use the sung Pre-Chorus to create breathing room, then place the gradual instrumental Build-Up immediately before the Drop for a clear release. For the en/es English/Spanish lane, give both languages complete natural phrases with rests and breathing room; let them carry complementary story or emotional beats rather than forcing line-by-line translations. Retain theme-provided names, landmarks, and cultural details accurately, keep spiritual imagery grounded and respectful, extend the song through evolving didgeridoo and percussion passages rather than filler lyrics, and finish with a long fade",
             "energy": "hypnotic tribal trance groove",
-            "dense_delivery": "unhurried rhythmic vocal chants", "sparse_delivery": "spacious atmospheric vocal chants",
-            "density": {"base_bpm": 138},
-            "quality": {"min_chorus_lines": 2, "min_bridge_lines": 2, "max_borrowed_lines": 1, "verse_repeat_threshold": 0.5, "uppercase_chorus": false, "remove_bridge_echoes": true}
+            "dense_delivery": "unhurried rhythmic vocal chants",
+            "sparse_delivery": "spacious atmospheric vocal chants",
+            "density": {
+              "base_bpm": 138
+            },
+            "quality": {
+              "min_chorus_lines": 2,
+              "min_bridge_lines": 2,
+              "max_borrowed_lines": 1,
+              "verse_repeat_threshold": 0.5,
+              "uppercase_chorus": false,
+              "remove_bridge_echoes": true
+            }
           },
           "intro_verse_label": null,
           "intro_primer": null,
-          "optional_cues": ["Shamanic", "Organic Percussion", "Atmospheric Synths", "Vocal Chants", "Deep Bass Pulse", "Filter Sweep", "Solo Didgeridoo Intro", "Deep Didgeridoo Drone Intro", "Circular Breathing Rhythm", "Didgeridoo Breaks", "Didgeridoo Breakdown", "Didgeridoo and Percussion Drop", "Heavy Didgeridoo Bassline", "Didgeridoo Solo", "Atmospheric Whispers", "Atmospheric Vocals", "Deep Vocal Chants", "Layered Vocal Chants", "Distant Vocal Chants", "Tribal Drums", "Hypnotic Synths", "Rolling Psytrance Bass", "Pre-Drop Riser"],
+          "optional_cues": [
+            "Shamanic",
+            "Organic Percussion",
+            "Vocal Chants",
+            "Deep Bass Pulse",
+            "Filter Sweep",
+            "Solo Didgeridoo Intro",
+            "Didgeridoo Pulse",
+            "Didgeridoo Overdrive",
+            "Didgeridoo Sub Swell",
+            "Didgeridoo Breaks",
+            "Didgeridoo Breakdown",
+            "Didgeridoo and Percussion Drop",
+            "Atmospheric Whispers",
+            "Atmospheric Vocals",
+            "Deep Vocal Chants",
+            "Layered Vocal Chants",
+            "Distant Vocal Chants",
+            "Tribal Drums",
+            "Rolling Psytrance Bass",
+            "Pre-Drop Riser"
+          ],
           "sections": {
-            "intro": {"label": "Intro", "required": true, "content": "instrumental", "cues": ["Atmospheric Synths", "Extended Tribal Intro"]},
-            "verse_1": {"label": "Verse 1", "required": true, "content": "sung", "cues": []},
-            "pre_chorus": {"label": "Pre-Chorus", "required": true, "content": "sung", "cues": []},
-            "chorus": {"label": "Chorus", "required": true, "content": "sung", "cues": []},
-            "verse_2": {"label": "Verse 2", "required": true, "content": "sung", "cues": []},
-            "bridge": {"label": "Bridge", "required": true, "content": "sung", "cues": []},
-            "breakdown": {"label": "Build-Up", "required": true, "content": "instrumental", "cues": ["Gradual Percussion Rise", "Brief Silence"]},
-            "drop": {"label": "Drop", "required": true, "content": "instrumental", "cues": ["Deep Bass Drop"]},
-            "solo": {"label": "Solo", "required": true, "content": "instrumental", "cues": ["Atmospheric Synth Solo", "Extended Instrumental Passage"]},
-            "outro": {"label": "Outro", "required": true, "content": "sung", "cues": ["Long Fade Out"]}
+            "intro": {
+              "label": "Intro",
+              "required": true,
+              "content": "instrumental",
+              "cues": [
+                "Deep Didgeridoo Drone Intro",
+                "Circular Breathing Rhythm",
+                "Extended Tribal Intro"
+              ]
+            },
+            "verse_1": {
+              "label": "Verse 1",
+              "required": true,
+              "content": "sung",
+              "cues": []
+            },
+            "pre_chorus": {
+              "label": "Pre-Chorus",
+              "required": true,
+              "content": "sung",
+              "cues": []
+            },
+            "chorus": {
+              "label": "Chorus",
+              "required": true,
+              "content": "sung",
+              "cues": []
+            },
+            "verse_2": {
+              "label": "Verse 2",
+              "required": true,
+              "content": "sung",
+              "cues": []
+            },
+            "bridge": {
+              "label": "Bridge",
+              "required": true,
+              "content": "sung",
+              "cues": []
+            },
+            "breakdown": {
+              "label": "Build-Up",
+              "required": true,
+              "content": "instrumental",
+              "cues": [
+                "Didgeridoo Sub Swell",
+                "Gradual Percussion Rise"
+              ]
+            },
+            "drop": {
+              "label": "Drop",
+              "required": true,
+              "content": "instrumental",
+              "cues": [
+                "Deep Bass Drop",
+                "Heavy Didgeridoo Bassline"
+              ]
+            },
+            "solo": {
+              "label": "Solo",
+              "required": true,
+              "content": "instrumental",
+              "cues": [
+                "Didgeridoo Solo",
+                "Extended Instrumental Passage"
+              ]
+            },
+            "outro": {
+              "label": "Outro",
+              "required": true,
+              "content": "sung",
+              "cues": [
+                "Didgeridoo Fade",
+                "Long Fade Out"
+              ]
+            }
           }
         },
         "progressive_psytrance": {
