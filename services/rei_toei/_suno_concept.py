@@ -31,6 +31,7 @@ def generate_song_concept(
     sam_persona: Optional["PersonaGraph"] = None,
     ollama: Optional["OllamaService"] = None,
     recent_titles: Optional[List[str]] = None,
+    *, allow_patois_jungle_dnb: bool = False,
 ) -> SongConcept:
     """
     Generate a high-level song concept from a technical theme using Ollama LLM
@@ -53,8 +54,12 @@ def generate_song_concept(
 
     lyric_config = ReiToeiConfig()
     policy = load_stage_policy(domain_knowledge.lyrical_structure)
+    lyric_language, bilingual_language = lyric_config.language_for_profile(
+        policy.name, allow_patois_jungle_dnb=allow_patois_jungle_dnb,
+    )
     patois_probability = lyric_config.patois_probability_for(
-        lyric_config.lyric_language, lyric_config.bilingual_language, policy.name,
+        lyric_language, bilingual_language, policy.name,
+        allow_patois_jungle_dnb=allow_patois_jungle_dnb,
     )
     style = policy.style
     style_template_key(style, domain_knowledge, "industrial_techno_template")
@@ -209,7 +214,7 @@ The arc must move forward: the second half should show consequences or discoveri
             evidence_ids=theme.evidence_ids,
             generated_at=datetime.now().isoformat(),
             lyric_language=lyric_language,
-            bilingual_language=lyric_config.bilingual_language,
+            bilingual_language=bilingual_language,
         )
         
         apply_song_style(concept, style, initial_tempo=True)
@@ -242,7 +247,7 @@ The arc must move forward: the second half should show consequences or discoveri
             evidence_ids=theme.evidence_ids,
             generated_at=datetime.now().isoformat(),
             lyric_language=lyric_language,
-            bilingual_language=lyric_config.bilingual_language,
+            bilingual_language=bilingual_language,
         )
         apply_song_style(fallback_concept, style, initial_tempo=True)
         return fallback_concept

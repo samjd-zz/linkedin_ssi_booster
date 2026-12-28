@@ -821,11 +821,23 @@ REI_LYRIC_LANGUAGE=bilingual
 In `bilingual` mode, this selects which language is sung alongside English:
 `japanese` (default), `spanish`, or `patois` (Jamaican Patois). `japanese` and
 `spanish` have no effect in trilingual or single-language mode. `patois`
-requires `bilingual` mode and the `jungle_dnb` or `jungle_ragga` profile and is rejected with any
-other language mode or profile.
+is routed to `jungle_ragga` by default. `jungle_dnb` defaults to English/Japanese
+(en/jp); Patois there requires the explicit `--rei-allow-patois-jungle-dnb` CLI flag
+or `REI_ALLOW_PATOIS_JUNGLE_DNB=true`.
 
 ```bash
 REI_BILINGUAL_LANGUAGE=spanish
+```
+
+### `REI_ALLOW_PATOIS_JUNGLE_DNB`
+
+Explicitly enables Jamaican Patois on the `jungle_dnb` profile when the lyric
+configuration is bilingual Patois. The default is `false`; `jungle_dnb` otherwise
+uses English/Japanese. The CLI equivalent is `--rei-allow-patois-jungle-dnb`.
+Patois remains the default language lane for `jungle_ragga`.
+
+```bash
+REI_ALLOW_PATOIS_JUNGLE_DNB=true
 ```
 
 ### `REI_JAPANESE_LYRIC_PROBABILITY`
@@ -868,9 +880,10 @@ REI_SPANISH_LYRIC_PROBABILITY=0.25
 
 ### `REI_PATOIS_LYRIC_PROBABILITY`
 
-Share of sung lines, including chants, rewritten in Jamaican Patois when
-`REI_BILINGUAL_LANGUAGE=patois` (finite `0.0` to `1.0`, default `0.25`). An
-English draft is written first; this share of its sung lines is rounded to a
+Share of sung lines, including chants, rewritten in Jamaican Patois when `REI_BILINGUAL_LANGUAGE=patois` (finite `0.0` to `1.0`, default `0.25`).
+Patois is enabled by default only for the `jungle_ragga` profile; `jungle_dnb`
+requires `--rei-allow-patois-jungle-dnb` (or `REI_ALLOW_PATOIS_JUNGLE_DNB=true`).
+An English draft is written first; this share of its sung lines is rounded to a
 line count and revoiced, and the rest stay English. `0.0` keeps the song in
 English and `1.0` revoices every eligible sung line. Approved ragga sound-system
 ad-libs in parentheses stay unchanged and do not count toward the share. Invalid values fail when Patois is
@@ -881,6 +894,7 @@ allocation](features/rei-toei/patois.md).
 REI_LYRIC_LANGUAGE=bilingual
 REI_BILINGUAL_LANGUAGE=patois
 REI_PATOIS_LYRIC_PROBABILITY=0.25
+# Optional explicit jungle_dnb override: --rei-allow-patois-jungle-dnb
 ```
 
 ### `REI_BILINGUAL_STRATEGY`

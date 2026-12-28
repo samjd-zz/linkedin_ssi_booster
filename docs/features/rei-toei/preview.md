@@ -259,12 +259,13 @@ source name appears; known incorrect readings such as `レイトオトギ` and
 `レール通り` are repaired before preview assembly, then adjacent bracketed
 Romaji is refreshed from the corrected Japanese.
 
-Bilingual mode also pairs English with Jamaican Patois for the `jungle_dnb`
-and `jungle_ragga` profiles: select `bilingual`, `patois` and either profile.
-`REI_PATOIS_LYRIC_PROBABILITY` (default `0.25`) selects sung lines and chants
-to revoice after an English draft; no Japanese/Argos translation or Romaji
-inference is used. Both Jungle profiles use `[MC Toasting]` and `[Dub Delay Vocal]`
-instead of `[Chant]`. The Patois quality gate also checks consecutive sung-line
+Bilingual mode pairs English with Jamaican Patois by default only for
+`jungle_ragga`: select `bilingual` and `patois`. `jungle_dnb` stays English/Japanese
+unless `--rei-allow-patois-jungle-dnb` or `REI_ALLOW_PATOIS_JUNGLE_DNB=true` is
+explicitly set. `REI_PATOIS_LYRIC_PROBABILITY` (default `0.25`) selects sung lines
+and chants to revoice after an English draft; no Japanese/Argos translation or
+Romaji inference is used. The ragga profile uses `[MC Toasting]` and `[Dub Delay Vocal]`;
+liquid jungle keeps its en/jp echo-hook phrasing. The Patois quality gate also checks consecutive sung-line
 endings. It checks local spelling candidates and asks
 the local model to confirm them by ID before targeted repairs. It does not
 guarantee dialect fluency or preserved meaning. If review or repair cannot be completed,

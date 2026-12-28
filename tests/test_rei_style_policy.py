@@ -65,14 +65,22 @@ def _lyrics(draft: dict[str, str]) -> Lyrics:
 
 @pytest.mark.parametrize("name", PROFILES)
 def test_every_shipped_style_controls_output(
-    domain: ReiDomainKnowledge, concept: SongConcept, name: str,
+    domain: ReiDomainKnowledge, concept: SongConcept, name: str, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    if name == "jungle_dnb":
+        monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0")
     domain.lyrical_structure["stage_cues"]["active_profile"] = name
     policy = load_stage_policy(domain.lyrical_structure)
     assert policy.style.optional_tags
     assert policy.optional_cues
     concept.genre_tags = [*policy.style.genre_tags, "glitch synthesis"]
-    prompt = assemble_suno_prompt(concept, _lyrics(_draft()), domain)
+    draft = _draft()
+    if name == "jungle_ragga":
+        draft["intro"] = "[Tape Echo]\nThe room wakes"
+        draft["drop"] = "The bass rolls through the yard"
+        draft["solo"] = ""
+        draft["breakdown"] = "[Reggae Dub Chords]"
+    prompt = assemble_suno_prompt(concept, _lyrics(draft), domain)
 
     assert prompt.metadata["template_used"] == policy.style.template
     assert prompt.metadata["stage_cue_profile"] == name

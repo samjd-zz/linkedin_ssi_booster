@@ -12,9 +12,10 @@ grammar, so a cue can be ignored, interpreted differently, or sung. Always
 audition the result.
 
 Rei's quality gates can guarantee the text layout, not the generated audio.
-The `jungle_dnb` and `jungle_ragga` profiles use `[MC Toasting]` or
-`[Dub Delay Vocal]` on their own lines, with plain sung words below them.
-Legacy `[Chant]` tags become `[MC Toasting]`. In
+The `jungle_ragga` profile uses `[MC Toasting]` or `[Dub Delay Vocal]` on its
+own lines, with plain sung words below them. Legacy `[Chant]` tags become
+`[MC Toasting]` in that profile. `jungle_dnb` keeps the ordinary chant format
+for English/Japanese liquid-jungle hooks. In
 [Patois/English mode](features/rei-toei/patois.md), `jungle_ragga` also permits
 short approved standalone ad-libs. Other profiles retain the chant format below.
 

@@ -66,6 +66,8 @@ def build_parser() -> argparse.ArgumentParser:
                            help="Show reasoning for generation choices")
     rei_group.add_argument("--rei-preview", action="store_true",
                            help="Preview without saving/executing")
+    rei_group.add_argument("--rei-allow-patois-jungle-dnb", action="store_true",
+                           help="Explicitly allow Patois for jungle_dnb (en/jp remains the default)")
     rei_group.add_argument("--rei-execute", action="store_true",
                            help="Execute Strudel pattern (requires --rei-generate-strudel)")
     return parser

@@ -120,7 +120,7 @@ class StagePolicy:
 
     @property
     def uses_jungle_vocal_cues(self) -> bool:
-        return self.name in {"jungle_dnb", "jungle_ragga"}
+        return self.name == "jungle_ragga"
 
     def normalize_vocal_cues(self, text: str) -> str:
         if self.uses_jungle_vocal_cues:

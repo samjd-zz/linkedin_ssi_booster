@@ -3295,15 +3295,16 @@ def test_generate_strudel_code_removes_markdown():
     assert pattern.strudel_code.strip() == 'stack(note("c3").sound("pluck"))'
 
 
-def test_rei_toei_domain_knowledge_includes_romaji():
-    """Test that Rei Toei's domain knowledge and suno templates incorporate Romaji guidance."""
+def test_rei_toei_romaji_is_deterministic_not_an_llm_lyric_instruction():
+    """Japanese pronunciation cues are added in code after lyric generation."""
     service = ReiToeiService()
     dk = service.domain_knowledge
 
-    # Check japanese_lyric_production includes Romaji guidance
+    # Keep Japanese production guidance focused on sung Japanese, not cue generation.
     jlp = dk.japanese_lyric_production
-    assert "romaji" in jlp.get("language_profile", {}).get("primary_script", "").lower() or "romaji" in jlp.get("language_profile", {}).get("romanization", "").lower()
-    assert "romaji" in jlp.get("script_and_word_choice", {})
+    assert "romanization" not in jlp.get("language_profile", {})
+    assert "romaji" not in jlp.get("script_and_word_choice", {})
+    assert all("romaji" not in rule.lower() for rule in dk.suno_best_practices.get("prompt_rules", []))
 
     slp = dk.spanish_lyric_production
     assert "Spanish" in slp.get("language_profile", {}).get("register", "")

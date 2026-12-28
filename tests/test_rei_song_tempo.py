@@ -173,7 +173,8 @@ def _lyrics(verse: str, chorus: str) -> Lyrics:
     )
 
 
-def test_assembly_raises_bpm_for_dense_lyrics_and_updates_concept() -> None:
+def test_assembly_raises_bpm_for_dense_lyrics_and_updates_concept(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0")
     concept = _concept(145)
     dense_verse = (
         "Dawn breaks on Harvard Place, students and pros converge,\n"
@@ -194,7 +195,8 @@ def test_assembly_raises_bpm_for_dense_lyrics_and_updates_concept() -> None:
     assert prompt.metadata["vocal_delivery"] == DENSE_DELIVERY
 
 
-def test_assembly_keeps_bpm_for_short_lines() -> None:
+def test_assembly_keeps_bpm_for_short_lines(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0")
     concept = _concept(145)
     prompt = assemble_suno_prompt(
         concept, _lyrics("Signal wakes\nThe core is warm", "BREAK THE CIRCUIT NOW"), _domain()

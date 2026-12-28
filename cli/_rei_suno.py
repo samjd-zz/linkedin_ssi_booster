@@ -103,6 +103,7 @@ async def handle_rei_generate(args, ai, rei_config: ReiToeiConfig) -> None:
             None,
             ai,
             recent_titles,
+            allow_patois_jungle_dnb=bool(getattr(args, "rei_allow_patois_jungle_dnb", False)),
         )
     record_rei_title(get_rei_toei_dir(), concept.title, theme.name, preview=bool(args.rei_preview))
 
@@ -110,11 +111,15 @@ async def handle_rei_generate(args, ai, rei_config: ReiToeiConfig) -> None:
     with timed_stage(logger, "rei.lyrics"):
         lyrics = await asyncio.to_thread(
             compose_lyrics, concept, rei_persona, rei_domain, None, ai,
-            **({"preview": True} if args.rei_preview else {}),
+            preview=bool(args.rei_preview),
+            allow_patois_jungle_dnb=bool(getattr(args, "rei_allow_patois_jungle_dnb", False)),
         )
 
     with timed_stage(logger, "rei.suno_formatting"):
-        suno_prompt = assemble_suno_prompt(concept, lyrics, rei_domain)
+        suno_prompt = assemble_suno_prompt(
+            concept, lyrics, rei_domain,
+            allow_patois_jungle_dnb=bool(getattr(args, "rei_allow_patois_jungle_dnb", False)),
+        )
 
     # Enforce DoT truth validation (REI_TOEI_DOT_VALIDATION_ENABLED).
     # A failing score warns and skips Suno auto-submission; the song is

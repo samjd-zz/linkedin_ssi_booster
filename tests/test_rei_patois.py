@@ -15,7 +15,9 @@ from services.rei_toei._loaders import load_rei_domain_knowledge, load_rei_perso
 from services.rei_toei._models import Lyrics, LyricCompositionError, ReiDomainKnowledge, SongConcept, Theme
 from services.rei_toei._patois import format_patois_song
 from services.rei_toei._stage_policy import load_stage_policy
-from services.rei_toei._suno_pipeline import assemble_suno_prompt, compose_lyrics, generate_song_concept
+from services.rei_toei._suno_pipeline import (
+    assemble_suno_prompt, compose_lyrics, generate_song_concept, strip_jungle_dnb_patois,
+)
 
 
 def _draft() -> dict[str, str]:
@@ -53,6 +55,7 @@ def patois_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("services.rei_toei._patois_quality.review_patois_quality", lambda *args: None)
     monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
     monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "patois")
+    monkeypatch.setenv("REI_ALLOW_PATOIS_JUNGLE_DNB", "true")
     monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
     monkeypatch.setenv("REI_SPANISH_LYRIC_PROBABILITY", "0.25")
     monkeypatch.delenv("REI_PATOIS_LYRIC_PROBABILITY", raising=False)
@@ -156,8 +159,8 @@ def test_allocates_sung_lines_without_japanese_paths(
     assert len(rewrite_calls) == (1 if count else 0)
     assert sum(len(call.kwargs["format"]["required"]) for call in rewrite_calls) == count
     assert sum(line in prompt.lyrics for line in PATOIS_LINES) == count
-    assert "[MC Toasting]\n" + (PATOIS_LINES[5] if count else "Bring the people closer") in prompt.lyrics
-    assert "[Chant]" not in prompt.lyrics
+    assert (PATOIS_LINES[5] if count else "Bring the people closer") in prompt.lyrics
+    assert "[MC Toasting]" not in prompt.lyrics
     assert prompt.metadata["bilingual_language"] == "patois"
     assert prompt.metadata["patois_lyric_probability"] == (float(probability) if probability else 0.25)
     assert prompt.metadata["stage_cue_profile"] == "jungle_dnb"
@@ -187,25 +190,94 @@ def test_allocates_sung_lines_without_japanese_paths(
 def test_invalid_probability_fails_at_configuration(probability: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", probability)
     with pytest.raises(ValueError, match="REI_PATOIS_LYRIC_PROBABILITY"):
-        ReiToeiConfig()
+        ReiToeiConfig().patois_probability_for("bilingual", "patois", "jungle_ragga")
 
 
 @pytest.mark.parametrize("language", ["english", "japanese", "trilingual"])
 def test_patois_requires_bilingual_mode(language: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("REI_LYRIC_LANGUAGE", language)
     with pytest.raises(ValueError, match="requires REI_LYRIC_LANGUAGE=bilingual"):
-        ReiToeiConfig()
+        ReiToeiConfig().patois_probability_for(language, "patois", "jungle_ragga")
+
+
+def test_jungle_dnb_defaults_to_en_jp_and_requires_explicit_patois_override(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
+    monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "patois")
+    monkeypatch.delenv("REI_ALLOW_PATOIS_JUNGLE_DNB", raising=False)
+    config = ReiToeiConfig()
+
+    assert config.language_for_profile("jungle_dnb") == ("bilingual", "japanese")
+    assert config.language_for_profile("jungle_ragga") == ("bilingual", "patois")
+    with pytest.raises(ValueError, match="jungle_ragga profile"):
+        config.patois_probability_for("bilingual", "patois", "jungle_dnb")
+    assert config.language_for_profile(
+        "jungle_dnb", allow_patois_jungle_dnb=True,
+    ) == ("bilingual", "patois")
+    assert config.patois_probability_for(
+        "bilingual", "patois", "jungle_dnb", allow_patois_jungle_dnb=True,
+    ) == 0.25
+
+
+def test_jungle_dnb_strips_patois_and_ragga_wording(domain: ReiDomainKnowledge, caplog) -> None:
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "jungle_dnb"
+    source = Lyrics(
+        verse_1="Draw di people closer; soundbwoy bring di riddim.",
+        chorus="The night unfolds in light.",
+        verse_2="Cyaan stop us now.",
+        bridge="We carry the melody home.",
+        evidence_ids=[],
+    )
+
+    cleaned = strip_jungle_dnb_patois(source, load_stage_policy(domain.lyrical_structure))
+
+    assert "di" not in cleaned.verse_1.casefold()
+    assert "soundbwoy" not in cleaned.verse_1.casefold()
+    assert "riddim" not in cleaned.verse_1.casefold()
+    assert "cyaan" not in cleaned.verse_2.casefold()
+    assert "night unfolds in light" in cleaned.chorus
+    assert "Stripped Patois/ragga wording" in caplog.text
+
+
+def test_jungle_dnb_final_output_is_en_jp_and_strips_patois_by_default(
+    domain: ReiDomainKnowledge, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    domain.lyrical_structure["stage_cues"]["active_profile"] = "jungle_dnb"
+    monkeypatch.delenv("REI_ALLOW_PATOIS_JUNGLE_DNB", raising=False)
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
+    concept = _concept()
+    source = Lyrics(
+        verse_1="Draw di people closer; soundbwoy bring di riddim.",
+        chorus="The night unfolds in light.",
+        verse_2="夜が明ける、we carry the melody home.",
+        bridge="Cyaan stop us now.",
+        evidence_ids=[],
+        intro="[Jungle Breakbeat Intro]",
+        drop="[Jungle Breakbeat Drop]",
+        breakdown="[Half-Time Breakdown]",
+        outro="Morning finds us standing together.",
+    )
+
+    result = assemble_suno_prompt(concept, source, domain)
+
+    assert concept.bilingual_language == "japanese"
+    assert "soundbwoy" not in result.lyrics.casefold()
+    assert "riddim" not in result.lyrics.casefold()
+    assert "cyaan" not in result.lyrics.casefold()
+    assert "夜が明ける" in result.lyrics
+    assert "ragga vocal chops" not in result.suno_prompt.casefold()
 
 
 @pytest.mark.parametrize("profile", ["shamanic_psytrance", "cyberpop"])
 def test_other_profiles_rejected_before_model_call(profile: str, domain: ReiDomainKnowledge) -> None:
     domain.lyrical_structure["stage_cues"]["active_profile"] = profile
     model = _model()
-    with pytest.raises(ValueError, match="jungle_dnb"):
+    with pytest.raises(ValueError, match="jungle_ragga"):
         generate_song_concept(Theme("t", "yard", [], [], 1, 1), load_rei_persona(), domain, ollama=model)
-    with pytest.raises(ValueError, match="jungle_dnb"):
+    with pytest.raises(ValueError, match="jungle_ragga"):
         compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
-    with pytest.raises(ValueError, match="jungle_dnb"):
+    with pytest.raises(ValueError, match="jungle_ragga"):
         assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **_draft()), domain)
     model._chat.assert_not_called()
 
@@ -228,7 +300,7 @@ def test_draft_layout_is_repaired_in_place(
     lyrics = compose_lyrics(_concept(), load_rei_persona(), domain, ollama=model)
     assert model._chat.call_count == 1
     assert lyrics.verse_1 == (f"{verse}\n{repaired}" if repaired else verse)
-    assert lyrics.chorus == _draft()["chorus"].replace("[Chant] ", "[MC Toasting]\n")
+    assert lyrics.chorus == _draft()["chorus"]
     with pytest.raises(ValueError):
         assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **invalid), domain)
 
@@ -251,7 +323,7 @@ def test_draft_language_lines_are_rewritten_one_by_one(
     assert "Repair these English lines:" in repair_call.args[1]
     assert repair_call.kwargs["format"]["required"] == ["line_0"]
     assert lyrics.verse_1 == f"{verse}\nWe run until the morning"
-    assert lyrics.chorus == _draft()["chorus"].replace("[Chant] ", "[MC Toasting]\n")
+    assert lyrics.chorus == _draft()["chorus"]
     with pytest.raises(ValueError):
         assemble_suno_prompt(_concept(), Lyrics(evidence_ids=[], **invalid), domain)
 
@@ -501,7 +573,7 @@ def test_console_uses_same_patois_pipeline(
     reply, history = asyncio.run(rei.handle_rei_console("write a song about a sound system", model, []))
     assert "Song generation failed" not in reply
     assert sum(line in reply for line in PATOIS_LINES) == 3
-    assert "[MC Toasting]\n" in reply
-    assert "[Chant]" not in reply
+    assert "[MC Toasting]\n" not in reply
+    assert "[Chant]\n" in reply
     assert "jungle, drum and bass" in reply
     assert history[-1]["content"] == reply

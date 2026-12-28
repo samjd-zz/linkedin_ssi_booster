@@ -47,11 +47,10 @@ class ReiToeiConfig:
         self.bilingual_language = os.getenv("REI_BILINGUAL_LANGUAGE", "japanese").strip().lower()
         if self.bilingual_language not in {"japanese", "spanish", "patois"}:
             raise ValueError("REI_BILINGUAL_LANGUAGE must be one of: japanese, spanish, patois")
-        self.patois_lyric_probability = 0.25
-        if self.bilingual_language == "patois":
-            if lyric_language != "bilingual":
-                raise ValueError("REI_BILINGUAL_LANGUAGE=patois requires REI_LYRIC_LANGUAGE=bilingual")
-            self.patois_lyric_probability = self._patois_probability()
+        self.allow_patois_jungle_dnb = (
+            os.getenv("REI_ALLOW_PATOIS_JUNGLE_DNB", "false").strip().lower()
+            in {"1", "true", "yes", "on"}
+        )
         japanese_probability = float(
             os.getenv("REI_JAPANESE_LYRIC_PROBABILITY", "0.25")
         )
@@ -124,16 +123,33 @@ class ReiToeiConfig:
 
     def patois_probability_for(
         self, language: str, bilingual_language: str, profile: str,
+        *, allow_patois_jungle_dnb: bool = False,
     ) -> float | None:
         """Validate the opt-in music mode, including manually supplied concepts."""
         if bilingual_language != "patois":
             return None
-        if language != "bilingual" or profile not in {"jungle_dnb", "jungle_ragga"}:
+        dnb_override = profile == "jungle_dnb" and (
+            allow_patois_jungle_dnb or self.allow_patois_jungle_dnb
+        )
+        if language != "bilingual" or (profile != "jungle_ragga" and not dnb_override):
             raise ValueError(
                 "REI_BILINGUAL_LANGUAGE=patois requires REI_LYRIC_LANGUAGE=bilingual "
-                "and the jungle_dnb or jungle_ragga stage-cue profile"
+                "and the jungle_ragga profile (or explicit jungle_dnb Patois override)"
             )
-        return (
-            self.patois_lyric_probability if self.bilingual_language == "patois"
-            else self._patois_probability()
-        )
+        return self._patois_probability()
+
+    def language_for_profile(
+        self, profile: str, *, allow_patois_jungle_dnb: bool = False,
+    ) -> tuple[str, str]:
+        """Resolve profile language defaults while keeping Patois on ragga by default."""
+        if profile == "jungle_ragga":
+            return "bilingual", "patois"
+        if profile == "jungle_dnb":
+            enabled = allow_patois_jungle_dnb or self.allow_patois_jungle_dnb
+            if enabled and (self.lyric_language != "bilingual" or self.bilingual_language != "patois"):
+                raise ValueError(
+                    "jungle_dnb Patois override requires REI_LYRIC_LANGUAGE=bilingual "
+                    "and REI_BILINGUAL_LANGUAGE=patois"
+                )
+            return "bilingual", "patois" if enabled else "japanese"
+        return self.lyric_language, self.bilingual_language

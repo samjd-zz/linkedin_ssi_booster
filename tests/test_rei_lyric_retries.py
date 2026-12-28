@@ -182,6 +182,7 @@ def test_selected_language_reaches_targeted_section_repairs(
     monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", selected)
     if selected == "patois":
         domain.lyrical_structure["stage_cues"]["active_profile"] = "jungle_dnb"
+        monkeypatch.setenv("REI_ALLOW_PATOIS_JUNGLE_DNB", "true")
     model = MagicMock()
     model._chat.return_value = json.dumps({
         "title": "Rain", "mood": "hopeful", "bpm": 120,

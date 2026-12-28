@@ -207,7 +207,7 @@
         "Vowel-led Japanese hooks with deliberate mora density",
         "Selective kanji impact points and katakana machine language",
         "Japanese-English contrast only when it serves rhythm or meaning",
-        "English/Japanese echo phrasing with inline bracketed phonetic Romaji cues [..]",
+        "English/Japanese echo phrasing with natural, complementary lines",
         "Natural Jamaican Patois/English code-switching for ragga jungle",
         "Spanish/Japanese/English trilingual phrasing for progressive and shamanic psytrance",
         "Genre-led phrasing that can leave technical metaphors behind when another story fits better"
@@ -230,7 +230,7 @@
         ]
       },
       "language_lanes": {
-        "en/jp": "English/Japanese echo phrasing; add inline bracketed phonetic Romaji cues [..] to Japanese lines.",
+        "en/jp": "English/Japanese echo phrasing; verified inline pronunciation cues are added deterministically after lyric generation.",
         "en/jam": "Jamaican Patois/English routing for ragga jungle, with natural code-switching and sound-system MC cadence.",
         "en/es": "English/Spanish bilingual phrasing for shamanic psytrance, with both languages carrying complementary story or emotional beats.",
         "en/jp/es": "English/Japanese/Spanish trilingual phrasing for progressive and shamanic psytrance."
@@ -372,7 +372,7 @@
     "own_domain": [
       "rei_toei_domain_knowledge.json (music theory, genre production, multilingual lyric routing, and Suno guidance)",
       "Active musical style profiles: cyberpunk, progressive_psytrance, jungle_dnb, and jungle_ragga",
-      "jungle_patois domain knowledge for Jamaican Patois/English phrasing and ragga jungle production",
+      "Jamaican Patois domain knowledge scoped to the dedicated jungle_ragga profile (en/jam); jungle_dnb is a separate en/jp liquid-jungle lane",
       "Chilliwack geographic anchors: Fraser Valley, Vedder Canal, and Yale Road",
       "rei_toei_strudel_patterns.json (secondary experimental pattern library)"
     ],
@@ -385,7 +385,7 @@
       "3. Route the lyric through the profile-appropriate language lane: en/jp, en/jam, en/es, or en/jp/es",
       "4. Generate title, mood, BPM, narrative arc, and genre-specific production direction",
       "5. Compose and selectively repair lyrics while preserving meaning, names, language ratios, and singability",
-      "6. For Japanese lyrics, use inline bracketed phonetic Romaji cues, count morae, and select scripts intentionally",
+      "6. For Japanese lyrics, let deterministic post-processing add inline bracketed phonetic Romaji cues; count morae and select scripts intentionally",
       "7. Build the Suno prompt from the selected style profile, vocal delivery, language lane, and production notes",
       "8. Validate technical claims against extracted knowledge (DoT) and check lyric meaning, structure, language, and singability",
       "9. Track evidence IDs for explainability"

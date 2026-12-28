@@ -15,18 +15,20 @@ REI_BILINGUAL_LANGUAGE=patois
 REI_PATOIS_LYRIC_PROBABILITY=0.25
 ```
 
-Also set `lyrical_structure.stage_cues.active_profile` to `jungle_dnb` or
-`jungle_ragga` in
+Patois is enabled by default only when `lyrical_structure.stage_cues.active_profile`
+is `jungle_ragga` in
 [Rei's music domain knowledge](../../../data/avatar/rei_toei_domain_knowledge.json).
-The mode is rejected before generation with any other profile or language mode.
-Restart a running process after changing environment settings.
+Restart a running process after changing environment settings. `jungle_dnb` is
+strictly English/Japanese (en/jp) by default. To explicitly opt in to Patois on
+that profile, pass `--rei-allow-patois-jungle-dnb` or set
+`REI_ALLOW_PATOIS_JUNGLE_DNB=true` along with the bilingual Patois settings.
 
 Patois mode pairs English with Jamaican Patois only, and
 `REI_PATOIS_LYRIC_PROBABILITY` is the only setting that controls its Patois
 share. Other language modes, including trilingual, keep their existing rules.
-Both jungle profiles guide natural English/Patois phrasing when selected;
-`jungle_dnb` retains its instrumental Intro and Drop, and other selected
-languages still follow their own rules. Patois remains opt-in.
+`jungle_ragga` is the dedicated English/Patois (en/jam) lane. `jungle_dnb`
+uses English/Japanese echo hooks and liquid-jungle phrasing; Patois/ragga cues
+are stripped unless the explicit override is enabled.
 
 Jungle/DnB starts at **170 BPM**, with a **160-176 BPM** range. Ragga jungle
 starts at **174 BPM**, with a **160-176 BPM** range. In Patois mode,
@@ -105,7 +107,7 @@ zero. The log reports the number of replacements retained.
 Every draft line is checked individually. Valid lines are never changed, and a
 rejected line is repaired in place instead of discarding the draft:
 
-1. **Layout, no model call.** In `jungle_dnb`, parentheses are unwrapped into sung words; in `jungle_ragga`, only approved short ad-libs are retained and other parentheticals are repaired by line ID. Approved
+1. **Layout, no model call.** In `jungle_dnb` with the explicit Patois override, parentheses are unwrapped into sung words; in `jungle_ragga`, only approved short ad-libs are retained and other parentheticals are repaired by line ID. Approved
    cues inside a sung line move to their own line, inline section labels such
    as `[Chorus] REBUILD!` keep only the words. Recognizable malformed chants such
    as `[Chant Fourteen years]` become `[MC Toasting]` followed by `Fourteen years`, preserving the
@@ -183,8 +185,8 @@ as meaningful or correct.
 ## Formatting and safeguards
 
 - Section and direction tags are on their own lines.
-- Both Jungle profiles use `[MC Toasting]` or `[Dub Delay Vocal]`, not
-  `[Chant]` or chant style descriptors. Put the sung words on a plain line:
+- The ragga profile uses `[MC Toasting]` or `[Dub Delay Vocal]`, not `[Chant]`.
+  The DnB profile uses plain en/jp sung hooks. Put the sung words on a plain line:
 
   ```text
   [Chorus]

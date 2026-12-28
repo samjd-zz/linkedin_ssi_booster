@@ -8,6 +8,7 @@ if TYPE_CHECKING:
     from services.avatar_intelligence._models import PersonaGraph
 
 from services.rei_toei._lyric_mix import MIN_MIX_LINES
+from services.rei_toei._config import ReiToeiConfig
 from services.rei_toei._japanese_glossary import JAPANESE_PROPER_NAME_GLOSSARY
 from services.rei_toei._models import ReiDomainKnowledge, ReiPersonaGraph, SongConcept
 from services.rei_toei._solo_options import build_solo_style_guidance
@@ -31,7 +32,7 @@ def _spanish_mix_instruction(
         f"Write one song in {languages}. Target shares of sung lines: {shares}. "
         f"Include at least {MIN_MIX_LINES} distinct, complete sung lines in each language. "
         "Make each language advance the same story, not translate the same hook. "
-        "Switch languages between lines, not midway through a line. Use idiomatic Spanish "
+        "Switch languages between lines, not midway through a line, and leave rests and space between language changes. Use idiomatic Spanish "
         "with accents and \u00f1 where needed. Write complete, image-rich phrases with room to sing. "
         "Keep place names wholly in English or translate them consistently into Spanish; "
         "do not mix parts of both languages in one name. Match adjectives to their intended referents. "
@@ -90,9 +91,16 @@ def build_lyric_prompts(
     translate_mode: bool,
     japanese_target_percent: int,
     spanish_mix_targets: Mapping[str, float] | None = None,
+    allow_patois_jungle_dnb: bool = False,
 ) -> tuple[str, str]:
     """Return ``(system_prompt, user_prompt)`` for one lyric-composition request."""
     policy = load_stage_policy(domain_knowledge.lyrical_structure)
+    if policy.name == "jungle_dnb":
+        language, bilingual_language = ReiToeiConfig().language_for_profile(
+            policy.name, allow_patois_jungle_dnb=allow_patois_jungle_dnb,
+        )
+        concept.lyric_language, concept.bilingual_language = language, bilingual_language
+        lyric_language = language
     vocal_cue_guidance = JUNGLE_VOCAL_GUIDANCE if policy.uses_jungle_vocal_cues else (
         f"Write the cue [Chant], never bare Chant. {SUNG_CHANT_GUIDANCE} "
         "The chant may repeat its words; never put the words inside the square brackets."
@@ -122,14 +130,9 @@ def build_lyric_prompts(
             "Prefer idiomatic Japanese imagery and emotionally clear phrasing over literal word-for-word translations. "
             "Use technical loanwords only when they sound natural in Japanese music; do not fill lines with unnecessary katakana jargon. "
             "Do not mix isolated English words into Japanese grammar; use a complete Japanese phrase or a clearly separate English echo. "
-            "Use standard Hepburn-style Romaji in cues: prefer o for を and macrons such as ō, ū, and ā when appropriate. "
             "Use Japanese kanji and kana, not Chinese-only glyphs or literal machine-translated phrasing. "
             "Let Japanese carry the narrative, emotional arc, and hook meaning. "
-            "Learner pronunciation cues are optional; prioritize natural, singable lyrics over annotations. "
-            "If adding a cue, place it immediately after the Japanese lyric: first the real pronunciation in brackets, then the English meaning as its own sung line. "
-            "Do not put Romaji in parentheses or mix a cue into the Japanese lyric line. Never annotate every line. "
-            "Never output instructional placeholder labels; use real pronunciation and meaning values or omit the cue. "
-            "These cues are instructional annotations, not sung lyrics. "
+            "Prioritize natural, singable lyrics and keep each language in its own phrase. "
             f"Japanese production guidance: {json.dumps(japanese_guidance, ensure_ascii=False)}"
         ),
         "bilingual": (
@@ -138,14 +141,12 @@ def build_lyric_prompts(
             "- Japanese lines MUST be written in natural Kanji and Kana (Hiragana/Katakana).\n"
             "- Use standard modern Japanese only (信号, not 信號); never Chinese characters, pinyin, or Chinese word order.\n"
             "- Japanese lines need Japanese grammar with particles (が, を, に, の): write 火花が空に舞う, never Chinese 火花在空中.\n"
-            "- Never append Japanese or Romaji in parentheses to an English line; put the Japanese phrase on its own line.\n"
+            "- Never append Japanese in parentheses to an English line; put the Japanese phrase on its own line.\n"
             "- Use complete Japanese phrases or lines for chorus hooks and emotional beats; do not output isolated vocabulary words.\n"
             "- Use English for momentum, technical imagery, and contrasting lines.\n"
             "- Use parentheses () for sung vocalizations such as (Ahh ahh ahh), keeping them in Latin characters even in Japanese lyrics. "
             "Put instrumental cues such as [Guitar Solo] and [Chaos] in square brackets on their own lines.\n\n"
-            "LEARNER CUES (OPTIONAL):\n"
-            "- If adding a translation cue: Japanese Line, then [romaji] on the next line, then the English meaning as a sung line without brackets.\n"
-            "- Never put Romaji or translations inside parentheses ().\n\n"
+            "Keep Japanese and English phrases natural and distinct; do not add pronunciation or translation annotations.\n\n"
             f"Production context: {json.dumps(japanese_guidance, ensure_ascii=False)}"
         ),
         "english": english_only_instruction,
@@ -211,27 +212,16 @@ def build_lyric_prompts(
                "For Japanese lyrics, prefer idiomatic contemporary phrasing over literal translations from English. "
                "Use natural particles, verb forms, and selective kanji; avoid unnecessary katakana technical jargon. "
                "Do not mix isolated English words into Japanese grammar; use a complete Japanese phrase or a clearly separate English echo. "
-               "Use standard Hepburn-style Romaji in cues: prefer o for を and macrons such as ō, ū, and ā when appropriate. "
                "Use Japanese kanji and kana, not Chinese-only glyphs or literal machine-translated phrasing. "
                "Japanese must carry the narrative and emotional meaning, not merely decorate an English technical concept. "
-               "Learner pronunciation cues are optional; prioritize natural, singable lyrics over annotations. "
-               "If adding a cue, place it immediately after the Japanese lyric: first the real pronunciation in brackets, then the English meaning as its own sung line. "
-               "Always place the Japanese lyric first; do not put Romaji in parentheses or mix the cue into the lyric line. "
-               "Never output instructional placeholder labels; use real pronunciation and meaning values or omit the cue. "
-               "Do not annotate every line. "
-               "These annotations are instructional and not sung lyrics. "
-               "Never put learning translations in parentheses. "
+               "Do not add pronunciation or translation annotations. "
                "Use parentheses for sung vocalizations and brackets for sound cues. "
                "Do not force-uppercase Japanese lines. "
                "For bilingual lyrics, use complete Japanese phrases or lines that carry emotional, narrative, or hook meaning. "
                f"Aim for approximately {japanese_target_percent}% Japanese content; allow natural variation for musical phrasing and do not force rigid line alternation. "
                "A selected Japanese hook or emotional line may be followed by a concise natural English sung echo on the next line. "
                "Use echoes selectively; do not translate every Japanese line. "
-               "When learner support helps, pronunciation annotations are optional and should be sparse. "
-               "If used, place each cue immediately after the Japanese lyric: first the real pronunciation in brackets, then the English meaning as its own sung line. "
-               "Always place the Japanese lyric first; do not put Romaji in parentheses or mix the cue into the lyric line. "
-               "Do not annotate every Japanese line. "
-               "These annotations are not sung lyrics. Never put learning translations in parentheses. "
+               "Do not add pronunciation or translation annotations. "
                "Use parentheses for sung vocalizations, and brackets for instrumental directions. "
                "Do not force-uppercase bilingual or Japanese lines. "
                "Do not spell out numbers or invent quantities as a filler device \u2014 use imagery, not counting."

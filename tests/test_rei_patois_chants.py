@@ -16,6 +16,7 @@ def domain(monkeypatch: pytest.MonkeyPatch) -> ReiDomainKnowledge:
     monkeypatch.setattr("services.rei_toei._patois_quality.review_patois_quality", lambda *args: None)
     monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
     monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "patois")
+    monkeypatch.setenv("REI_ALLOW_PATOIS_JUNGLE_DNB", "true")
     monkeypatch.setenv("REI_PATOIS_LYRIC_PROBABILITY", "0")
     knowledge = copy.deepcopy(load_rei_domain_knowledge())
     knowledge.lyrical_structure["stage_cues"]["active_profile"] = "jungle_dnb"
@@ -72,8 +73,8 @@ def test_composition_repairs_chants_without_redrafting(
     formatted = assemble_suno_prompt(_concept(), lyrics, domain).lyrics
 
     assert model._chat.call_count == (1 if probability == "0" else 2)
-    assert "[MC Toasting]\nFourteen years" in formatted
-    assert "[Chant]" not in formatted
+    assert "[Chant]\nFourteen years" in formatted
+    assert "[MC Toasting]" not in formatted
     assert "[Chant Fourteen years]" not in formatted
     assert formatted.count("Fourteen years") == 1
     assert "[Jungle Breakbeat Drop]" in formatted
@@ -90,8 +91,8 @@ def test_direct_assembly_repairs_chant_but_keeps_unknown_cues_invalid(
 
     formatted = assemble_suno_prompt(_concept(), lyrics, domain).lyrics
 
-    assert "[MC Toasting]\nFourteen years" in formatted
-    assert "[Chant]" not in formatted
+    assert "[Chant]\nFourteen years" in formatted
+    assert "[MC Toasting]" not in formatted
     assert getattr(lyrics, field) == draft[field]
     lyrics.chorus += "\n[Unapproved mystery direction]"
     with pytest.raises(ValueError, match="unapproved"):

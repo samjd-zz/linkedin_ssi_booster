@@ -284,23 +284,25 @@ def test_every_profile_has_detailed_arrangement_guidance_in_lyric_prompt(
     assert arrangement in system
 
 
-@pytest.mark.parametrize(("language", "generation"), [("patois", "english"), ("japanese", "bilingual")])
 def test_jungle_dnb_guidance_respects_selected_bilingual_language(
-    domain: ReiDomainKnowledge, concept: SongConcept, language: str, generation: str,
+    domain: ReiDomainKnowledge, concept: SongConcept, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _select(domain, "jungle_dnb")
+    monkeypatch.setenv("REI_LYRIC_LANGUAGE", "bilingual")
+    monkeypatch.setenv("REI_BILINGUAL_LANGUAGE", "patois")
+    monkeypatch.delenv("REI_ALLOW_PATOIS_JUNGLE_DNB", raising=False)
     concept.lyric_language = "bilingual"
-    concept.bilingual_language = language
+    concept.bilingual_language = "patois"
     system, prompt = build_lyric_prompts(
         concept, _loaders.load_rei_persona(), domain, None,
-        lyric_language="bilingual", generation_language=generation,
+        lyric_language="bilingual", generation_language="bilingual",
         translate_mode=False, japanese_target_percent=30,
     )
 
-    assert "When English/Patois is selected" in system
-    assert "keep the initial draft in English" in system
-    assert "For other selected languages" in system
-    assert ("English only" if language == "patois" else "Japanese lines") in system + prompt
+    assert concept.bilingual_language == "japanese"
+    assert "English/Japanese" in system + prompt
+    assert "English/Patois" not in system + prompt
+    assert "ragga vocal chops" not in system + prompt
 
 
 def test_psytrance_profile_is_optional_and_uses_psychedelic_rock_cues(
@@ -453,9 +455,10 @@ def test_jungle_intro_is_required_in_prompt_and_draft(
 
 
 def test_jungle_dnb_profile_formats_breakbeat_stage_cues(
-    domain: ReiDomainKnowledge, concept: SongConcept,
+    domain: ReiDomainKnowledge, concept: SongConcept, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _select(domain, "jungle_dnb")
+    monkeypatch.setenv("REI_JAPANESE_LYRIC_PROBABILITY", "0")
     lyrics = Lyrics(
         verse_1="The night begins to move", chorus="WE RIDE THE BREAK",
         verse_2="The bassline bends", bridge="The rhythm splits in two",
@@ -640,12 +643,14 @@ def test_cyberpunk_arrangement_guides_landmarks_and_bilingual_spacing(
         "select only a few optional accents",
         "each language natural breathing room and its own line",
         "complementary story or emotional beats rather than repeating every thought",
-        "Preserve intentional bracketed Romaji cues",
         "Retain theme-provided landmarks, proper names and concrete local details accurately",
         "avoid literal loanword artifacts and stiff or mismatched polite register",
     ):
         assert guidance in arrangement
     assert arrangement in system
+    assert "Romaji" not in arrangement
+    assert "Use standard Hepburn-style Romaji" not in system + user
+    assert "If adding a cue" not in system + user
     assert "Arc de Triomphe" in user
 
 

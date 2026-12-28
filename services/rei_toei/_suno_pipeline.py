@@ -10,6 +10,7 @@ Author: Shawn Jackson Dyck
 import json
 import logging
 import re
+from dataclasses import replace
 from datetime import datetime
 from typing import Any, cast, Dict, Literal, Optional, TYPE_CHECKING
 
@@ -99,6 +100,42 @@ from services.rei_toei._suno_themes import (
 )
 logger = logging.getLogger(__name__)
 MAX_LYRIC_ATTEMPTS = 5
+_JUNGLE_DNB_BLEED_RE = re.compile(
+    r"\b(?:patois|ragga|soundbwoy|riddim|toasting|gyal|gyaldem|bwoy|"
+    r"cyaan|cyaa|gwaan|inna|mek|unu|pon|seh|deh|dem|di)\b",
+    re.IGNORECASE,
+)
+_JUNGLE_DNB_BLEED_TAG_RE = re.compile(
+    r"\[(?:[^\]]*\b(?:patois|ragga|toasting|soundbwoy|riddim)\b[^\]]*)\]",
+    re.IGNORECASE,
+)
+
+
+def strip_jungle_dnb_patois(lyrics: Lyrics, policy: Any) -> Lyrics:
+    """Remove conspicuous Patois/ragga bleed from the English/Japanese DnB lane."""
+    updates: dict[str, Any] = {}
+    found = False
+    for rule in policy.sections:
+        value = getattr(lyrics, rule.field, None)
+        if not isinstance(value, str):
+            continue
+        changed = False
+        if _JUNGLE_DNB_BLEED_TAG_RE.search(value):
+            found = True
+            changed = True
+            value = _JUNGLE_DNB_BLEED_TAG_RE.sub("", value)
+        if _JUNGLE_DNB_BLEED_RE.search(value):
+            found = True
+            changed = True
+            value = _JUNGLE_DNB_BLEED_RE.sub("", value)
+            value = re.sub(r"[ \t]{2,}", " ", value)
+            value = re.sub(r" +([,.;!?])", r"\1", value)
+            value = re.sub(r"(?m)^\s+$", "", value)
+        if changed:
+            updates[rule.field] = value
+    if found:
+        logger.warning("Stripped Patois/ragga wording from jungle_dnb lyrics; this profile is en/jp.")
+    return replace(lyrics, **updates) if updates else lyrics
 
 
 def _describe_lyric_error(exc: ValueError | KeyError) -> str:
@@ -114,15 +151,23 @@ def compose_lyrics(
     domain_knowledge: ReiDomainKnowledge,
     sam_persona: Optional["PersonaGraph"] = None,
     ollama: Optional["OllamaService"] = None,
-    *, preview: bool = False,
+    *, preview: bool = False, allow_patois_jungle_dnb: bool = False,
 ) -> Lyrics:
     """Compose profile-grounded lyrics; raise LyricCompositionError on exhausted retries."""
     logger.info(f"Composing formatted long-form lyrics for: '{concept.title}'")
     lyric_language = concept.lyric_language.strip().lower()
     lyric_config = ReiToeiConfig()
     stage_policy = load_stage_policy(domain_knowledge.lyrical_structure)
+    profile_language, profile_bilingual_language = lyric_config.language_for_profile(
+        stage_policy.name, allow_patois_jungle_dnb=allow_patois_jungle_dnb,
+    )
+    if stage_policy.name in {"jungle_dnb", "jungle_ragga"}:
+        concept.lyric_language = profile_language
+        concept.bilingual_language = profile_bilingual_language
+        lyric_language = profile_language
     patois_probability = lyric_config.patois_probability_for(
         lyric_language, concept.bilingual_language, stage_policy.name,
+        allow_patois_jungle_dnb=allow_patois_jungle_dnb,
     )
     if ollama is None:
         from services.shared import get_ollama_service_cached
@@ -162,6 +207,7 @@ def compose_lyrics(
         translate_mode=translate_mode,
         japanese_target_percent=japanese_target_percent,
         spanish_mix_targets=mix_targets,
+        allow_patois_jungle_dnb=allow_patois_jungle_dnb,
     )
     if patois_probability is not None:
         system_prompt += "\n" + patois_music_guidance(domain_knowledge)
@@ -407,6 +453,8 @@ def compose_lyrics(
             outro=response_data.get("outro"),
             breakdown=response_data.get("breakdown"),
         )
+        if stage_policy.name == "jungle_dnb" and concept.bilingual_language != "patois":
+            lyrics = strip_jungle_dnb_patois(lyrics, stage_policy)
         logger.info(f"Composed and formatted lyrics for '{concept.title}' successfully.")
         return lyrics
     except (ValueError, KeyError) as exc:
@@ -421,15 +469,24 @@ def compose_lyrics(
 def assemble_suno_prompt(
     concept: SongConcept,
     lyrics: Lyrics,
-    domain_knowledge: ReiDomainKnowledge
+    domain_knowledge: ReiDomainKnowledge,
+    *, allow_patois_jungle_dnb: bool = False,
 ) -> SunoPrompt:
     """Assemble style tags and validated lyrics for Suno and the offline vault."""
     logger.info(f"Assembling Suno prompt for: '{concept.title}'")
 
     stage_policy = load_stage_policy(domain_knowledge.lyrical_structure)
+    config = ReiToeiConfig()
+    if stage_policy.name in {"jungle_dnb", "jungle_ragga"}:
+        concept.lyric_language, concept.bilingual_language = config.language_for_profile(
+            stage_policy.name, allow_patois_jungle_dnb=allow_patois_jungle_dnb,
+        )
     lyrics = relocated_breakdown_lyrics(clean_lyrics_metadata(lyrics, stage_policy), stage_policy)
+    if stage_policy.name == "jungle_dnb" and concept.bilingual_language != "patois":
+        lyrics = strip_jungle_dnb_patois(lyrics, stage_policy)
     patois_probability = None if concept.bilingual_language != "patois" else ReiToeiConfig().patois_probability_for(
         concept.lyric_language, concept.bilingual_language, stage_policy.name,
+        allow_patois_jungle_dnb=allow_patois_jungle_dnb,
     )
     if patois_probability is not None:
         lyrics = repair_patois_lyrics(lyrics, stage_policy)
@@ -461,6 +518,12 @@ def assemble_suno_prompt(
     suno_tags = scrub_suno_text(_build_rich_suno_tags(
         concept, domain_knowledge, template_key, delivery=tempo.delivery, style=stage_policy.style
     ))
+    if stage_policy.name == "jungle_dnb":
+        safe_tags = [tag for tag in _split_csv_descriptors(suno_tags)
+                     if not re.search(r"\b(?:patois|ragga|toasting|soundbwoy|riddim)\b", tag, re.IGNORECASE)]
+        if len(safe_tags) != len(_split_csv_descriptors(suno_tags)):
+            logger.warning("Removed Patois/ragga style descriptors from jungle_dnb Suno tags.")
+        suno_tags = ", ".join(safe_tags)
     if stage_policy.uses_jungle_vocal_cues:
         suno_tags = ", ".join(
             tag for tag in _split_csv_descriptors(suno_tags)
