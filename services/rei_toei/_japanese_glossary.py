@@ -25,6 +25,24 @@ JAPANESE_PROPER_NAME_GLOSSARY = {
     "Fraser River": "フレーザー川",
     "Fraser": "フレーザー",
     "Sardis Ridge": "サーディス・リッジ",
+    "Cultus Lake": "カルタス湖",
+    "District 81": "ディストリクト81",
+}
+
+# Reviewed readings for Rei's local landmarks and repeated production vocabulary.
+# These win over general-purpose transliteration when Japanese lines are rendered.
+JAPANESE_READING_OVERRIDES = {
+    "カルタス湖": "karutasu ko",
+    "チリワック": "chiriwakku",
+    "ディストリクト81": "disutorikuto hachi-ichi",
+    "残響": "zankyou",
+    "エコー": "ekoo",
+    "鼓動": "kodou",
+    "穏やかな": "odayakana",
+    "息づくホログラム": "ikizuku horoguramu",
+    "思い出の囁き": "omoide no sasayaki",
+    "夜明けの光": "yoake no hikari",
+    "新しき朝": "atarashiki asa",
 }
 
 _JAPANESE_SCRIPT_RE = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]")
