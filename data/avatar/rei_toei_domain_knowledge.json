@@ -4,7 +4,8 @@
     "status": "Live virtual musical artist; releases available going into 2027.",
     "official_channels": {
       "youtube": "https://www.youtube.com/@ReiToei42",
-      "spotify": "https://open.spotify.com/artist/61qhPQ9qo0eemMuXCk8kbi"
+      "spotify": "https://open.spotify.com/artist/61qhPQ9qo0eemMuXCk8kbi",
+      "hyperfollow": "https://hyperfollow.com/ReiToei"
     },
     "linkedin_framing": "Present Rei Toei as applied AI engineering in production. Connect the live releases to the multi-avatar, knowledge-graph-grounded lyric and style-routing pipeline, including truth-gated RAG, selective lyric repair, and multilingual NLP. Invite people to visit the official YouTube channel and streaming catalog.",
     "style_routing_showcase": [
@@ -394,10 +395,10 @@
         "processing": "Use filtered sweeps, dub echoes and restrained distortion to create motion"
       },
       "vocals": {
-        "type": "Rhythmic, concise sung hooks and optional MC toasting that leave room for the breakbeat; when configured, blend natural English and Jamaican Patois without forced slang",
+        "type": "Default to bilingual English/Japanese (en/jp) sung hooks, with soulful liquid-jungle phrasing; when Patois mode is configured, blend natural English and Jamaican Patois without forced slang",
         "processing": "Keep vocals clear above dense drums; use short delay throws at phrase endings"
       },
-      "arrangement": "Build from a sparse breakbeat intro through vocal verses into a full rolling bass drop, a half-time breakdown and a final break-led release",
+      "arrangement": "Build from a sparse breakbeat intro through bilingual English/Japanese (en/jp) vocal verses into a full rolling bass drop, a half-time breakdown and a final break-led release. For liquid jungle, balance chopped Amen breaks and rolling Reese bass with warm Rhodes chords, atmospheric pads, liquid chord stabs and soulful vocal hooks",
       "mix": "Preserve punch in the kick and snare, separate sub from bass harmonics and leave headroom for chopped breaks",
       "genre_aliases": ["jungle", "dnb", "drum and bass", "drum & bass"],
       "exclude_genre_aliases": ["ragga jungle"]
@@ -876,7 +877,7 @@
               "max": 176,
               "default": 170
             },
-            "arrangement": "Start with the required instrumental Jungle Breakbeat Intro: establish the chopped break or rolling liquid groove and low-end pulse with a concise cue, then leave room for the first sung verse. Build through distinct vocal verses and a memorable Chorus, using syncopated edits, warm Rhodes/pad textures, or rolling Reese bass to increase movement without crowding the lyric rhythm. Keep the required Drop instrumental and clearly separated from sung lines; use the optional half-time Breakdown as a deliberate contrast, not a second competing climax, then return to the break-led groove before the vocal Outro resolves. Keep sub-bass and mid-bass distinct, choose only a few break fills, liquid transitions, risers, or vocal chops where they mark transitions, and do not stack every optional sound. When English/Patois is selected, use natural English and Jamaican Patois code-switching in the final performance without caricature or forced slang; keep the initial draft in English for the configured Patois revoicing stage. For other selected languages, follow their configured phrasing and pronunciation rules, giving lines room to breathe without redundant translation echoes. Keep names and concrete theme details intact, and avoid generic rave slogans or awkward loanword phrasing",
+            "arrangement": "Start with the required instrumental Jungle Breakbeat Intro: establish the chopped break or rolling liquid groove and low-end pulse with a concise cue, then leave room for the first bilingual English/Japanese (en/jp) sung verse. For liquid-jungle passages, favor warm Rhodes chords, atmospheric pads, liquid chord stabs and soulful hooks alongside the rolling breaks and Reese bass. Build through distinct vocal verses and a memorable Chorus, using syncopated edits, warm Rhodes/pad textures, or rolling Reese bass to increase movement without crowding the lyric rhythm. Keep the required Drop instrumental and clearly separated from sung lines; use the optional half-time Breakdown as a deliberate contrast, not a second competing climax, then return to the break-led groove before the vocal Outro resolves. Keep sub-bass and mid-bass distinct, choose only a few break fills, liquid transitions, risers, or vocal chops where they mark transitions, and do not stack every optional sound. When English/Patois is selected, use natural English and Jamaican Patois code-switching in the final performance without caricature or forced slang; keep the initial draft in English for the configured Patois revoicing stage. For other selected languages, follow their configured phrasing and pronunciation rules, giving lines room to breathe without redundant translation echoes. Keep names and concrete theme details intact, and avoid generic rave slogans or awkward loanword phrasing",
             "dense_delivery": "tight syncopated rhythmic vocals",
             "sparse_delivery": "spacious breakbeat and liquid hooks",
             "density": {
