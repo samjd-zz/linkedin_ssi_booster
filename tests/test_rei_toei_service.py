@@ -83,7 +83,7 @@ def _single_pass_bilingual(monkeypatch: pytest.MonkeyPatch) -> None:
 def mock_persona_data():
     """Mock persona graph data"""
     return {
-        "schemaVersion": "1.0",
+        "schemaVersion": "2.0",
         "identity": {
             "name": "Rei Toei",
             "role": "AI Music Avatar"
@@ -267,10 +267,33 @@ def test_load_rei_persona_success(mock_persona_data):
             persona = load_rei_persona()
             
             assert isinstance(persona, ReiPersonaGraph)
-            assert persona.schema_version == "1.0"
+            assert persona.schema_version == "2.0"
             assert persona.identity["name"] == "Rei Toei"
             assert "algorithmic" in persona.personality_traits
             assert "industrial techno" in persona.musical_expertise["genres"]
+
+
+def test_rei_persona_graph_v2_configuration():
+    """The checked-in Rei persona keeps its v2 contract and production lanes."""
+    persona_path = Path("data/avatar/rei_toei_persona_graph.json")
+    data = json.loads(persona_path.read_text(encoding="utf-8"))
+
+    assert list(data) == [
+        "schemaVersion", "identity", "personality_traits", "musical_expertise",
+        "production_knowledge", "communication_style", "knowledge_sources",
+        "creative_process", "constraints", "comparison_to_sam",
+    ]
+    assert data["schemaVersion"] == "2.0"
+    assert data["identity"]["name"] == "Rei Toei"
+    assert "Chilliwack" in data["identity"]["origin"]
+    assert "female" in data["musical_expertise"]["vocal_style"]["type"].casefold()
+    assert data["musical_expertise"]["live_coding"]["status"] == "experimental_secondary"
+    assert data["musical_expertise"]["vocal_style"]["language_lanes"] == [
+        "en/jp", "en/jam", "en/es", "es/jp/en"
+    ]
+    assert "shamanic psytrance" in data["production_knowledge"]["lyrical_approach"]["language_lanes"]["en/es"]
+    assert data["production_knowledge"]["bpm_theory"]["default_range"] == [130, 175]
+    assert data["production_knowledge"]["bpm_theory"]["genre_bpm"]["jungle_ragga"] == [165, 175]
 
 
 def test_load_rei_persona_file_not_found():

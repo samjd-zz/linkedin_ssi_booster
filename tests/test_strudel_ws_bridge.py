@@ -5,6 +5,15 @@ import pytest
 from services.rei_toei import strudel_ws_bridge
 
 
+@pytest.fixture(autouse=True)
+def inline_mocked_async_io(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep mocked MCP calls inline so executor shutdown cannot stall pytest."""
+    async def inline_to_thread(func, /, *args, **kwargs):
+        return func(*args, **kwargs)
+
+    monkeypatch.setattr("asyncio.to_thread", inline_to_thread)
+
+
 @pytest.mark.asyncio
 async def test_handle_message_rejects_invalid_json() -> None:
     response = json.loads(await strudel_ws_bridge._handle_message("not-json"))

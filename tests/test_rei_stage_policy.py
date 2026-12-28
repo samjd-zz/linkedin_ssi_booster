@@ -50,6 +50,13 @@ def _select(domain: ReiDomainKnowledge, name: str) -> StagePolicy:
     return load_stage_policy(domain.lyrical_structure)
 
 
+def test_shamanic_psytrance_profile_routes_english_and_spanish(domain: ReiDomainKnowledge) -> None:
+    policy = _select(domain, "shamanic_psytrance")
+
+    assert "en/es English/Spanish lane" in policy.style.arrangement
+    assert "complementary story or emotional beats" in policy.style.arrangement
+
+
 def test_sung_outro_fades_follow_lyrics_across_profiles(domain: ReiDomainKnowledge) -> None:
     profiles = domain.lyrical_structure["stage_cues"]["profiles"]
     for name in profiles:

@@ -118,7 +118,7 @@ Note: `REI_TOEI_REQUIRE_EVIDENCE_IDS` and `REI_TOEI_ALLOW_METAPHORICAL_CLAIMS` a
 
 ```json
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "2.0",
   "identity": {
     "name": "Rei Toei",
     "role": "Ambient Electronic Music Avatar",
@@ -190,7 +190,7 @@ Note: `REI_TOEI_REQUIRE_EVIDENCE_IDS` and `REI_TOEI_ALLOW_METAPHORICAL_CLAIMS` a
 
 ```json
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "2.0",
   "identity": {
     "name": "Rei Toei",
     "role": "Breakcore Production AI",
