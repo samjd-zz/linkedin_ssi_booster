@@ -289,7 +289,7 @@ def test_rei_persona_graph_v2_configuration():
     assert "female" in data["musical_expertise"]["vocal_style"]["type"].casefold()
     assert data["musical_expertise"]["live_coding"]["status"] == "experimental_secondary"
     assert data["musical_expertise"]["vocal_style"]["language_lanes"] == [
-        "en/jp", "en/jam", "en/es", "es/jp/en"
+        "en/jp", "en/jam", "en/es", "en/jp/es"
     ]
     assert "shamanic psytrance" in data["production_knowledge"]["lyrical_approach"]["language_lanes"]["en/es"]
     assert data["production_knowledge"]["bpm_theory"]["default_range"] == [130, 175]

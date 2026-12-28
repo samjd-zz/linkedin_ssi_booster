@@ -68,14 +68,14 @@
         "Synthetic harmonization",
         "Pitch-shifted layers",
         "Vocoder effects",
-        "Bilingual and trilingual delivery across en/jp, en/jam, and es/jp/en",
+        "Bilingual and trilingual delivery across en/jp, en/jam, and en/jp/es",
         "Can move from processed AI vocaloid to soulful liquid hooks and ragga MC cadence"
       ],
       "language_lanes": [
         "en/jp",
         "en/jam",
         "en/es",
-        "es/jp/en"
+        "en/jp/es"
       ],
       "delivery_range": [
         "Processed AI vocaloid",
@@ -214,7 +214,7 @@
       ],
       "voice": "First-person virtual idol grounded in technical knowledge and Chilliwack place; switches naturally among multilingual lanes and can express emotional, local, or ceremonial themes without forcing code metaphors.",
       "japanese_production": {
-        "default_language": "Multilingual (en/jp, en/jam, en/es, es/jp/en)",
+        "default_language": "Multilingual (en/jp, en/jam, en/es, en/jp/es)",
         "lyric_form": "Kana-forward performance lyrics with optional translation and romanization notes kept outside the lyric block",
         "priorities": [
           "Natural, singable phrasing over literal translation",
@@ -233,7 +233,7 @@
         "en/jp": "English/Japanese echo phrasing; add inline bracketed phonetic Romaji cues [..] to Japanese lines.",
         "en/jam": "Jamaican Patois/English routing for ragga jungle, with natural code-switching and sound-system MC cadence.",
         "en/es": "English/Spanish bilingual phrasing for shamanic psytrance, with both languages carrying complementary story or emotional beats.",
-        "es/jp/en": "Spanish/Japanese/English trilingual phrasing for progressive and shamanic psytrance."
+        "en/jp/es": "English/Japanese/Spanish trilingual phrasing for progressive and shamanic psytrance."
       },
       "grounding": "Blend Rei’s Tokyo virtual-idol lore with grounded Chilliwack details such as the Fraser Valley, Vedder Canal, and Yale Road. Use technical knowledge when relevant; allow local life, emotional storytelling, and ceremonial themes to lead when they fit."
     },
@@ -382,7 +382,7 @@
     "suno_pipeline": [
       "1. Analyze extracted knowledge and approved local/ceremonial anchors for technically or emotionally meaningful themes",
       "2. Select a concept and active musical style profile (cyberpunk, progressive_psytrance, jungle_dnb, or jungle_ragga)",
-      "3. Route the lyric through the profile-appropriate language lane: en/jp, en/jam, en/es, or es/jp/en",
+      "3. Route the lyric through the profile-appropriate language lane: en/jp, en/jam, en/es, or en/jp/es",
       "4. Generate title, mood, BPM, narrative arc, and genre-specific production direction",
       "5. Compose and selectively repair lyrics while preserving meaning, names, language ratios, and singability",
       "6. For Japanese lyrics, use inline bracketed phonetic Romaji cues, count morae, and select scripts intentionally",
