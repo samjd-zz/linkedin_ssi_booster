@@ -753,7 +753,7 @@
           "style": {
             "genre_tags": [
               "shamanic tribal psytrance",
-              "heavy wooden didgeridoo drone"
+              "airy wooden flute and didgeridoo"
             ],
             "template": "shamanic_psytrance_template",
             "optional_tags": [
@@ -819,7 +819,7 @@
               "required": true,
               "content": "instrumental",
               "cues": [
-                "Deep Didgeridoo Drone Intro",
+                "Airy Wooden Flute & Light Didgeridoo Intro",
                 "Circular Breathing Rhythm",
                 "Extended Tribal Intro"
               ]
@@ -859,7 +859,7 @@
               "required": true,
               "content": "instrumental",
               "cues": [
-                "Didgeridoo Sub Swell",
+                "Tribal Flute & Percussion Rise",
                 "Gradual Percussion Rise"
               ]
             },
@@ -869,7 +869,7 @@
               "content": "instrumental",
               "cues": [
                 "Deep Bass Drop",
-                "Heavy Didgeridoo Bassline"
+                "Rolling Psy Bassline & Didgeridoo Accents"
               ]
             },
             "solo": {
@@ -877,7 +877,7 @@
               "required": true,
               "content": "instrumental",
               "cues": [
-                "Didgeridoo Solo",
+                "Wooden Flute & Didgeridoo Call-and-Response Solo",
                 "Extended Instrumental Passage"
               ]
             },
@@ -886,7 +886,7 @@
               "required": true,
               "content": "sung",
               "cues": [
-                "Didgeridoo Fade",
+                "Airy Flute Fade",
                 "Long Fade Out"
               ]
             }
@@ -1450,7 +1450,7 @@
     "jungle_ragga_template": "90s ragga jungle, {bpm} bpm, ragga toasting, fast chatter, vocal stabs, rolling chopped amen break, offbeat guitar, dub siren, gritty Reese bass, sub drone, rising filter, rapid snare rolls",
     "dubstep_template": "Dubstep bass music, {bpm} BPM, syncopated half-time groove, deep controlled sub-bass, modulated mid-bass, punchy kick and snare, dynamic instrumental drops, spacious melodic vocals",
     "progressive_psytrance_template": "Progressive psytrance, {bpm} bpm, rolling offbeat bass, steady four-on-the-floor kick, gradual layered builds, evolving arpeggios, atmospheric breakdowns",
-    "shamanic_psytrance_template": "Shamanic tribal psytrance, {bpm} bpm, deep wooden didgeridoo drone, circular breathing rhythm, shamanic vocal chants, deep bassline, organic percussion, atmospheric synths, extended mix, gradual build-up, subtle cyberpop vocal echoes",
+    "shamanic_psytrance_template": "Shamanic tribal psytrance, {bpm} bpm, airy wooden flute and didgeridoo, circular breathing rhythm, shamanic vocal chants, deep bassline, organic percussion, atmospheric synths, extended mix, gradual build-up, subtle cyberpop vocal echoes",
     "psychedelic_rock_template": "Psychedelic rock, {bpm} bpm, expressive fuzz guitar, tape echo, phasing, organic live drums, dreamlike atmosphere",
     "progressive_rock_template": "Progressive rock, {bpm} bpm, evolving guitar motifs, dynamic live drums, changing meters, extended instrumental passages",
     "romaji_cyberpop_template": "{bpm} bpm, cyberpop vocaloid, Romaji and Japanese hooks, {mood} AI vocals, synthwave vibes, catchy J-pop electropop"
